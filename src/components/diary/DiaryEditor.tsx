@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import VoiceDraft from './VoiceDraft';
 import { Loader2, Check } from 'lucide-react';
 import { api, type HealthLog } from '@/lib/api';
+import { diaryChartLabels, type DiaryChartEvent } from '@/lib/diary';
 import { todayLocal } from '@/lib/datetime';
 import { trackEvent } from '@/lib/analytics';
 import { toast } from '@/hooks/use-toast';
@@ -24,6 +25,7 @@ export default function DiaryEditor({ open, onOpenChange, entry, demo = false }:
   const client = useQueryClient();
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(todayLocal);
+  const [chartEvent, setChartEvent] = useState<DiaryChartEvent | ''>('');
   const [discardOpen, setDiscardOpen] = useState(false);
   const [error, setError] = useState('');
   const [voiceDirty, setVoiceDirty] = useState(false);
@@ -32,13 +34,14 @@ export default function DiaryEditor({ open, onOpenChange, entry, demo = false }:
     if (!open) return;
     setDescription(entry?.description ?? '');
     setDate(entry?.date ?? todayLocal());
+    setChartEvent(entry?.chart_event ?? '');
     setError(''); setVoiceDirty(false);
   }, [open, entry]);
 
   const save = useMutation({
     mutationFn: () => entry
-      ? api.updateHealthLog(entry.id, { description: description.trim(), date })
-      : api.createHealthLog({ description: description.trim(), date, type: 'diary' }),
+      ? api.updateHealthLog(entry.id, { description: description.trim(), date, chart_event: chartEvent || null })
+      : api.createHealthLog({ description: description.trim(), date, type: 'diary', chart_event: chartEvent || null }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['health-logs'] });
       void client.invalidateQueries({ queryKey: ['hen-profile'] });
@@ -52,7 +55,7 @@ export default function DiaryEditor({ open, onOpenChange, entry, demo = false }:
 
   function close() {
     if (save.isPending) return;
-    const dirty = description !== (entry?.description ?? '') || date !== (entry?.date ?? todayLocal());
+    const dirty = description !== (entry?.description ?? '') || date !== (entry?.date ?? todayLocal()) || chartEvent !== (entry?.chart_event ?? '');
     if (dirty || voiceDirty) setDiscardOpen(true);
     else onOpenChange(false);
   }
@@ -66,6 +69,12 @@ export default function DiaryEditor({ open, onOpenChange, entry, demo = false }:
         </DialogHeader>
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (description.trim() && date && !save.isPending && !voiceDirty) { setError(''); save.mutate(); } }}>
           <div className="space-y-2"><Label htmlFor="diary-date">Datum</Label><Input id="diary-date" type="date" required value={date} onChange={(event) => setDate(event.target.value)} disabled={save.isPending} /></div>
+          <div className="space-y-2"><Label htmlFor="diary-chart">Visa på värpkurvan</Label>
+            <select id="diary-chart" className="w-full rounded-xl border bg-background p-2" value={chartEvent} disabled={save.isPending} onChange={event => setChartEvent(event.target.value as DiaryChartEvent | '')}>
+              <option value="">Endast i dagboken</option>
+              {Object.entries(diaryChartLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="diary-text">Vad hände i hönsgården?</Label>
             <Textarea id="diary-text" autoFocus required value={description} onChange={(event) => setDescription(event.target.value)} disabled={save.isPending} rows={7} className="resize-y text-base leading-relaxed" placeholder="Första ägget från en unghöna, en ny rutin eller bara en fin stund med flocken…" aria-describedby={error ? 'diary-save-error' : undefined} />

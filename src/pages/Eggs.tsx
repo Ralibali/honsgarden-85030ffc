@@ -1,3 +1,4 @@
+import { isIsoDay } from '@/lib/isoDay';
 import { invalidateEggQueries } from '@/lib/eggQueryCache';
 import QueryNotice from '@/components/QueryNotice';
 import { isActiveHen } from '@/lib/farmMetrics';
@@ -47,7 +48,10 @@ export default function Eggs() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const [showForm, setShowForm] = useState(() => searchParams.get('log') === '1');
-  const [formDate, setFormDate] = useState(todayLocal);
+  const [formDate, setFormDate] = useState(() => {
+    const requested = searchParams.get('date');
+    return isIsoDay(requested) && requested <= todayLocal() ? requested : todayLocal();
+  });
   const [formVersion, setFormVersion] = useState(0);
   const openComposer = (date = todayLocal()) => {
     setFormDate(date);
@@ -129,9 +133,13 @@ export default function Eggs() {
 
       setHistoryDate(variables.date);
 
+      setShowForm(false);
+      if (variables.count === 0) {
+        if (!isOffline) toast({ title: 'Kontrollen är sparad · 0 ägg', description: variables.date });
+        return;
+      }
       setAnimCount(variables.count);
       setShowAnimation(true);
-      setShowForm(false);
 
       const updatedEggs = [...eggs, { date: variables.date, count: variables.count }];
       const records = checkPersonalRecords(user?.id, updatedEggs, variables.date);
@@ -228,15 +236,20 @@ export default function Eggs() {
     .filter((egg) => egg.date.startsWith(currentMonth))
     .reduce((sum, egg) => sum + (egg.count || 0), 0);
 
+  const loggedDates = new Set(eggs.map(e => e.date));
+  const recentDays = [...loggedDates].filter(d => d >= sevenDaysAgo && d <= todayStr).length;
+  const previousDays = [...loggedDates].filter(d => d >= fourteenDaysAgo && d < sevenDaysAgo).length;
   const weekDelta = weekEggs - previousWeekEggs;
-  const dailyAverage = activeHens.length > 0 ? weekEggs / 7 : 0;
-  const todayComparison = todayEggs === yesterdayEggs
+  const dailyAverage = recentDays > 0 ? weekEggs / recentDays : 0;
+  const todayComparison = !loggedDates.has(todayStr) ? 'Dagens plock är ännu inte registrerat.'
+    : !loggedDates.has(yesterdayStr) ? 'Gårdagens plock saknar registrering.'
+    : todayEggs === yesterdayEggs
     ? 'Samma antal som igår hittills.'
     : todayEggs > yesterdayEggs
       ? `${todayEggs - yesterdayEggs} fler än igår hittills.`
       : `${yesterdayEggs - todayEggs} färre än igår hittills.`;
 
-  const weekStory = previousWeekEggs === 0
+  const weekStory = recentDays < 7 || previousDays < 7 || previousWeekEggs === 0
     ? `Du har loggat ${weekEggs} ägg de senaste sju dagarna.`
     : weekDelta === 0
       ? `Flocken ligger precis i samma takt som förra sjudagarsperioden: ${weekEggs} ägg.`
@@ -313,7 +326,7 @@ export default function Eggs() {
             <div className="eggbook-v10__today-copy">
               <p className="eggbook-v10__eyebrow">Dagens skörd</p>
               <div className="eggbook-v10__today-number">
-                <strong>{todayEggs}</strong>
+                <strong>{loggedDates.has(todayStr) ? todayEggs : '—'}</strong>
                 <span>ägg</span>
               </div>
               <p id="eggbook-today-heading">{todayComparison}</p>
@@ -330,15 +343,15 @@ export default function Eggs() {
               <div>
                 <p className="eggbook-v10__eyebrow">Veckans rytm</p>
                 <h2 id="eggbook-rhythm-heading">{weekStory}</h2>
-                {activeHens.length > 0 && (
-                  <p>Det motsvarar ungefär {dailyAverage.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} ägg per dag från {activeHens.length} aktiva hönor.</p>
+                {recentDays > 0 && (
+                  <p>{recentDays} av 7 dagar ifyllda · {dailyAverage.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} ägg per registrerad dag.</p>
                 )}
               </div>
             </div>
 
             <div className="eggbook-v10__numbers" aria-label="Sammanfattning">
               <div>
-                <strong>{todayEggs}</strong>
+                <strong>{loggedDates.has(todayStr) ? todayEggs : '—'}</strong>
                 <span>idag</span>
               </div>
               <div>

@@ -54,17 +54,10 @@ const CARE_TYPES = [
 ];
 
 const SCHEDULE_TEMPLATES = [
-  { care_type: 'avmaskning', title: 'Avmaskning', interval_days: 90, default_withdrawal_egg_days: 7 },
-  { care_type: 'vitamin', title: 'Vitamintillskott', interval_days: 30, default_withdrawal_egg_days: null },
-  { care_type: 'vaccination', title: 'Vaccinationsbooster', interval_days: 365, default_withdrawal_egg_days: 0 },
-  { care_type: 'parasitkoll', title: 'Parasitkoll', interval_days: 14, default_withdrawal_egg_days: null },
-];
-
-const KARENS_QUICK = [
-  { value: '', label: 'Ingen' },
-  { value: '7', label: '7 d' },
-  { value: '14', label: '14 d' },
-  { value: '28', label: '28 d' },
+  { care_type: 'avmaskning', title: 'Avmaskning', interval_days: 90 },
+  { care_type: 'vitamin', title: 'Vitamintillskott', interval_days: 30 },
+  { care_type: 'vaccination', title: 'Vaccinationsbooster', interval_days: 365 },
+  { care_type: 'parasitkoll', title: 'Parasitkoll', interval_days: 14 },
 ];
 
 function typeColor(t: string) {
@@ -93,6 +86,8 @@ export default function Health() {
 
   const [form, setForm] = useState({
     hen_id: '',
+    flock_id: '',
+    hold_from: '',
     event_type: 'symptom',
     title: '',
     description: '',
@@ -159,6 +154,10 @@ export default function Health() {
     },
   });
 
+  const refreshWithdrawal = () => {
+    for (const key of ['active-karens', 'egg-basket', 'withdrawal-lots', 'public-basket-packs'])
+      void queryClient.invalidateQueries({ queryKey: [key] });
+  };
   const { data: karens = [] } = useActiveKarens();
 
   const filtered = useMemo(() => {
@@ -190,10 +189,14 @@ export default function Health() {
   const createMutation = useMutation({
     mutationFn: async () => {
       if (!user?.id) throw new Error('Ej inloggad');
-      const withdrawal = form.withdrawal_egg_days ? parseInt(form.withdrawal_egg_days, 10) : null;
+      const withdrawal = form.withdrawal_egg_days !== '' ? Number(form.withdrawal_egg_days) : null;
+      if (withdrawal !== null && (!Number.isSafeInteger(withdrawal) || withdrawal < 0)) throw new Error('Ange karensen i hela dagar.');
+      if (withdrawal && form.hold_from && form.hold_from > form.event_date) throw new Error('Första behandlingsdagen måste ligga senast på händelsedatumet.');
       const { error } = await supabase.from('health_events').insert({
         user_id: user.id,
         hen_id: form.hen_id || null,
+        flock_id: form.flock_id || null,
+        egg_hold_from: withdrawal && withdrawal > 0 ? form.hold_from || null : null,
         event_type: form.event_type,
         title: form.title,
         description: form.description || null,
@@ -205,11 +208,11 @@ export default function Health() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['health_events'] });
-      queryClient.invalidateQueries({ queryKey: ['active-karens'] });
+      refreshWithdrawal();
       toast({ title: 'Hälsohändelsen är sparad ✓' });
       setOpen(false);
       setForm({
-        hen_id: '', event_type: 'symptom', title: '', description: '',
+        hen_id: '', flock_id: '', hold_from: '', event_type: 'symptom', title: '', description: '',
         treatment: '', event_date: todayISO(), withdrawal_egg_days: '',
       });
     },
@@ -237,7 +240,7 @@ export default function Health() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['health_events'] });
-      queryClient.invalidateQueries({ queryKey: ['active-karens'] });
+      refreshWithdrawal();
       toast({ title: 'Borttagen' });
     },
   });
@@ -293,7 +296,7 @@ export default function Health() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['health_schedules'] });
       queryClient.invalidateQueries({ queryKey: ['health_events'] });
-      queryClient.invalidateQueries({ queryKey: ['active-karens'] });
+      refreshWithdrawal();
       toast({ title: 'Utförd – nästa förfallodag är inplanerad' });
     },
     onError: (e: Error) => toast({ title: 'Kunde inte uppdatera', description: e.message, variant: 'destructive' }),
@@ -340,11 +343,12 @@ export default function Health() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Höna (valfritt)</Label>
-                <Select value={form.hen_id || 'none'} onValueChange={(v) => setForm({ ...form, hen_id: v === 'none' ? '' : v })}>
-                  <SelectTrigger className="rounded-xl"><SelectValue placeholder="Hela flocken" /></SelectTrigger>
+                <Label className="text-xs">Vilka gäller händelsen?</Label>
+                <Select value={form.hen_id || (form.flock_id ? 'flock:' + form.flock_id : 'none')} onValueChange={(v) => setForm({ ...form, hen_id: v === 'none' || v.startsWith('flock:') ? '' : v, flock_id: v.startsWith('flock:') ? v.slice(6) : '' })}>
+                  <SelectTrigger className="rounded-xl"><SelectValue placeholder="Hela besättningen" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Hela flocken</SelectItem>
+                    <SelectItem value="none">Hela besättningen</SelectItem>
+                    {flocks.map(flock => <SelectItem key={flock.id} value={'flock:' + flock.id}>Flock · {flock.name}</SelectItem>)}
                     {hens.map((h) => (
                       <SelectItem key={h.id} value={h.id}>{h.hen_type === 'rooster' ? '🐓 ' : '🐔 '}{h.name}</SelectItem>
                     ))}
@@ -374,22 +378,19 @@ export default function Health() {
               <div className="space-y-1.5">
                 <Label className="text-xs">Karenstid för ägg (dagar)</Label>
                 <div className="flex flex-wrap gap-1.5">
-                  {KARENS_QUICK.map(k => (
-                    <Button key={k.label} type="button" size="sm" variant={form.withdrawal_egg_days === k.value ? 'default' : 'outline'}
-                      className="h-8 rounded-lg text-xs"
-                      onClick={() => setForm({ ...form, withdrawal_egg_days: k.value })}>
-                      {k.label}
-                    </Button>
-                  ))}
-                  <Input type="number" min={0} placeholder="Eget"
+                  <p className="w-full text-xs text-muted-foreground">Ange karenstiden enligt veterinärens eller läkemedlets anvisning. Använd sista behandlingsdagen som händelsedatum.</p>
+                  <Input aria-label="Karenstid för ägg i dagar" type="number" min={0} step={1} placeholder="Antal dagar"
                     value={form.withdrawal_egg_days}
                     onChange={(e) => setForm({ ...form, withdrawal_egg_days: e.target.value })}
                     className="rounded-xl h-8 w-24 text-xs" />
                 </div>
                 {form.withdrawal_egg_days && parseInt(form.withdrawal_egg_days, 10) > 0 && (
-                  <p className="text-[11px] text-muted-foreground">
-                    Ägg ätbara från {addDays(form.event_date, parseInt(form.withdrawal_egg_days, 10))}
-                  </p>
+                  <div className="text-[11px] text-muted-foreground">
+                    Första plockdag efter angiven karens är {addDays(form.event_date, Number(form.withdrawal_egg_days))}. Tidigare plock ligger kvar som avskilda.
+                    <label className="mt-2 block">Första behandlingsdag vid flerdagarsbehandling
+                      <Input type="date" max={form.event_date} value={form.hold_from} onChange={e => setForm({ ...form, hold_from: e.target.value })} />
+                    </label>
+                  </div>
                 )}
               </div>
             </div>
@@ -430,7 +431,7 @@ export default function Health() {
                 <li key={k.id} className="flex items-center gap-2">
                   <span>🚫</span>
                   <span>
-                    Ägg från {k.hen_id ? henName(k.hen_id) : k.flock_id ? flockName(k.flock_id) : 'besättningen'} – ätbara från <strong>{k.egg_safe_from}</strong> ({k.days_left} dgr kvar)
+                    {k.hen_id ? henName(k.hen_id) : k.flock_id ? flockName(k.flock_id) : 'Hela besättningen'} · Första nya plock efter karensen <strong>{k.egg_safe_from}</strong> ({k.days_left} dgr kvar)
                   </span>
                 </li>
               ))}
@@ -497,12 +498,13 @@ export default function Health() {
                             {e.hens.hen_type === 'rooster' ? '🐓' : '🐔'} {e.hens.name}
                           </span>
                         )}
+                        {!e.hen_id && e.flock_id && <span className="text-xs">{flockName(e.flock_id)}</span>}
                         {e.resolved && (
                           <Badge variant="outline" className="text-[10px] bg-success/10 text-success border-success/30">
                             Åtgärdad
                           </Badge>
                         )}
-                        {e.egg_safe_from && e.egg_safe_from >= todayISO() && (
+                        {e.egg_safe_from && (e.egg_hold_from || e.event_date) <= todayISO() && e.egg_safe_from > todayISO() && (
                           <Badge variant="outline" className="text-[10px] bg-destructive/10 text-destructive border-destructive/30">
                             🚫 Karens till {e.egg_safe_from}
                           </Badge>
@@ -560,7 +562,7 @@ export default function Health() {
                             care_type: t.care_type,
                             title: t.title,
                             interval_days: t.interval_days,
-                            default_withdrawal_egg_days: t.default_withdrawal_egg_days != null ? String(t.default_withdrawal_egg_days) : '',
+                            default_withdrawal_egg_days: '',
                           })}>
                           {t.title} · {t.interval_days}d
                         </Button>

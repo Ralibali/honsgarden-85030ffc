@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/useAuth";
 import { eggWeekCoverage, coverageInsights } from "@/lib/weeklyCoverage";
+import { isActiveHen } from '@/lib/farmMetrics';
 import { todayLocal } from "@/lib/datetime";
 
 export function useWeeklyCoverage() {
@@ -24,7 +25,7 @@ export function useWeeklyCoverage() {
   const today = todayLocal();
   const coverage = eggWeekCoverage(eggs.data || [], today);
   const henCount =
-    hens.data?.filter((hen) => hen.is_active && hen.hen_type !== "rooster")
+    hens.data?.filter(isActiveHen)
       .length ?? null;
   const missingSources = [
     eggs.isError && "äggregistreringar",

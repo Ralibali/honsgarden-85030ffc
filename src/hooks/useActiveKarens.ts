@@ -1,3 +1,4 @@
+import { isIsoDay } from '@/lib/isoDay';
 import { getFarmUserIds } from '@/lib/farmScope';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,22 +13,22 @@ export interface ActiveKarens {
   days_left: number;
 }
 
-export function useActiveKarens() {
+export function useActiveKarens(day = todayLocal()) {
   return useQuery<ActiveKarens[]>({
-    queryKey: ['active-karens'],
+    queryKey: ['active-karens', day],
+    enabled: isIsoDay(day),
     queryFn: async () => {
-      const today = todayLocal();
-      const { data, error } = await (supabase
-        .from('health_events') as any)
+      const { data, error } = await supabase.from('health_events')
         .select('id, title, hen_id, flock_id, egg_safe_from')
-        .in('user_id', await getFarmUserIds()).gte('egg_safe_from', today)
+        .in('user_id', await getFarmUserIds()).or(`event_date.lte.${day},egg_hold_from.lte.${day}`).gt('egg_safe_from', day)
         .order('egg_safe_from', { ascending: true });
       if (error) throw error;
-      const t = new Date(today).getTime();
-      return ((data ?? []) as any[]).map((e) => ({
-        ...e,
+      const t = Date.parse(day);
+      return (data ?? []).flatMap((e) => e.egg_safe_from ? [{
+        egg_safe_from: e.egg_safe_from,
+        id: e.id, title: e.title, hen_id: e.hen_id, flock_id: e.flock_id,
         days_left: Math.max(0, Math.round((new Date(e.egg_safe_from).getTime() - t) / 86400000)),
-      })) as ActiveKarens[];
+      }] : []);
     },
     staleTime: 60_000,
   });

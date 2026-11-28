@@ -40,7 +40,7 @@ describe('Dagbok – befintliga inlägg och sparflöde', () => {
     fireEvent.change(screen.getByLabelText('Vad hände i hönsgården?'), { target: { value: '  Ett litet minne\nfrån gården.  ' } });
     fireEvent.change(screen.getByLabelText('Datum'), { target: { value: '2026-09-06' } });
     fireEvent.click(screen.getByRole('button', { name: 'Spara inlägg' }));
-    await waitFor(() => expect(api.createHealthLog).toHaveBeenCalledWith({ description: 'Ett litet minne\nfrån gården.', type: 'diary', date: '2026-09-06' }));
+    await waitFor(() => expect(api.createHealthLog).toHaveBeenCalledWith({ description: 'Ett litet minne\nfrån gården.', type: 'diary', date: '2026-09-06', chart_event: null }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(trackEvent).toHaveBeenCalledWith('Diary Entry Saved', { action: 'create' });
   });
@@ -61,8 +61,9 @@ describe('Dagbok – befintliga inlägg och sparflöde', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Redigera inlägg från/ }));
     expect(screen.getByLabelText('Vad hände i hönsgården?')).toHaveValue(oldEntry.description);
     fireEvent.change(screen.getByLabelText('Vad hände i hönsgården?'), { target: { value: 'Uppdaterat minne' } });
+    fireEvent.change(screen.getByLabelText('Visa på värpkurvan'), { target: { value: 'moult' } });
     fireEvent.click(screen.getByRole('button', { name: 'Spara inlägg' }));
-    await waitFor(() => expect(api.updateHealthLog).toHaveBeenCalledWith('old', { description: 'Uppdaterat minne', date: '2026-08-17' }));
+    await waitFor(() => expect(api.updateHealthLog).toHaveBeenCalledWith('old', { description: 'Uppdaterat minne', date: '2026-08-17', chart_event: 'moult' }));
     expect(api.createHealthLog).not.toHaveBeenCalled();
   });
   it('skyddar osparad text när användaren stänger skrivvyn', async () => {

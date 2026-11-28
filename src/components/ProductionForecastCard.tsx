@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { useProductionForecast } from '@/hooks/useProductionForecast';
+import { forecastDayLabel } from '@/lib/productionForecast';
+import QueryNotice from '@/components/QueryNotice';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
-import EmptyState from '@/components/EmptyState';
-import { api } from '@/lib/api';
 import {
   ResponsiveContainer,
   LineChart,
@@ -27,10 +28,8 @@ function StatTile({ label, value, hint }: { label: string; value: string; hint?:
 }
 
 export default function ProductionForecastCard() {
-  const { data, isLoading } = useQuery({
-    queryKey: ['production-forecast'],
-    queryFn: () => api.getProductionForecast(),
-  });
+  const { data, isLoading, isError, refetch } = useProductionForecast();
+  if (isError) return <QueryNotice title="Kunde inte läsa prognosen" onRetry={() => void refetch()} />;
 
   if (isLoading) {
     return (
@@ -48,25 +47,6 @@ export default function ProductionForecastCard() {
 
   if (!data) return null;
 
-  if (!data.hasEnoughData) {
-    return (
-      <Card className="bg-card border-border shadow-sm">
-        <CardHeader className="px-4 sm:px-6">
-          <CardTitle className="font-serif text-base sm:text-lg">🔮 Produktionsprognos</CardTitle>
-        </CardHeader>
-        <CardContent className="px-4 sm:px-6 pb-4">
-          <EmptyState
-            emoji="🌱"
-            title="För få dagar med data"
-            description={`Logga ägg i minst två veckor så kan Hönsgården börja förutse produktionen. Du har ${data.daysWithData} ${data.daysWithData === 1 ? 'dag' : 'dagar'} loggat hittills.`}
-            actionLabel="Logga dagens ägg"
-            onAction={() => window.location.assign('/app/eggs')}
-          />
-        </CardContent>
-      </Card>
-    );
-  }
-
   const slope = data.slopePerDay ?? 0;
   const trendLabel =
     slope > 0.05 ? 'svagt stigande' : slope < -0.05 ? 'svagt fallande' : 'stabil';
@@ -78,18 +58,22 @@ export default function ProductionForecastCard() {
         <Badge variant="secondary" className="text-[10px] font-normal">Uppskattning</Badge>
       </CardHeader>
       <CardContent className="px-4 sm:px-6 pb-4 space-y-5">
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <div className="space-y-1 text-sm">
+          <p><strong>{data.daysWithData} av de senaste 28 dagarna</strong> är registrerade. {data.recentDays} av dem ligger den senaste veckan.</p>
+          {!data.hasEnoughData && <p>Prognosen behöver 14 registrerade dagar under de senaste 28, varav minst 3 under de senaste 7. <Link className="underline" to="/app/eggs?log=1">Fyll i Äggboken</Link></p>}
+        </div>
+        {data.hasEnoughData && <div className="grid grid-cols-2 gap-2 sm:gap-3">
           <StatTile
             label="Kommande 7 dagar"
             value={`${data.next7Total ?? '–'} ägg`}
-            hint={data.avgPerDay != null ? `≈ ${data.avgPerDay.toFixed(1)} ägg/dag` : undefined}
+            hint={`Uppskattat spann ${data.low}–${data.high} ägg`}
           />
           <StatTile
             label="Kommande 30 dagar"
             value={`${data.next30Total ?? '–'} ägg`}
             hint={`Trend: ${trendLabel}`}
           />
-        </div>
+        </div>}
 
         {data.goal && (
           <div className="rounded-2xl bg-primary/5 border border-primary/20 p-3 text-sm text-foreground/90 leading-relaxed">
@@ -113,7 +97,7 @@ export default function ProductionForecastCard() {
           </div>
         )}
 
-        <div className="h-60 sm:h-72 w-full">
+        {data.daysWithData > 0 && <div className="h-60 sm:h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data.series} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
@@ -159,7 +143,7 @@ export default function ProductionForecastCard() {
                 name="Faktiskt"
                 stroke="hsl(var(--primary))"
                 strokeWidth={2}
-                dot={false}
+                dot={{ r: 2 }}
                 connectNulls={false}
               />
               <Line
@@ -174,12 +158,17 @@ export default function ProductionForecastCard() {
               />
             </LineChart>
           </ResponsiveContainer>
-        </div>
-
-        <p className="text-xs text-muted-foreground italic leading-relaxed">
-          Prognosen är en enkel uppskattning baserad på de senaste fyra veckornas snitt och trend.
-          Den blir mer pålitlig ju mer du loggar – och påverkas naturligt av säsong, ruggning och nya hönor.
-        </p>
+        </div>}
+        <p className="text-xs text-muted-foreground">Kurvan använder registrerade dagar, även nollplock. Luckor visas som avbrott. Spannet bygger på hur mycket plocken varierat kring trenden.</p>
+        <section className="space-y-1 rounded-xl border p-3 text-sm">
+          <h3 className="font-semibold">Hur stämde prognosen?</h3>
+          {data.score ? <>
+            <p>{forecastDayLabel(data.score.start)}–{forecastDayLabel(data.score.end)} · Prognosen var {data.score.estimate} ägg, med ett spann på {data.score.low}–{data.score.high}.</p>
+            {data.score.actual !== null ? <p><strong>Utfall: {data.score.actual} ägg.</strong> Alla sju dagar är registrerade.</p>
+              : data.score.end >= data.todayKey ? <p>Veckan följs upp efter {forecastDayLabel(data.score.end)} när alla sju dagar är registrerade.</p>
+              : <p>{data.score.recorded} av 7 dagar är ifyllda. <Link to="/app/eggs" className="underline">Komplettera veckan i Äggboken</Link> för att se utfallet.</p>}
+          </> : <p>När du öppnar en prognos sparas den för uppföljning från nästa dag.</p>}
+        </section>
       </CardContent>
     </Card>
   );

@@ -99,11 +99,9 @@ export default function AIWeeklySummary() {
           className="grid grid-cols-7 gap-1"
           aria-label="Registreringar per dag"
         >
-          {coverage.days.map((day) => (
-            <div
-              key={day}
-              className={`rounded-lg p-2 text-center ${coverage.daily[day] === null ? "border border-dashed bg-background" : "bg-primary/10"}`}
-            >
+          {coverage.days.map((day) => {
+            const missing = coverage.daily[day] === null;
+            const content = <>
               <time dateTime={day} className="block text-xs">
                 {new Date(`${day}T12:00:00`).toLocaleDateString("sv-SE", {
                   weekday: "short",
@@ -117,8 +115,13 @@ export default function AIWeeklySummary() {
                   ? "Saknar registrering"
                   : "ägg registrerade"}
               </span>
-            </div>
-          ))}
+            </>;
+            return missing ? (
+              <button type="button" key={day} aria-label={`Registrera ägg för ${day}`}
+                className="rounded-lg border border-dashed bg-background p-2 text-center hover:border-primary focus-visible:ring-2"
+                onClick={() => navigate(`/app/eggs?log=1&date=${day}`)}>{content}</button>
+            ) : <div key={day} className="rounded-lg bg-primary/10 p-2 text-center">{content}</div>;
+          })}
         </div>
         <ul className="space-y-2 text-sm">
           {facts.map((fact) => (
@@ -132,11 +135,16 @@ export default function AIWeeklySummary() {
               {coverage.missingDays.map((day) => day.slice(5)).join(", ")}.
             </p>
             <p className="mt-1">
-              Registrera även dagar med noll ägg. Då kan rapporten skilja noll
-              från en dag som inte är ifylld.
+              Tryck på en streckad dag för att fylla i ditt plock. Hittade du inga ägg kan du spara en nollkontroll.
             </p>
           </div>
         )}
+        {coverage.previousMissingDays.length > 0 && <details className="text-sm">
+          <summary className="cursor-pointer">Fyll i jämförelsedagar från förra veckan</summary>
+          <div className="mt-2 flex flex-wrap gap-2">{coverage.previousMissingDays.map(day =>
+            <Button key={day} variant="outline" size="sm" onClick={() => navigate(`/app/eggs?log=1&date=${day}`)}>{day}</Button>
+          )}</div>
+        </details>}
         <p className="text-sm">
           Delad skötsel idag: {report.completedToday} av {report.choreCount}{" "}
           sysslor markerade klara. {report.henCount} aktiva hönor registrerade.

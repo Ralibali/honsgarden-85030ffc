@@ -1,3 +1,4 @@
+import BasketWithdrawalList from './BasketWithdrawalList';
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -28,6 +29,8 @@ export interface Basket {
   reserved: number;
   picked: number;
   available: number;
+  withheld: number;
+  awaiting_review: number;
 }
 
 export default function EggBasket({ listings }: { listings: Listing[] }) {
@@ -116,7 +119,7 @@ function BasketEditor({
       >
         <p>
           Räkna även ägg som är bokade. Plock och försäljningar från
-          startdatumet hämtas från din logg.
+          startdatumet hämtas från din logg. Ta bara med ägg som du vet kan användas i ingående saldo.
         </p>
         <Field title="Startdatum">
           <input
@@ -190,6 +193,7 @@ function BasketEditor({
         {basket.used} · Sålda eller utlämnade {basket.manual + basket.picked} ·
         Bokade {basket.reserved} · Till hushållet {basket.household}
       </p>
+      <BasketWithdrawalList held={basket.withheld} pending={basket.awaiting_review} />
       {basket.available < 0 && (
         <p role="alert">
           Det saknas {Math.abs(basket.available)} ägg för att täcka dina

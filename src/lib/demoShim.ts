@@ -106,13 +106,14 @@ export function installDemoShim(queryClient: QueryClient): () => void {
     invalidate('eggs');
   });
 
-  patch('createHealthLog', async (log: { date: string; type: string; description: string; hen_id?: string }) => {
+  patch('createHealthLog', async (log: { date: string; type: string; description: string; hen_id?: string; chart_event?: import('./diary').DiaryChartEvent | null }) => {
     const entry = {
       id: nextId('hl'),
       user_id: 'demo-user',
       hen_id: log.hen_id ?? null,
       date: log.date,
       type: log.type,
+      chart_event: log.chart_event ?? null,
       description: log.description,
       created_at: new Date().toISOString(),
     };

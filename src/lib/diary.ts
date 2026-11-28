@@ -1,5 +1,10 @@
 import type { HealthLog } from '@/lib/api';
 
+export const diaryChartLabels = {
+  feed: 'Foderbyte', arrival: 'Nya hönor', moult: 'Ruggning', other: 'Annan händelse',
+} as const;
+export type DiaryChartEvent = keyof typeof diaryChartLabels;
+
 /** Keep the original health-log storage so entries from earlier app versions survive. */
 export function diaryEntries(logs: HealthLog[], search = ''): HealthLog[] {
   const query = search.trim().toLocaleLowerCase('sv-SE');

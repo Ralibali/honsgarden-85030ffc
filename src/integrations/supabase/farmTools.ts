@@ -85,6 +85,11 @@ export type FarmToolsFunctions = {
     },
     string
   >;
+  egg_forecast_report: Rpc<NoArgs, Json>;
+  my_basket_withdrawals: Rpc<NoArgs, {
+    log_id: string; day: string; eggs: number; kind: 'known' | 'mixed'; held: number | null; revision: string; source: string; logged_at: string;
+  }[]>;
+  confirm_egg_withdrawal: Rpc<{ p_log: string; p_revision: string; p_held: number }, undefined>;
   my_egg_basket: Rpc<NoArgs, Json>;
   configure_egg_basket: Rpc<
     {

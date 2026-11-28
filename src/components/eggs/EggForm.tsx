@@ -25,33 +25,29 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
   const dateRef = useRef<HTMLInputElement>(null);
   const [count, setCount] = useState(0);
   const [selectedHenId, setSelectedHenId] = useState<string>('all');
-  const { data: karens = [] } = useActiveKarens();
+  const { data: karens = [], isError: karensError } = useActiveKarens(date);
 
   const activeKarensForSelection = useMemo(() => {
     if (!karens.length) return [];
     const isFlock = selectedHenId.startsWith('flock:');
     const flockId = isFlock ? selectedHenId.replace('flock:', '') : undefined;
     const henId = !isFlock && selectedHenId !== 'all' ? selectedHenId : undefined;
-    const henFlock = henId ? activeHens.find((h) => h.id === henId)?.flock_id : undefined;
+    const henFlock = henId && date === todayLocal() ? activeHens.find((h) => h.id === henId)?.flock_id : undefined;
     return karens.filter(k => {
-      if (henId && k.hen_id === henId) return true;
-      if (flockId && k.flock_id === flockId) return true;
-      if (henFlock && k.flock_id === henFlock) return true;
-      // "Alla" eller höna utan flock → visa karens som gäller hela besättningen
-      if (selectedHenId === 'all' && !k.hen_id && !k.flock_id) return true;
-      return false;
+      if (henId && k.hen_id) return k.hen_id === henId;
+      const sourceFlock = flockId || henFlock;
+      return !sourceFlock || !k.flock_id || k.flock_id === sourceFlock;
     });
-  }, [karens, selectedHenId, activeHens]);
+  }, [karens, selectedHenId, activeHens, date]);
 
   const increment = () => setCount((current) => Math.min((Number.isFinite(current) ? current : 0) + 1, 99_999));
   const decrement = () => setCount((current) => Math.max((Number.isFinite(current) ? current : 0) - 1, 0));
 
   const validationError = eggLogValidationError(date, count);
-  // A new registration needs at least one egg; corrections may still set 0.
   const canSave = !isPending && !validationError && count > 0;
 
-  const handleSubmit = () => {
-    if (!canSave) return;
+  const handleSubmit = (explicitZero = false) => {
+    if (isPending || validationError || (explicitZero ? count !== 0 : !canSave)) return;
     const isFlockSelection = selectedHenId.startsWith('flock:');
     const hen_id = !isFlockSelection && selectedHenId !== 'all' ? selectedHenId : undefined;
     const flock_id = isFlockSelection ? selectedHenId.replace('flock:', '') : undefined;
@@ -167,6 +163,9 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
                       </SelectItem>
                     );
                   })}
+                  {activeHens.filter((h) => h.flock_id).map((hen) => (
+                    <SelectItem key={hen.id} value={hen.id}>🐔 {hen.name} · {flocks.find(f => f.id === hen.flock_id)?.name || 'Höna'}</SelectItem>
+                  ))}
                   {activeHens.filter((h) => !h.flock_id).length > 0 && (
                     <>
                       <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider border-t border-border/30 mt-1 pt-2">Utan flock</div>
@@ -181,26 +180,29 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
           )}
         </div>
 
+        {karensError && <p role="status" className="text-sm text-muted-foreground">Karensuppgifterna kunde inte hämtas för plockdagen. Äggkorgen uppdateras när plocket synkas.</p>}
         {activeKarensForSelection.length > 0 && (
           <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 flex items-start gap-2 text-xs text-destructive">
             <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0" />
             <div className="space-y-1">
-              <p className="font-medium">Karens aktiv</p>
+              <p className="font-medium">Registrerad karens på plockdagen</p>
               {activeKarensForSelection.map(k => (
                 <p key={k.id} className="text-destructive/90">
-                  Ägg från denna besättning bör inte ätas eller säljas förrän <strong>{k.egg_safe_from}</strong> ({k.days_left} dgr kvar).
+                  {k.title} · Första plockdag efter registrerad karens är <strong>{k.egg_safe_from}</strong>.
                 </p>
               ))}
+              <p>Äggkorgen håller undan berörda ägg. Vid blandat plock kan du ange hur många du har avskilt.</p>
             </div>
           </div>
         )}
 
         {validationError && <p role="alert" className="text-sm text-destructive">{validationError}</p>}
         <div className="egg-log-actions flex flex-col sm:flex-row gap-2">
-          <Button onClick={handleSubmit} disabled={!canSave} className="h-12 rounded-xl active:scale-95 transition-transform flex-1 text-sm font-semibold">
+          <Button onClick={() => handleSubmit()} disabled={!canSave} className="h-12 rounded-xl active:scale-95 transition-transform flex-1 text-sm font-semibold">
             {isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
             {count > 0 ? `Spara ${count} ägg` : 'Välj antal ägg'}
           </Button>
+          {count === 0 && <Button variant="outline" disabled={isPending || !!validationError} onClick={() => handleSubmit(true)} className="h-12 rounded-xl">Jag kollade – inga ägg</Button>}
           <Button variant="outline" disabled={isPending} onClick={onCancel} className="h-12 rounded-xl">Avbryt</Button>
         </div>
       </CardContent>

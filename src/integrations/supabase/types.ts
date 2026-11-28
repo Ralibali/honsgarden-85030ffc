@@ -2386,6 +2386,7 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          egg_hold_from?: string | null
           egg_safe_from: string | null
           event_date: string
           event_type: string
@@ -2407,6 +2408,7 @@ export type Database = {
         Insert: {
           created_at?: string
           description?: string | null
+          egg_hold_from?: string | null
           egg_safe_from?: string | null
           event_date?: string
           event_type: string
@@ -2428,6 +2430,7 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string | null
+          egg_hold_from?: string | null
           egg_safe_from?: string | null
           event_date?: string
           event_type?: string
@@ -2467,6 +2470,7 @@ export type Database = {
         Row: {
           created_at: string
           date: string
+          chart_event?: "feed" | "arrival" | "moult" | "other" | null
           description: string | null
           hen_id: string | null
           id: string
@@ -2476,6 +2480,7 @@ export type Database = {
         Insert: {
           created_at?: string
           date: string
+          chart_event?: "feed" | "arrival" | "moult" | "other" | null
           description?: string | null
           hen_id?: string | null
           id?: string
@@ -2485,6 +2490,7 @@ export type Database = {
         Update: {
           created_at?: string
           date?: string
+          chart_event?: "feed" | "arrival" | "moult" | "other" | null
           description?: string | null
           hen_id?: string | null
           id?: string

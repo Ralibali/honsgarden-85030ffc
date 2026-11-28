@@ -53,6 +53,16 @@ describe('egg book history flow', () => {
     await waitFor(() => expect(screen.getByLabelText('Hitta en dag')).toHaveValue('2025-04-03'));
   });
 
+  it('opens the requested report date and saves an explicit zero only after confirmation', async () => {
+    mount('/app/eggs?log=1&date=2025-04-04');
+    expect(await screen.findByLabelText('Datum', { exact: true })).toHaveValue('2025-04-04');
+    expect(screen.getByRole('button', { name: 'Välj antal ägg' })).toBeDisabled();
+    expect(mocks.create).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Jag kollade – inga ägg' }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ date: '2025-04-04', count: 0 })));
+    await waitFor(() => expect(screen.getByLabelText('Hitta en dag')).toHaveValue('2025-04-04'));
+  });
+
   it('corrects an existing date and count, refreshes totals and keeps the row identity', async () => {
     const client = mount();
     fireEvent.click(await screen.findByRole('button', { name: /Ändra registreringen/ }));

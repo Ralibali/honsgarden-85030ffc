@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Area,
-  AreaChart,
   CartesianGrid,
   Legend,
   Line,
@@ -15,6 +14,9 @@ import {
 } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
+import { diaryChartLabels } from '@/lib/diary';
+import { useProductionForecast } from '@/hooks/useProductionForecast';
 import { api } from '@/lib/api';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -29,7 +31,8 @@ const PERIODS: { key: Period; label: string }[] = [
 
 type EggEvent = {
   date: string; // YYYY-MM-DD (eller bucket-startdatum)
-  kind: 'feed' | 'hen' | 'health';
+  kind: 'feed' | 'hen' | 'health' | 'diary';
+  entryId?: string;
   label: string;
 };
 
@@ -71,6 +74,7 @@ function formatLong(dateStr: string, weekly: boolean): string {
 export default function EggProductionChart() {
   const [period, setPeriod] = useState<Period>('30d');
   const isMobile = useIsMobile();
+  const forecast = useProductionForecast();
 
   const { data: eggs = [] } = useQuery({
     queryKey: ['eggs'],
@@ -87,9 +91,9 @@ export default function EggProductionChart() {
     queryFn: () => api.getHens(),
   });
 
-  const { data: healthLogs = [] } = useQuery({
-    queryKey: ['health-logs-for-chart'],
-    queryFn: () => api.getHealthLogs().catch(() => []),
+  const health = useQuery({
+    queryKey: ['health-logs', 'production-chart'],
+    queryFn: () => api.getHealthLogs(),
   });
 
   const distinctEggDays = useMemo(() => {
@@ -128,49 +132,48 @@ export default function EggProductionChart() {
         return !min || d < min ? d : min;
       }, null);
       if (earliest) {
-        start = startOfISOWeek(new Date(earliest));
+        start = startOfISOWeek(new Date(earliest + 'T00:00:00'));
       } else {
         start = new Date(now);
       }
     }
 
-    const buckets = new Map<string, number>();
+    const buckets = new Map<string, number | null>();
 
     if (weekly) {
       let cursor = startOfISOWeek(start);
       const endBucket = startOfISOWeek(now);
       while (cursor <= endBucket) {
-        buckets.set(toDateKey(cursor), 0);
+        buckets.set(toDateKey(cursor), null);
         cursor = new Date(cursor);
         cursor.setDate(cursor.getDate() + 7);
       }
     } else {
       const cursor = new Date(start);
       while (cursor <= now) {
-        buckets.set(toDateKey(cursor), 0);
+        buckets.set(toDateKey(cursor), null);
         cursor.setDate(cursor.getDate() + 1);
       }
     }
 
     for (const e of eggs as any[]) {
       const dStr = String(e.date).slice(0, 10);
-      const d = new Date(dStr);
-      if (Number.isNaN(d.getTime())) continue;
-      if (start && d < start) continue;
-      if (d > now) continue;
+      const d = new Date(dStr + 'T00:00:00');
+      if (!Number.isFinite(d.getTime()) || d < start || d > now) continue;
       const key = weekly ? toDateKey(startOfISOWeek(d)) : dStr;
       if (!buckets.has(key)) continue;
       buckets.set(key, (buckets.get(key) || 0) + (e.count || 0));
     }
 
     const sortedKeys = Array.from(buckets.keys()).sort();
-    const values = sortedKeys.map((k) => buckets.get(k) || 0);
+    const values = sortedKeys.map((k) => buckets.get(k) ?? null);
 
     // 7-perioders rullande snitt (7 dagar i daglig vy, 7 veckor i veckovy)
     const window = 7;
     const rolling: (number | null)[] = values.map((_, i) => {
       const from = Math.max(0, i - window + 1);
-      const slice = values.slice(from, i + 1);
+      if (values[i] === null) return null;
+      const slice = values.slice(from, i + 1).filter((n): n is number => n !== null);
       if (slice.length === 0) return null;
       const sum = slice.reduce((a, b) => a + b, 0);
       return Number((sum / slice.length).toFixed(1));
@@ -183,25 +186,18 @@ export default function EggProductionChart() {
       forecast: null as number | null,
     }));
 
-    // Prognos: 7 dagar framåt i daglig vy, baserat på snittet av de
-    // 14 senaste dagarna. Streckad linje som kopplar till sista punkten.
-    if (!weekly && data.length >= 3) {
-      const tail = values.slice(-14);
-      const dailyMean = tail.reduce((a, b) => a + b, 0) / tail.length;
-      const forecastVal = Number(dailyMean.toFixed(1));
-      data[data.length - 1].forecast = forecastVal;
-      const lastDate = new Date(sortedKeys[sortedKeys.length - 1]);
-      for (let i = 1; i <= 7; i++) {
-        const fd = new Date(lastDate);
-        fd.setDate(fd.getDate() + i);
-        data.push({ date: toDateKey(fd), eggs: null as unknown as number, avg: null, forecast: forecastVal });
+    if (!weekly && forecast.data?.hasEnoughData) {
+      for (const point of forecast.data.series) {
+        if (point.date === sortedKeys.at(-1)) data[data.length - 1].forecast = point.forecast;
+        if (point.date > forecast.data.todayKey && point.forecast !== null && data.length < sortedKeys.length + 7)
+          data.push({ date: point.date, eggs: null, avg: null, forecast: point.forecast });
       }
     }
 
     // Bygg event-listan
     const bucketKeys = new Set(sortedKeys);
     const bucketOf = (dStr: string): string | null => {
-      const d = new Date(dStr);
+      const d = new Date(dStr + 'T00:00:00');
       if (Number.isNaN(d.getTime())) return null;
       if (start && d < start) return null;
       if (d > now) return null;
@@ -228,16 +224,21 @@ export default function EggProductionChart() {
       evts.push({ date: String(added).slice(0, 10), bucket, kind: 'hen', label: `Ny höna: ${h.name || 'okänd'}` });
     }
 
-    for (const hl of healthLogs as any[]) {
-      if (!hl?.date) continue;
+    for (const hl of health.data ?? []) {
+      if (!hl.date) continue;
       const bucket = bucketOf(String(hl.date).slice(0, 10));
       if (!bucket) continue;
-      const title = hl.title || hl.symptoms || hl.note || 'Hälsologg';
-      evts.push({ date: String(hl.date).slice(0, 10), bucket, kind: 'health', label: `Hälsa: ${String(title).slice(0, 40)}` });
+      if (hl.type === 'diary') {
+        if (hl.chart_event) evts.push({ date: hl.date, bucket, kind: 'diary', label: diaryChartLabels[hl.chart_event], entryId: hl.id });
+      } else {
+        evts.push({ date: hl.date, bucket, kind: 'health', label: hl.type || 'Hälsologg' });
+      }
     }
 
     return { chartData: data, events: evts };
-  }, [eggs, feedRecords, hens, healthLogs, period, weekly]);
+  }, [eggs, feedRecords, hens, health.data, forecast.data, period, weekly]);
+
+  const diaryEvents = events.filter(event => event.entryId).sort((a,b) => b.date.localeCompare(a.date));
 
   // Gruppera events per bucket för tooltip
   const eventsByBucket = useMemo(() => {
@@ -252,10 +253,11 @@ export default function EggProductionChart() {
 
   const yMax = useMemo(() => {
     if (chartData.length === 0) return 0;
-    return Math.max(...chartData.map((d) => d.eggs), 1);
+    return Math.max(...chartData.map((d) => d.eggs ?? 0), 1);
   }, [chartData]);
 
   const eventDotsByKind: Record<EggEvent['kind'], { y: number; color: string; symbol: string }> = {
+    diary: { y: Math.max(yMax * 0.68, 1), color: 'hsl(var(--foreground))', symbol: '📖' },
     feed: { y: Math.max(yMax * 0.92, 1), color: 'hsl(var(--accent-foreground))', symbol: '🌾' },
     hen: { y: Math.max(yMax * 0.84, 1), color: 'hsl(var(--primary))', symbol: '🐔' },
     health: { y: Math.max(yMax * 0.76, 1), color: 'hsl(var(--destructive))', symbol: '＋' },
@@ -263,15 +265,17 @@ export default function EggProductionChart() {
 
   const renderTooltip = ({ active, payload, label }: any) => {
     if (!active || !payload || payload.length === 0) return null;
-    const eggsVal = payload.find((p: any) => p.dataKey === 'eggs')?.value ?? 0;
+    const eggsVal = payload.find((p: any) => p.dataKey === 'eggs')?.value ?? null;
     const avgVal = payload.find((p: any) => p.dataKey === 'avg')?.value;
+    const predicted = payload.find((p: any) => p.dataKey === 'forecast')?.value;
     const evts = eventsByBucket.get(label) || [];
     return (
       <div className="rounded-xl border border-border bg-popover/95 backdrop-blur px-3 py-2 shadow-md text-xs">
         <p className="font-medium text-foreground">{formatLong(label, weekly)}</p>
         <p className="mt-1 text-foreground">
-          {weekly ? 'Ägg den veckan: ' : 'Ägg den dagen: '}<strong>{eggsVal}</strong>
+          {weekly ? 'Ägg den veckan: ' : 'Ägg den dagen: '}<strong>{eggsVal ?? 'Ej registrerat'}</strong>
         </p>
+        {predicted != null && eggsVal === null && <p>Prognos · <strong>{predicted} ägg</strong></p>}
         {avgVal != null && (
           <p className="text-muted-foreground">
             Rullande snitt: <strong className="text-primary">{avgVal}</strong>
@@ -360,11 +364,12 @@ export default function EggProductionChart() {
                   stroke="hsl(var(--muted-foreground))"
                   strokeWidth={1}
                   fill="url(#eggArea)"
+                  dot={{ r: 2 }}
                 />
                 <Line
                   type="monotone"
                   dataKey="avg"
-                  name="7-dagars snitt"
+                  name={weekly ? 'Snitt per registrerad vecka' : 'Snitt per registrerad dag'}
                   stroke="hsl(var(--primary))"
                   strokeWidth={2.5}
                   dot={false}
@@ -402,6 +407,13 @@ export default function EggProductionChart() {
             </ResponsiveContainer>
           </div>
         )}
+        {health.isError && <button className="p-2 text-xs underline" onClick={() => void health.refetch()}>Kunde inte hämta markeringarna från hälsologgen och dagboken. Försök igen</button>}
+        {diaryEvents.length > 0 && <details className="mt-3 px-2 text-sm">
+          <summary className="cursor-pointer">Händelser från dagboken ({diaryEvents.length})</summary>
+          <ul className="mt-2 space-y-1">{diaryEvents.map(e =>
+            <li key={e.entryId}><Link className="underline" to={`/app/dagbok?entry=${e.entryId}`}>{e.date} · {e.label}</Link></li>
+          )}</ul>
+        </details>}
         {distinctEggDays >= 7 && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 px-2 text-[10px] text-muted-foreground">
             <span className="inline-flex items-center gap-1">
@@ -416,6 +428,7 @@ export default function EggProductionChart() {
               <span className="inline-block w-2 h-2 rounded-full" style={{ background: 'hsl(var(--destructive))' }} />
               Hälsologg
             </span>
+            {diaryEvents.length > 0 && <span>● Dagbok</span>}
           </div>
         )}
       </CardContent>
