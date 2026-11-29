@@ -9,6 +9,7 @@ export interface QueuedEggLog {
   user_id?: string; // Legacy entries have no provable owner and are never auto-synced.
   date: string;
   count: number;
+  shell_colors?: Record<string,number>;
   hen_id?: string;
   flock_id?: string;
   queued_at: string;
@@ -17,6 +18,7 @@ export interface QueuedEggLog {
 export type CreateEggRecordFn = (record: {
   date: string;
   count: number;
+  shell_colors?: Record<string,number>;
   hen_id?: string;
   flock_id?: string;
   weather?: Record<string, unknown> | null;
@@ -206,6 +208,7 @@ export function syncQueue(
         await createEggRecord({
           date: item.date,
           count: item.count,
+          ...(item.shell_colors ? {shell_colors:item.shell_colors} : {}),
           hen_id: item.hen_id,
           flock_id: item.flock_id,
           weather: null,

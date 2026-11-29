@@ -64,7 +64,8 @@ export function installDemoShim(queryClient: QueryClient): () => void {
   patch('getDashboardAlerts', async () => DEMO_ALERTS);
 
   // ----- Skrivningar (uppdaterar demostore + invaliderar) -----
-  patch('createEggRecord', async (record: { date: string; count: number; notes?: string; hen_id?: string }) => {
+  patch('createEggRecord', async (record: { date: string; count: number; shell_colors?: Record<string,number>; notes?: string; hen_id?: string }) => {
+    const shade = store.hens.find(hen => hen.id === record.hen_id)?.shell_color;
     const log = {
       id: nextId('egg'),
       user_id: 'demo-user',
@@ -72,6 +73,7 @@ export function installDemoShim(queryClient: QueryClient): () => void {
       flock_id: null,
       date: record.date ?? todayKey(),
       count: record.count,
+      shell_colors: record.shell_colors ?? (shade && record.count > 0 ? { [shade]: record.count } : null),
       notes: record.notes ?? null,
       weather: null,
       client_id: null,
@@ -97,7 +99,12 @@ export function installDemoShim(queryClient: QueryClient): () => void {
     const row = store.eggs.find(e => e.id === id);
     if (!row || row.count < 1) throw new Error('Inga ägg att ta bort.');
     if (row.count === 1) store.eggs = store.eggs.filter(e => e.id !== id);
-    else row.count -= 1;
+    else {
+      const shades = Object.keys(row.shell_colors ?? {});
+      if (shades.length > 1) throw new Error('Rätta antalet per färg i Äggboken.');
+      row.count -= 1;
+      if (shades.length === 1) row.shell_colors = { [shades[0]]: row.count };
+    }
     invalidate('eggs');
   });
 

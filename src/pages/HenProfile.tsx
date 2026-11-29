@@ -1,3 +1,5 @@
+import { HenShellSelect } from '@/components/eggs/ShellColors';
+import { shellColorLabel } from '@/lib/eggColors';
 import React, { useState, useEffect } from 'react';
 import { todayLocal } from '@/lib/datetime';
 import { supabase } from '@/integrations/supabase/client';
@@ -112,7 +114,7 @@ export default function HenProfile() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ name: '', breed: '', color: '', birth_date: '', notes: '', flock_id: 'none', status: 'active' as 'active' | 'sold' | 'deceased', death_date: '', death_cause: '' });
+  const [editForm, setEditForm] = useState({ name: '', breed: '', color: '', shell_color: '', birth_date: '', notes: '', flock_id: 'none', status: 'active' as 'active' | 'sold' | 'deceased', death_date: '', death_cause: '' });
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
   const [healthNoteOpen, setHealthNoteOpen] = useState(false);
@@ -229,7 +231,7 @@ export default function HenProfile() {
     setEditForm({
       name: hen.name || '',
       breed: hen.breed || '',
-      color: hen.color || '',
+      color: hen.color || '', shell_color: hen.shell_color || '',
       birth_date: hen.birth_date || '',
       notes: hen.notes || '',
       flock_id: hen.flock_id || 'none',
@@ -246,6 +248,7 @@ export default function HenProfile() {
       name: editForm.name,
       breed: editForm.breed || null,
       color: editForm.color || null,
+      shell_color: editForm.shell_color || null,
       birth_date: editForm.birth_date || null,
       notes: editForm.notes || null,
       flock_id: editForm.flock_id === 'none' ? null : editForm.flock_id,
@@ -367,6 +370,7 @@ export default function HenProfile() {
                   <Label>Färg</Label>
                   <Input className="mt-1.5 rounded-xl" value={editForm.color} onChange={(e) => setEditForm({ ...editForm, color: e.target.value })} />
                 </div>
+                {!isRooster && <HenShellSelect value={editForm.shell_color} onChange={value=>setEditForm({...editForm,shell_color:value})} />}
               </div>
               <div>
                 <Label>Flock</Label>
@@ -448,6 +452,7 @@ export default function HenProfile() {
                   return flock ? <Badge variant="secondary" className="text-xs bg-primary/10 text-primary border-primary/20">🏠 {flock.name}</Badge> : null;
                 })()}
                 {hen.breed && <Badge variant="secondary" className="text-xs">{hen.breed}</Badge>}
+                {hen.shell_color && <span className="text-xs">Äggfärg · {shellColorLabel(hen.shell_color)}</span>}
                 {hen.color && <Badge variant="secondary" className="text-xs">{hen.color}</Badge>}
                 <Badge variant="secondary" className={`text-xs ${hen.is_active ? 'bg-success/10 text-success border-success/20' : 'bg-destructive/10 text-destructive border-destructive/20'}`}>
                   {hen.is_active ? 'Aktiv' : 'Inaktiv'}

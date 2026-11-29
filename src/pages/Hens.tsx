@@ -1,3 +1,5 @@
+import { HenShellSelect } from '@/components/eggs/ShellColors';
+import { shellColorLabel } from '@/lib/eggColors';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
@@ -40,7 +42,7 @@ export default function Hens() {
 
   // Hen dialog
   const [henDialogOpen, setHenDialogOpen] = useState(false);
-  const [henForm, setHenForm] = useState({ name: '', breed: '', color: '', birth_date: '', notes: '', hen_type: 'hen', flock_id: '' });
+  const [henForm, setHenForm] = useState({ name: '', breed: '', color: '', shell_color: '', birth_date: '', notes: '', hen_type: 'hen', flock_id: '' });
   const [henQuantity, setHenQuantity] = useState('1');
 
   // Flock dialog
@@ -125,7 +127,7 @@ export default function Hens() {
       setHenForm({
         name: '',
         breed: '',
-        color: '',
+        color: '', shell_color: '',
         birth_date: '',
         notes: '',
         hen_type: 'hen',
@@ -197,6 +199,7 @@ export default function Hens() {
       name: names[0],
       breed: henForm.breed || null,
       color: henForm.color || null,
+      shell_color: henForm.hen_type==='rooster' ? null : henForm.shell_color || null,
       birth_date: henForm.birth_date || null,
       notes: henForm.notes || null,
       hen_type: henForm.hen_type,
@@ -376,6 +379,7 @@ export default function Hens() {
                     <Label>Färg</Label>
                     <Input className="mt-1.5 rounded-xl" value={henForm.color} onChange={(e) => setHenForm({ ...henForm, color: e.target.value })} placeholder="T.ex. Brun" />
                   </div>
+                {henForm.hen_type !== 'rooster' && <HenShellSelect value={henForm.shell_color} onChange={value=>setHenForm({...henForm,shell_color:value})} />}
                 </div>
 
                 <div>
@@ -642,7 +646,8 @@ export default function Hens() {
                 </div>
 
                 <div className="flex items-center justify-between pt-2.5 border-t border-border/40 text-[11px] text-muted-foreground">
-                  {hen.color && <span>Färg: {hen.color}</span>}
+                  {hen.shell_color && <span className="text-xs">Äggfärg · {shellColorLabel(hen.shell_color)}</span>}
+                {hen.color && <span>Färg: {hen.color}</span>}
                   {hen.birth_date && <span>Född: {new Date(hen.birth_date).toLocaleDateString('sv-SE')}</span>}
                   {!hen.color && !hen.birth_date && <span className="text-muted-foreground/50">Ingen extra info</span>}
                 </div>

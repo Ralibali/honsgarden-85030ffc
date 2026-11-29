@@ -1,3 +1,4 @@
+import { colorSummary } from '@/lib/eggColors';
 import type { EggLog } from '@/lib/api';
 import React, { useMemo } from 'react';
 import { Pencil, Trash2, Users, Egg as EggIcon } from 'lucide-react';
@@ -81,7 +82,8 @@ export function EggGroupedView({ eggs, henNameMap, flockNameMap, henFlockMap = {
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-medium text-foreground truncate">{label}</p>
                       {pending && <p className="text-[10px] text-amber-700">Väntar på synk</p>}
-                      {entry.notes && <p className="mt-1 text-[10px] text-muted-foreground/75 italic truncate">“{entry.notes}”</p>}
+                      {entry.shell_colors && <p className="text-xs text-muted-foreground">{colorSummary(entry.shell_colors)}</p>}
+                {entry.notes && <p className="mt-1 text-[10px] text-muted-foreground/75 italic truncate">“{entry.notes}”</p>}
                     </div>
                     <span className="font-serif text-lg text-foreground tabular-nums">{entry.count}</span>
                     <div className="flex items-center gap-1">

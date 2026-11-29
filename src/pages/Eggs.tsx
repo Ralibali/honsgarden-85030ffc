@@ -1,3 +1,4 @@
+import { colorSummary } from '@/lib/eggColors';
 import { isIsoDay } from '@/lib/isoDay';
 import { invalidateEggQueries } from '@/lib/eggQueryCache';
 import QueryNotice from '@/components/QueryNotice';
@@ -11,7 +12,7 @@ import { downloadCSV, downloadPDF } from '@/lib/exportUtils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type EggLog } from '@/lib/api';
 
-type EggFormInput = { date: string; count: number; hen_id?: string; flock_id?: string };
+type EggFormInput = { date: string; count: number; shell_colors?: Record<string,number>; hen_id?: string; flock_id?: string };
 type OfflineEggResult = { __offline: true; client_id: string } & EggFormInput;
 type CreateEggResult = EggLog | OfflineEggResult;
 type PendingEggLog = EggLog & { pending?: boolean; client_id?: string };
@@ -120,6 +121,7 @@ export default function Eggs() {
             client_id: result.client_id,
             date: variables.date,
             count: variables.count,
+            shell_colors: variables.shell_colors,
             hen_id: variables.hen_id ?? null,
             flock_id: variables.flock_id ?? null,
             pending: true,
@@ -165,7 +167,7 @@ export default function Eggs() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ entry, changes }: { entry: EggLog; changes: Pick<EggLog, 'date' | 'count'> }) => api.updateEggRecord(entry, changes),
+    mutationFn: ({ entry, changes }: { entry: EggLog; changes: Pick<EggLog, 'date' | 'count' | 'shell_colors'> }) => api.updateEggRecord(entry, changes),
     onSuccess: (saved) => {
       queryClient.setQueryData<EggLog[]>(['eggs'], (old) => (old ?? []).map((entry) => entry.id === saved.id ? saved : entry).sort((a, b) => b.date.localeCompare(a.date)));
       refreshEggData();
@@ -260,6 +262,7 @@ export default function Eggs() {
   const exportRows = () => eggs.map((egg) => ({
     Datum: egg.date,
     Antal: egg.count,
+    Äggfärger: colorSummary(egg.shell_colors),
     Flock: resolveFlockName(egg),
     Höna: egg.hen_id ? henNameMap[egg.hen_id] || '' : '',
     Anteckningar: egg.notes || '',
@@ -437,8 +440,8 @@ export default function Eggs() {
               <Button variant="outline" size="sm" onClick={() => {
                 downloadPDF(
                   'Ägglogg',
-                  ['Datum', 'Antal', 'Flock', 'Höna', 'Anteckningar'],
-                  eggs.map((egg) => [egg.date, String(egg.count), resolveFlockName(egg), egg.hen_id ? henNameMap[egg.hen_id] || '' : '', egg.notes || '']),
+                  ['Datum', 'Antal', 'Äggfärger', 'Flock', 'Höna', 'Anteckningar'],
+                  eggs.map((egg) => [egg.date, String(egg.count), colorSummary(egg.shell_colors), resolveFlockName(egg), egg.hen_id ? henNameMap[egg.hen_id] || '' : '', egg.notes || '']),
                   'agglogg',
                 );
               }}>

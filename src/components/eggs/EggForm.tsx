@@ -1,3 +1,5 @@
+import { ShellCountsEditor } from './ShellColors';
+import { shellColorLabel, colorTotal, type ShellCounts } from '@/lib/eggColors';
 import React, { useState, useMemo, useRef } from 'react';
 import { eggLogValidationError } from '@/lib/eggLogValidation';
 import { localCalendarDate, todayLocal } from '@/lib/datetime';
@@ -13,7 +15,7 @@ interface EggFormProps {
   activeHens: Hen[];
   flocks: Flock[];
   isPending: boolean;
-  onSubmit: (data: { date: string; count: number; hen_id?: string; flock_id?: string }) => void;
+  onSubmit: (data: { date: string; count: number; shell_colors?: ShellCounts; hen_id?: string; flock_id?: string }) => void;
   onCancel: () => void;
   initialDate?: string;
 }
@@ -23,8 +25,11 @@ const QUICK_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10] as const;
 export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, initialDate }: EggFormProps) {
   const [date, setDate] = useState(initialDate ?? todayLocal());
   const dateRef = useRef<HTMLInputElement>(null);
-  const [count, setCount] = useState(0);
+  const [plainCount, setCount] = useState(0);
   const [selectedHenId, setSelectedHenId] = useState<string>('all');
+  const [colors,setColors]=useState<ShellCounts | null>(null);
+  const count = colors === null ? plainCount : colorTotal(colors);
+  const defaultShade=activeHens.find(hen=>hen.id===selectedHenId)?.shell_color;
   const { data: karens = [], isError: karensError } = useActiveKarens(date);
 
   const activeKarensForSelection = useMemo(() => {
@@ -51,7 +56,8 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
     const isFlockSelection = selectedHenId.startsWith('flock:');
     const hen_id = !isFlockSelection && selectedHenId !== 'all' ? selectedHenId : undefined;
     const flock_id = isFlockSelection ? selectedHenId.replace('flock:', '') : undefined;
-    onSubmit({ date, count, hen_id, flock_id });
+    const selectedColors=colors ?? (hen_id && defaultShade && count>0 ? {[defaultShade]:count} : undefined);
+    onSubmit({ date, count, hen_id, flock_id, ...(selectedColors ? {shell_colors:selectedColors} : {}) });
   };
 
   return (
@@ -80,7 +86,11 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
           <Input ref={dateRef} id="egg-log-date" type="date" value={date} max={todayLocal()} disabled={isPending} onChange={(e) => setDate(e.target.value)} className="h-11 rounded-xl" />
         </div>
 
-        <div className="egg-counter rounded-2xl bg-primary/5 border border-primary/15 p-4 sm:p-5 text-center">
+        <Button variant="outline" disabled={isPending} aria-pressed={colors!==null} onClick={()=>{
+          if(colors===null) setColors(plainCount>0 ? {[defaultShade || 'unknown']:plainCount} : {});
+          else {setCount(colorTotal(colors));setColors(null);}
+        }}>{colors===null?'Ange antal per äggfärg':'Ange endast totalantal'}</Button>
+        {colors!==null ? <ShellCountsEditor distribute={plainCount>0 && !defaultShade} counts={colors} disabled={isPending} onChange={setColors}/> : <div className="egg-counter rounded-2xl bg-primary/5 border border-primary/15 p-4 sm:p-5 text-center">
           <div className="flex items-center justify-center gap-3 sm:gap-5">
             <Button
               type="button"
@@ -142,7 +152,7 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
               ))}
             </div>
           </div>
-        </div>
+        </div>}
 
         <div className="egg-log-details grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {(activeHens.length > 0 || flocks.length > 0) && (
@@ -180,6 +190,7 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
           )}
         </div>
 
+        {defaultShade && colors===null && <p className="text-sm">Hönans äggfärg · {shellColorLabel(defaultShade)}</p>}
         {karensError && <p role="status" className="text-sm text-muted-foreground">Karensuppgifterna kunde inte hämtas för plockdagen. Äggkorgen uppdateras när plocket synkas.</p>}
         {activeKarensForSelection.length > 0 && (
           <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 flex items-start gap-2 text-xs text-destructive">

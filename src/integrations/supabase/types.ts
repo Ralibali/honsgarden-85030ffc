@@ -1471,6 +1471,7 @@ export type Database = {
       }
       egg_logs: {
         Row: {
+          shell_colors?: Record<string, number> | null
           client_id: string | null
           count: number
           created_at: string
@@ -1483,6 +1484,7 @@ export type Database = {
           weather: Json | null
         }
         Insert: {
+          shell_colors?: Record<string, number> | null
           client_id?: string | null
           count?: number
           created_at?: string
@@ -1495,6 +1497,7 @@ export type Database = {
           weather?: Json | null
         }
         Update: {
+          shell_colors?: Record<string, number> | null
           client_id?: string | null
           count?: number
           created_at?: string
@@ -3026,6 +3029,7 @@ export type Database = {
       }
       hens: {
         Row: {
+          shell_color?: string | null
           birth_date: string | null
           bloodline: string | null
           breed: string | null
@@ -3049,6 +3053,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          shell_color?: string | null
           birth_date?: string | null
           bloodline?: string | null
           breed?: string | null
@@ -3072,6 +3077,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          shell_color?: string | null
           birth_date?: string | null
           bloodline?: string | null
           breed?: string | null

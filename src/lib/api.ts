@@ -185,10 +185,11 @@ export async function getEggs(): Promise<EggLog[]> {
   return [...pending, ...remote].sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export async function createEggRecord(record: { date: string; count: number; notes?: string; hen_id?: string; flock_id?: string; weather?: Record<string, unknown> | null; client_id?: string; expected_user_id?: string; analytics_source?: AnalyticsSource; analytics_persistence?: 'online' | 'offline_sync' }): Promise<EggLog> {
+export async function createEggRecord(record: { date: string; count: number; shell_colors?: Record<string,number>; notes?: string; hen_id?: string; flock_id?: string; weather?: Record<string, unknown> | null; client_id?: string; expected_user_id?: string; analytics_source?: AnalyticsSource; analytics_persistence?: 'online' | 'offline_sync' }): Promise<EggLog> {
   const userId = await getUserId();
   if (record.expected_user_id && record.expected_user_id !== userId) throw new Error('Logga in på kontot som sparade loggningen.');
   const insertData: TablesInsert<'egg_logs'> = { date: record.date, count: record.count, user_id: userId };
+  if (record.shell_colors) insertData.shell_colors=record.shell_colors;
   if (record.notes) insertData.notes = record.notes;
   if (record.hen_id) insertData.hen_id = record.hen_id;
   if (record.flock_id) insertData.flock_id = record.flock_id;
@@ -257,8 +258,8 @@ export async function deleteEggRecord(id: string): Promise<void> {
 }
 
 export async function updateEggRecord(
-  original: Pick<EggLog, 'id' | 'date' | 'count'>,
-  changes: Pick<EggLog, 'date' | 'count'>,
+  original: Pick<EggLog, 'id' | 'date' | 'count' | 'shell_colors'>,
+  changes: Pick<EggLog, 'date' | 'count' | 'shell_colors'>,
 ): Promise<EggLog> {
   const validationError = eggLogValidationError(changes.date, changes.count);
   if (validationError) throw new Error(validationError);
@@ -269,10 +270,13 @@ export async function updateEggRecord(
   // RLS retains the existing farm editor permissions. Never rewrite ownership,
   // hen/flock links, notes or the offline idempotency key during a correction.
   const update: TablesUpdate<'egg_logs'> = { date: changes.date, count: changes.count };
+  if (changes.shell_colors !== undefined) update.shell_colors=changes.shell_colors;
   if (changes.date !== original.date) update.weather = null;
-  const { data, error } = await supabase.from('egg_logs').update(update)
-    .eq('id', original.id).eq('date', original.date).eq('count', original.count)
-    .select('*').maybeSingle();
+  let query = supabase.from('egg_logs').update(update)
+    .eq('id', original.id).eq('date', original.date).eq('count', original.count);
+  if(original.shell_colors === null) query=query.is('shell_colors',null);
+  else if(original.shell_colors) query=query.filter('shell_colors','eq',JSON.stringify(original.shell_colors));
+  const {data,error}=await query.select('*').maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('Registreringen har ändrats eller kan inte redigeras. Stäng och ladda om innan du försöker igen.');
   return data;
@@ -284,6 +288,7 @@ export async function removeOneEgg(id: string): Promise<void> {
   if (error || !row || row.count < 1) throw new Error('Kunde inte läsa registreringen. Ladda om och försök igen.');
   const operation = row.count === 1 ? supabase.from('egg_logs').delete() : supabase.from('egg_logs').update({ count: row.count - 1 });
   const result = await operation.eq('id', id).eq('user_id', userId).eq('count', row.count).select('id').maybeSingle();
+  if (result.error?.message?.includes('per färg')) throw new Error('Välj vilken färg du vill ta bort i Äggboken.');
   if (result.error || !result.data) throw new Error('Registreringen har ändrats. Ladda om innan du korrigerar antalet.');
 }
 

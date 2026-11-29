@@ -44,6 +44,18 @@ function mount(path = '/app/eggs') {
 }
 
 describe('egg book history flow', () => {
+  it('records a mixed twelve-egg collection with one save', async () => {
+    mount('/app/eggs?log=1');
+    fireEvent.click(await screen.findByRole('button', {name:'Ange antal per äggfärg'}));
+    for (const [label,value] of [['Mörkbrun','4'],['Grön','3'],['Blå','4'],['Beige','1']]) {
+      fireEvent.change(screen.getByRole('spinbutton',{name:label,exact:true}),{target:{value}});
+    }
+    expect(screen.getByText('Totalt 12 ägg')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button',{name:'Spara 12 ägg'}));
+    await waitFor(()=>expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({count:12,shell_colors:{dark_brown:4,green:3,blue:4,beige:1}})));
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
+
   it('adds eggs to any previous date through the direct backfill entry point', async () => {
     mount('/app/eggs?log=1');
     fireEvent.change(await screen.findByLabelText('Datum', { exact: true }), { target: { value: '2025-04-03' } });

@@ -6,6 +6,7 @@ export async function saveEggLog<T>(
     date: string;
     count: number;
     analytics_source?: Parameters<CreateEggRecordFn>[0]["analytics_source"];
+    shell_colors?: Record<string,number>;
     hen_id?: string;
     flock_id?: string;
     weather?: Record<string, unknown> | null;

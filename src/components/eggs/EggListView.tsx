@@ -1,3 +1,4 @@
+import { colorSummary } from '@/lib/eggColors';
 import type { EggLog } from '@/lib/api';
 import React from 'react';
 import { CloudOff, Egg as EggIcon, Pencil, Trash2 } from 'lucide-react';
@@ -52,7 +53,8 @@ export function EggListView({ eggs, henNameMap, flockNameMap, henFlockMap = {}, 
                 )}
               </div>
               <p className="eggbook-list__source mt-1 text-[11px] text-muted-foreground truncate">{source || 'Gårdens gemensamma logg'}</p>
-              {entry.notes && <p className="eggbook-list__note mt-1.5 text-[11px] text-muted-foreground/80 italic truncate">“{entry.notes}”</p>}
+              {entry.shell_colors && <p className="text-xs text-muted-foreground">{colorSummary(entry.shell_colors)}</p>}
+                {entry.notes && <p className="eggbook-list__note mt-1.5 text-[11px] text-muted-foreground/80 italic truncate">“{entry.notes}”</p>}
             </div>
             <div className="eggbook-list__count flex items-baseline gap-1 text-right">
               <strong className="font-serif text-xl font-medium tabular-nums text-foreground">{entry.count}</strong>
