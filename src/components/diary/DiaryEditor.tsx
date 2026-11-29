@@ -34,7 +34,8 @@ export default function DiaryEditor({ open, onOpenChange, entry, demo = false }:
     if (!open) return;
     setDescription(entry?.description ?? '');
     setDate(entry?.date ?? todayLocal());
-    setChartEvent(entry?.chart_event ?? '');
+    const savedEvent = entry?.chart_event;
+    setChartEvent(savedEvent && Object.keys(diaryChartLabels).includes(savedEvent) ? savedEvent as DiaryChartEvent : '');
     setError(''); setVoiceDirty(false);
   }, [open, entry]);
 

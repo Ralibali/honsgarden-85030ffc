@@ -6,7 +6,7 @@ import { selectAll } from '@/lib/selectAll';
 import { Field, controlClass, useFarmAction } from '@/components/farm/Fields';
 import { Button } from '@/components/ui/button';
 
-type Lot = FarmToolsFunctions['my_basket_withdrawals']['Returns'][number];
+type Lot = Omit<FarmToolsFunctions['my_basket_withdrawals']['Returns'][number], 'kind'> & { kind: string };
 
 function WithdrawalRow({ lot }: { lot: Lot }) {
   const [value, setValue] = useState(lot.held?.toString() ?? '');
