@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,6 +6,11 @@ import { useFarmAction } from "@/components/farm/Fields";
 
 export default function CoopDoor() {
   const [key, setKey] = useState("");
+  const [now,setNow] = useState(Date.now);
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(clock);
+  }, []);
   const action = useFarmAction();
   const doors = useQuery({
     queryKey: ["coop-doors"],
@@ -28,7 +33,7 @@ export default function CoopDoor() {
         doors.data?.map((door, i) => {
           const stale =
             door.observed_at &&
-            Date.now() - Date.parse(door.observed_at) > 15 * 60000;
+            now - Date.parse(door.observed_at) > 15 * 60000;
           const state =
             door.position === "closed"
               ? "Stängd"
