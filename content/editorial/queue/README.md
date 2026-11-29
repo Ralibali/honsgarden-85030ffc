@@ -8,7 +8,7 @@ Spara genomförda publiceringar med URL och content-hash i en separat publicerin
 
 ## Nästa i kön
 
-Det finns inget färdiggranskat utkast kvar i kön efter att `honsgard-guide` förbereddes för publicering 2026-11-27. Välj nästa ämne först efter en ny kontroll av artikelinventeringen, Search Console om anslutning finns och listorna nedan. `foderautomat-hons-valj-ratt` är redan publicerad (2026-10-24).
+Nästa utkast är `kycklingstart` (skrivet 2026-11-29). Det tar vid där `klacka-agg` slutar och länkar dit. Tidigaste publiceringsdag enligt varannandagsregeln är 2026-11-29 eftersom senaste nya artikel publicerades 2026-11-27; kontrollera den verkliga senaste publiceringen först.
 
 ## Idéer med köpavsikt (inte skrivna)
 
