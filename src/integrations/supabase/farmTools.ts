@@ -85,6 +85,9 @@ export type FarmToolsFunctions = {
     },
     string
   >;
+  pair_coop_door: Rpc<NoArgs, string>;
+  disconnect_coop_door: Rpc<NoArgs, undefined>;
+  farm_coop_doors: Rpc<NoArgs, {mine:boolean; position:string|null; observed_at:string|null}[]>;
   egg_forecast_report: Rpc<NoArgs, Json>;
   my_basket_withdrawals: Rpc<NoArgs, {
     log_id: string; day: string; eggs: number; kind: 'known' | 'mixed'; held: number | null; revision: string; source: string; logged_at: string;

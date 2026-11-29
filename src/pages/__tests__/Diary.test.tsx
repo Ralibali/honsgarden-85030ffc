@@ -10,7 +10,7 @@ vi.mock('@/lib/api', () => ({ api: { getDiaryLogs: vi.fn(), createHealthLog: vi.
 vi.mock('@/lib/analytics', () => ({ trackEvent: vi.fn() }));
 vi.mock('@/hooks/usePageTitle', () => ({ usePageTitle: vi.fn() }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }));
-const oldEntry: HealthLog = { id: 'old', user_id: 'owner', hen_id: 'hen-1', type: 'diary', date: '2026-08-17', description: 'Blomma hittade en ny favoritplats.', created_at: '2026-08-17T15:42:00Z' };
+const oldEntry: HealthLog = { id: 'old', user_id: 'owner', hen_id: 'hen-1', type: 'diary', chart_event: null, date: '2026-08-17', description: 'Blomma hittade en ny favoritplats.', created_at: '2026-08-17T15:42:00Z' };
 
 function setup(route = '/app/dagbok') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });

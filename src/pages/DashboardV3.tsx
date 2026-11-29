@@ -1,3 +1,4 @@
+import CoopDoor from '@/components/dashboard/CoopDoor';
 import { resolveWeatherLocation, type WeatherSettings } from '@/lib/weatherLocation';
 import { withRequestTimeout } from '@/lib/requestTimeout';
 import QueryNotice from '@/components/QueryNotice';
@@ -98,26 +99,27 @@ function agdaSentence({
   todayEggs,
   weekEggs,
   previousWeekEggs,
-  pendingChores,
+  pendingChores, loggedToday, comparable,
 }: {
   activeHens: number;
   todayEggs: number;
   weekEggs: number;
   previousWeekEggs: number;
-  pendingChores: number;
+  pendingChores: number; loggedToday:boolean; comparable:boolean;
 }) {
   if (activeHens === 0) {
     return 'När du lagt in dina första hönor kan jag börja lära känna flockens rytm tillsammans med dig.';
   }
+  if (loggedToday && todayEggs === 0) return 'Redena är kontrollerade idag. Ni hittade inga ägg.';
   if (todayEggs === 0) {
     return pendingChores > 0
       ? `Inga ägg är loggade ännu idag. Du har också ${pendingChores} ${pendingChores === 1 ? 'syssla' : 'sysslor'} kvar på gården.`
       : 'Inga ägg är loggade ännu idag. Det kan vara en helt vanlig lugn morgon i redena.';
   }
-  if (previousWeekEggs > 0 && weekEggs > previousWeekEggs) {
+  if (comparable && previousWeekEggs > 0 && weekEggs > previousWeekEggs) {
     return `Flocken ligger över förra veckans takt just nu. Fortsätt logga som vanligt så ser vi om trenden håller i sig.`;
   }
-  if (previousWeekEggs > 0 && weekEggs < previousWeekEggs) {
+  if (comparable && previousWeekEggs > 0 && weekEggs < previousWeekEggs) {
     return `Värpningen ligger lite lugnare än förra veckan. Det behöver inte betyda något – årstid, väder och ruggning spelar ofta in.`;
   }
   return `${todayEggs} ägg idag. Jag håller koll på mönstret medan du tar hand om hönsen.`;
@@ -137,7 +139,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
     queryKey: ['hens'],
     queryFn: () => api.getHens(),
   });
-  const { data: chores = [] } = useQuery({
+  const { data: chores = [], isPending: choresLoading, isError: choresError, refetch: reloadChores } = useQuery({
     queryKey: ['daily-chores'],
     queryFn: () => api.getDailyChores(),
   });
@@ -181,6 +183,8 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   const yesterdayKey = localCalendarDate(yesterday, Intl.DateTimeFormat().resolvedOptions().timeZone);
 
   const todayRows = eggs.filter((egg) => egg.date === todayKey).map((egg) => egg.id);
+  const lastCheck = eggs.filter(e=>e.date===todayKey).sort((a,b)=>b.created_at.localeCompare(a.created_at))[0];
+  const checkedBy = lastCheck?.user_id === user?.id ? 'Du' : 'En gårdsmedlem';
   const todayEggs = eggs
     .filter((egg) => egg.date === todayKey)
     .reduce((sum, egg) => sum + (egg.count || 0), 0);
@@ -205,6 +209,9 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   const previousWeekEggs = eggs
     .filter((egg) => egg.date >= previousWeekStartKey && egg.date <= previousWeekEndKey)
     .reduce((sum, egg) => sum + (egg.count || 0), 0);
+  const daysLogged = (from:string,to:string) => new Set(eggs.filter(e=>e.date>=from && e.date<=to).map(e=>e.date)).size;
+  const recorded=daysLogged(weekStartKey,todayKey);
+  const comparable=recorded===7 && daysLogged(previousWeekStartKey,previousWeekEndKey)===7;
   const weekDelta = weekEggs - previousWeekEggs;
 
   const activeHens = hens.filter(isActiveHen).length;
@@ -258,11 +265,11 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
     todayEggs,
     weekEggs,
     previousWeekEggs,
-    pendingChores,
+    pendingChores, loggedToday, comparable,
   });
 
-  if (eggsError || hensError) return <QueryNotice title="Kunde inte läsa dagens översikt" onRetry={() => { void reloadEggs(); void reloadHens(); }} />;
-  if (eggsLoading || hensLoading) return <QueryNotice loading title="Hämtar din hönsgård…" />;
+  if (eggsError || hensError || choresError) return <QueryNotice title="Kunde inte läsa dagens översikt" onRetry={() => { void reloadEggs(); void reloadHens(); void reloadChores(); }} />;
+  if (eggsLoading || hensLoading || choresLoading) return <QueryNotice loading title="Hämtar din hönsgård…" />;
 
   return (
     <div className="today-v3 max-w-2xl mx-auto pb-8" aria-labelledby="today-heading">
@@ -329,13 +336,13 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
 
       <section className="today-v3__journal" aria-labelledby="farm-today-heading">
         <div className="today-v3__section-heading">
-          <div><p className="today-v3__eyebrow">Precis nu</p><h2 id="farm-today-heading">Dagens gård</h2></div>
+          <div><p className="today-v3__eyebrow">Precis nu</p><h2 id="farm-today-heading">Dagens gårdsrunda</h2></div>
           <button type="button" onClick={() => navigate('/app/tasks')}>Gården <ChevronRight className="h-4 w-4" /></button>
         </div>
         <div className="today-v3__journal-lines">
-          <button type="button" className="today-v3__journal-line" onClick={() => navigate('/app/eggs')}>
+          <button type="button" className="today-v3__journal-line" onClick={() => navigate(loggedToday ? '/app/eggs' : '/app/eggs?log=1')}>
             <span className="today-v3__line-icon"><Egg className="h-5 w-5" /></span>
-            <span className="today-v3__line-copy"><strong>{todayEggs} ägg idag</strong><small>{yesterdayEggs === todayEggs ? 'Samma som igår hittills' : `${yesterdayEggs} loggades igår`}</small></span>
+            <span className="today-v3__line-copy"><strong>{loggedToday ? 'Redena kontrollerade · '+todayEggs+' ägg' : 'Kontrollera redena'}</strong><small>{loggedToday && lastCheck?.created_at ? checkedBy+' · '+new Date(lastCheck.created_at).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}) : !eggs.some(e=>e.date===yesterdayKey) ? 'Igår saknas registrering' : loggedToday && yesterdayEggs === todayEggs ? 'Samma som igår hittills' : `${yesterdayEggs} loggades igår`}</small></span>
             <ChevronRight className="h-4 w-4" />
           </button>
           <button type="button" className="today-v3__journal-line" onClick={() => navigate('/app/hens')}>
@@ -356,6 +363,10 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
           )}
         </div>
         <TodayChoresInline chores={chores} />
+        {chores.some(c=>c.completed) && <details className="text-sm"><summary>Gjort på gården idag</summary>
+          <ul>{chores.filter(c=>c.completed).map(c=><li key={c.id}>{c.title} · {c.completedBy || 'Gårdsmedlem'} {c.completedAt && new Date(c.completedAt).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'})}</li>)}</ul>
+        </details>}
+        {!demo && <CoopDoor />}
       </section>
 
       <DiaryCard demo={demo} />
@@ -375,7 +386,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
           <div className="today-v3__week-story">
             <div><strong>{weekEggs}</strong><span>ägg på sju dagar</span></div>
             <p className={weekDelta > 0 ? 'is-up' : weekDelta < 0 ? 'is-down' : ''}>
-              {previousWeekEggs === 0 ? <>Fortsätt logga så börjar vi snart kunna jämföra veckorna.</> : weekDelta > 0 ? <><TrendingUp className="h-4 w-4" /> {weekDelta} fler än perioden innan</> : weekDelta < 0 ? <><TrendingDown className="h-4 w-4" /> {Math.abs(weekDelta)} färre än perioden innan</> : <>Precis samma nivå som perioden innan.</>}
+              {!comparable ? <>{recorded} av 7 dagar kontrollerade.</> : previousWeekEggs === 0 ? <>Fortsätt logga så börjar vi snart kunna jämföra veckorna.</> : weekDelta > 0 ? <><TrendingUp className="h-4 w-4" /> {weekDelta} fler än perioden innan</> : weekDelta < 0 ? <><TrendingDown className="h-4 w-4" /> {Math.abs(weekDelta)} färre än perioden innan</> : <>Precis samma nivå som perioden innan.</>}
             </p>
           </div>
           {monthPace && monthPace.soFar > 0 && (

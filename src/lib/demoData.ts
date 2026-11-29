@@ -122,17 +122,17 @@ export function createDemoStore(): DemoStore {
   }
 
   const healthLogs: DemoHealthLog[] = [
-    { id: demoId('hl'), user_id: DEMO_USER, hen_id: null, date: dateKey(12), type: 'Kvalsterkontroll', description: 'Kollade under vingarna på alla – rent och fint.', created_at: iso(12) },
-    { id: demoId('hl'), user_id: DEMO_USER, hen_id: hens[2].id, date: dateKey(7), type: 'Observation', description: 'Doris lite hälta på vänster fot. Kollade – ingen bumblefoot, bara en liten skråma.', created_at: iso(7) },
-    { id: demoId('hl'), user_id: DEMO_USER, hen_id: null, date: dateKey(3), type: 'diary', description: 'Städade hönshuset och bytte strö. Alla pigga!', created_at: iso(3) },
-    { id: demoId('hl'), user_id: DEMO_USER, hen_id: null, date: dateKey(0), type: 'diary', description: 'Blanka lät som en flock elefanter i morse – ägg på gång.', created_at: iso(0) },
+    { id: demoId('hl'), user_id: DEMO_USER, chart_event: null, hen_id: null, date: dateKey(12), type: 'Kvalsterkontroll', description: 'Kollade under vingarna på alla – rent och fint.', created_at: iso(12) },
+    { id: demoId('hl'), user_id: DEMO_USER, chart_event: null, hen_id: hens[2].id, date: dateKey(7), type: 'Observation', description: 'Doris lite hälta på vänster fot. Kollade – ingen bumblefoot, bara en liten skråma.', created_at: iso(7) },
+    { id: demoId('hl'), user_id: DEMO_USER, chart_event: null, hen_id: null, date: dateKey(3), type: 'diary', description: 'Städade hönshuset och bytte strö. Alla pigga!', created_at: iso(3) },
+    { id: demoId('hl'), user_id: DEMO_USER, chart_event: null, hen_id: null, date: dateKey(0), type: 'diary', description: 'Blanka lät som en flock elefanter i morse – ägg på gång.', created_at: iso(0) },
   ];
 
   const transactions: DemoTransaction[] = [
-    { id: demoId('tx'), user_id: DEMO_USER, date: dateKey(14), type: 'expense', category: 'Foder', amount: -289, description: 'Foderpaket 25 kg hönspellets', created_at: iso(14) },
-    { id: demoId('tx'), user_id: DEMO_USER, date: dateKey(9), type: 'income', category: 'Äggförsäljning', amount: 420, description: '6 kartonger till grannen Lisa', created_at: iso(9) },
-    { id: demoId('tx'), user_id: DEMO_USER, date: dateKey(5), type: 'income', category: 'Äggförsäljning', amount: 210, description: '3 kartonger på jobbet', created_at: iso(5) },
-    { id: demoId('tx'), user_id: DEMO_USER, date: dateKey(2), type: 'expense', category: 'Strö', amount: -95, description: 'Halm till hönshuset', created_at: iso(2) },
+    { id: demoId('tx'), user_id: DEMO_USER, source_egg_sale_id: null, source_feed_receipt_id: null, date: dateKey(14), type: 'expense', category: 'Foder', amount: -289, description: 'Foderpaket 25 kg hönspellets', created_at: iso(14) },
+    { id: demoId('tx'), user_id: DEMO_USER, source_egg_sale_id: null, source_feed_receipt_id: null, date: dateKey(9), type: 'income', category: 'Äggförsäljning', amount: 420, description: '6 kartonger till grannen Lisa', created_at: iso(9) },
+    { id: demoId('tx'), user_id: DEMO_USER, source_egg_sale_id: null, source_feed_receipt_id: null, date: dateKey(5), type: 'income', category: 'Äggförsäljning', amount: 210, description: '3 kartonger på jobbet', created_at: iso(5) },
+    { id: demoId('tx'), user_id: DEMO_USER, source_egg_sale_id: null, source_feed_receipt_id: null, date: dateKey(2), type: 'expense', category: 'Strö', amount: -95, description: 'Halm till hönshuset', created_at: iso(2) },
   ];
 
   const feedRecords: DemoFeedRecord[] = [
