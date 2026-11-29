@@ -49,11 +49,10 @@ Deno.serve(async (req) => {
   }
 
   const now = new Date();
-  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
-  const weekAgoStr = weekAgo.toISOString().slice(0, 10);
-  const twoWeeksAgoStr = twoWeeksAgo.toISOString().slice(0, 10);
-  const todayStr = now.toISOString().slice(0, 10);
+  const todayStr = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Stockholm'}).format(now);
+  const offset = (n:number) => new Date(Date.parse(todayStr+'T12:00:00Z') + n*86400000).toISOString().slice(0,10);
+  const weekAgoStr=offset(-6), twoWeeksAgoStr=offset(-13);
+  const weekAgo=new Date(weekAgoStr+'T12:00:00Z');
 
   let sent = 0;
 
@@ -62,13 +61,15 @@ Deno.serve(async (req) => {
       // Skip users who opted out
       const prefs = (user.preferences && typeof user.preferences === "object") ? user.preferences as Record<string, unknown> : {};
       if (prefs.weekly_report_email === false) continue;
+      const { data: owners, error: scopeError } = await supabase.rpc('get_farm_user_ids',{_uid:user.user_id});
+      if (scopeError || !owners?.length) continue;
       // 2. Fetch egg data for this & last week
-      const [eggsThisWeek, eggsLastWeek, hens, choresCompleted] = await Promise.all([
+      const [eggsThisWeek, eggsLastWeek, hens, choresCompleted, diary] = await Promise.all([
         selectAll(() =>
           supabase
             .from("egg_logs")
             .select("count, date")
-            .eq("user_id", user.user_id)
+            .in("user_id", owners)
             .gte("date", weekAgoStr)
             .lte("date", todayStr)
             .order("id"),
@@ -76,8 +77,8 @@ Deno.serve(async (req) => {
         selectAll(() =>
           supabase
             .from("egg_logs")
-            .select("count")
-            .eq("user_id", user.user_id)
+            .select("count,date")
+            .in("user_id", owners)
             .gte("date", twoWeeksAgoStr)
             .lt("date", weekAgoStr)
             .order("id"),
@@ -86,7 +87,7 @@ Deno.serve(async (req) => {
           supabase
             .from("hens")
             .select("id")
-            .eq("user_id", user.user_id)
+            .in("user_id", owners)
             .eq("is_active", true)
             .order("id"),
         ),
@@ -94,13 +95,17 @@ Deno.serve(async (req) => {
           supabase
             .from("chore_completions")
             .select("id")
-            .eq("user_id", user.user_id)
+            .in("user_id", owners)
             .gte("completed_date", weekAgoStr)
             .lte("completed_date", todayStr)
             .order("id"),
         ),
+        supabase.from('health_logs').select('date,chart_event').in('user_id',owners).eq('type','diary').not('chart_event','is',null).gte('date',weekAgoStr).lte('date',todayStr).order('date',{ascending:false}).limit(1),
       ]);
 
+      if ([eggsThisWeek,eggsLastWeek,hens,choresCompleted].some(r => r.error)) continue;
+      const recorded=new Set(eggsThisWeek.data?.map(r=>r.date)).size;
+      const comparable=recorded===7 && new Set(eggsLastWeek.data?.map(r=>r.date)).size===7;
       const totalEggs = (eggsThisWeek.data || []).reduce(
         (sum, r) => sum + (r.count || 0),
         0
@@ -109,9 +114,12 @@ Deno.serve(async (req) => {
         (sum, r) => sum + (r.count || 0),
         0
       );
+      const note=diary.data?.[0];
+      const labels:Record<string,string>={feed:'Foderbyte',arrival:'Nya hönor',moult:'Ruggning',other:'En dagbokshändelse'};
+      const diaryLine=note && labels[note.chart_event] ? `${labels[note.chart_event]} antecknades ${note.date}.` : '';
       const henCount = hens.data?.length || 0;
       const choresCount = choresCompleted.data?.length || 0;
-      const avgPerDay = henCount > 0 ? (totalEggs / 7).toFixed(1) : "0";
+      const avgPerDay = recorded ? (totalEggs / recorded).toFixed(1) : "–";
 
       // Find best day
       const dayMap: Record<string, number> = {};
@@ -125,8 +133,8 @@ Deno.serve(async (req) => {
 
       // Egg trend
       const eggDiff = totalEggs - prevTotalEggs;
-      const trendEmoji = eggDiff > 0 ? "📈" : eggDiff < 0 ? "📉" : "➡️";
-      const trendText =
+      const trendEmoji = !comparable ? "📒" : eggDiff > 0 ? "📈" : eggDiff < 0 ? "📉" : "➡️";
+      const trendText = !comparable ? `Registrerat ${recorded} av 7 dagar. Veckorna behöver komplett underlag för jämförelse.` :
         eggDiff > 0
           ? `+${eggDiff} fler ägg än förra veckan`
           : eggDiff < 0
@@ -142,7 +150,7 @@ Deno.serve(async (req) => {
           messages: [
             {
               role: "user",
-              content: `Du är en kunnig hönsgårdsrådgivare. Ge ETT kort, personligt tips (max 40 ord) på svenska baserat på: ${totalEggs} ägg denna vecka, ${henCount} höns, säsong: ${season}. Var uppmuntrande. Svara med bara tipset, inget annat.`,
+              content: `Du är en kunnig hönsgårdsrådgivare. Ge ETT kort, personligt tips (max 40 ord) på svenska baserat på: ${totalEggs} registrerade ägg på ${recorded} av 7 dagar denna vecka, ${henCount} höns, säsong: ${season}. Var uppmuntrande. Svara med bara tipset, inget annat.`,
             },
           ],
         });
@@ -180,7 +188,7 @@ Deno.serve(async (req) => {
         </td>
         <td style="padding: 10px 8px; vertical-align: top; width: 50%;">
           <div style="font-size: 28px; font-weight: 700; color: hsl(142,32%,28%);">${avgPerDay}</div>
-          <div style="font-size: 12px; color: hsl(22,12%,50%); margin-top: 2px;">ägg per dag i snitt</div>
+          <div style="font-size: 12px; color: hsl(22,12%,50%); margin-top: 2px;">ägg per registrerad dag · ${recorded}/7 dagar</div>
         </td>
       </tr>
       <tr>
@@ -199,7 +207,7 @@ Deno.serve(async (req) => {
   <!-- Trend -->
   <div style="background: hsl(35,32%,97%); border-radius: 12px; padding: 16px 20px; margin: 0 0 20px;">
     <p style="font-size: 14px; color: hsl(22,12%,35%); margin: 0;">
-      ${trendEmoji} <strong>Äggtrend:</strong> ${trendText}
+      ${trendEmoji} <strong>Äggtrend:</strong> ${trendText} ${diaryLine}
     </p>
     <p style="font-size: 13px; color: hsl(22,12%,50%); margin: 6px 0 0;">
       🏆 Bästa dag: <strong>${bestDay}</strong>
@@ -234,7 +242,7 @@ Deno.serve(async (req) => {
           sender_domain: "notify.honsgarden.se",
           subject: `Din veckorapport: ${totalEggs} ägg 🥚 (${weekLabel})`,
           html,
-          text: `Hej ${displayName}! Veckorapport ${weekLabel}: ${totalEggs} ägg, ${henCount} höns, ${choresCount} sysslor avklarade. ${trendText}. ${aiInsight || ""}`,
+          text: `Hej ${displayName}! Veckorapport ${weekLabel}: ${totalEggs} ägg, ${henCount} höns, ${choresCount} sysslor avklarade. ${trendText}. ${diaryLine} ${aiInsight || ""}`,
           purpose: "transactional",
           label: "weekly-report",
           message_id: messageId,

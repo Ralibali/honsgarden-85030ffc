@@ -117,6 +117,7 @@ export default function SettingsPage() {
   const [city, setCity] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [morningReminder, setMorningReminder] = useState(true);
+  const [eveningTime, setEveningTime] = useState('18:00');
   const [eveningReminder, setEveningReminder] = useState(true);
   const [weeklyReportEmail, setWeeklyReportEmail] = useState(true);
   const [showHenRace, setShowHenRace] = useState(true);
@@ -138,6 +139,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (reminderSettings) {
       setMorningReminder(reminderSettings.morning_reminder ?? true);
+      setEveningTime(reminderSettings.evening_time?.slice(0,5) || '18:00');
       setEveningReminder(reminderSettings.evening_reminder ?? true);
     }
   }, [reminderSettings]);
@@ -502,6 +504,7 @@ export default function SettingsPage() {
               <p className="text-sm font-medium text-foreground">Kvällspåminnelse</p>
               <p className="text-xs text-muted-foreground">Påminnelse att stänga och logga ägg</p>
             </div>
+            <label className="text-xs">Tid i Sverige<input className="block rounded border p-1" type="time" value={eveningTime} onChange={e=>e.target.value && setEveningTime(e.target.value)} /></label>
             <Switch checked={eveningReminder} onCheckedChange={setEveningReminder} />
           </div>
           <div className="border-t border-border/30 pt-4 mt-2">
@@ -573,7 +576,7 @@ export default function SettingsPage() {
             <div className="border-t border-border/30 pt-4 mt-2">
             <PushNotificationsRow />
           </div>
-          <Button variant="outline" onClick={() => saveReminderMutation.mutate({ morning_reminder: morningReminder, evening_reminder: eveningReminder })} disabled={saveReminderMutation.isPending} className="rounded-xl">
+          <Button variant="outline" onClick={() => saveReminderMutation.mutate({ morning_reminder: morningReminder, evening_reminder: eveningReminder, evening_time: eveningTime })} disabled={saveReminderMutation.isPending} className="rounded-xl">
             {saveReminderMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
             Spara påminnelser
           </Button>

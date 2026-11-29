@@ -58,7 +58,7 @@ export default function SeasonDecompositionCard() {
           <EmptyState
             emoji="🌱"
             title="För få dagar för dekomposition"
-            description={`Vi behöver minst 60 dagar med loggade ägg för att skilja trend från säsong. Du har ${data.daysWithData} ${data.daysWithData === 1 ? 'dag' : 'dagar'} hittills – fortsätt logga så blir analysen tydligare.`}
+            description={`Vi behöver minst 60 sammanhängande dagar med loggade ägg för att skilja trend från säsong. Du har ${data.daysWithData} ${data.daysWithData === 1 ? 'dag' : 'dagar'} i den senaste följden – fortsätt logga så blir analysen tydligare.`}
             actionLabel="Logga dagens ägg"
             onAction={() => window.location.assign('/app/eggs')}
           />

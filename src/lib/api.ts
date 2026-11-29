@@ -1,3 +1,4 @@
+import { addDaysIso } from '@/lib/isoDay';
 import { presentForecast, type ForecastReport } from '@/lib/productionForecast';
 import { getFarmUserIds, getUserId } from '@/lib/farmScope';
 import { withRequestTimeout } from '@/lib/requestTimeout';
@@ -871,11 +872,11 @@ export async function getProductivityAlerts(): Promise<ProductivityAlert[]> {
   // Endast vuxna värphöns räknas – unghöns/tuppar ska inte dra ner snittet.
   const activeHens = hens.filter(h => h.is_active && (h.hen_type ?? 'hen') === 'hen').length;
   if (activeHens === 0) return [];
-  const last7 = eggs.filter(e => {
-    const d = new Date(e.date);
-    return (Date.now() - d.getTime()) < 7 * 24 * 60 * 60 * 1000;
-  });
-  const avgPerDay = last7.reduce((s, r) => s + r.count, 0) / 7;
+  const end = todayLocal();
+  const start = addDaysIso(end, -6)!;
+  const last7 = eggs.filter(e => e.date >= start && e.date <= end);
+  if (new Set(last7.map(e => e.date)).size < 7) return [];
+  const avgPerDay = last7.reduce((sum, row) => sum + row.count, 0) / 7;
   const alerts: ProductivityAlert[] = [];
   if (avgPerDay < activeHens * 0.3) {
     alerts.push({ type: 'low_production', message: 'Äggproduktionen är ovanligt låg senaste veckan.' });
@@ -2018,9 +2019,20 @@ export interface ProductionControlData {
   yesterdayLabel: string | null;
 }
 
+function recentConsecutiveCollections(days: Map<string, number>) {
+  const result: {date:string; d:Date; count:number}[] = [];
+  let date = [...days.keys()].sort().at(-1);
+  while (date && days.has(date)) {
+    result.push({date, d:new Date(date+'T12:00:00Z'), count:days.get(date)!});
+    date = addDaysIso(date, -1) ?? undefined;
+  }
+  return result.reverse();
+}
+
 export async function getProductionControlData(windowSize: 14 | 28 = 28): Promise<ProductionControlData> {
   const owners = await getFarmUserIds();
   const res = await selectAll(() => supabase.from('egg_logs').select('date, count').in('user_id', owners).order('id'));
+  if (res.error) throw new Error(res.error.message);
   const rows = (res.data ?? []) as { date: string; count: number | null }[];
 
   if (rows.length === 0) {
@@ -2033,18 +2045,7 @@ export async function getProductionControlData(windowSize: 14 | 28 = 28): Promis
     dayTotals.set(r.date, (dayTotals.get(r.date) ?? 0) + (r.count ?? 0));
   }
 
-  const sorted = Array.from(dayTotals.keys()).sort();
-  const firstDate = new Date(sorted[0] + 'T12:00:00Z');
-  const lastDate = new Date(sorted[sorted.length - 1] + 'T12:00:00Z');
-  const DAY_MS = 24 * 60 * 60 * 1000;
-
-  const filled: { date: string; count: number }[] = [];
-  for (let t = firstDate.getTime(); t <= lastDate.getTime(); t += DAY_MS) {
-    const d = new Date(t);
-    const key = d.toISOString().slice(0, 10);
-    filled.push({ date: key, count: dayTotals.get(key) ?? 0 });
-  }
-
+  const filled = recentConsecutiveCollections(dayTotals);
   const daysWithData = filled.length;
   const fmt = new Intl.DateTimeFormat('sv-SE', { day: '2-digit', month: 'short' });
 
@@ -2134,6 +2135,7 @@ export interface DecompositionResult {
 export async function getDecomposition(): Promise<DecompositionResult> {
   const owners = await getFarmUserIds();
   const res = await selectAll(() => supabase.from('egg_logs').select('date, count').in('user_id', owners).order('id'));
+  if (res.error) throw new Error(res.error.message);
   const rows = (res.data ?? []) as { date: string; count: number | null }[];
 
   if (rows.length === 0) {
@@ -2156,16 +2158,7 @@ export async function getDecomposition(): Promise<DecompositionResult> {
     if (!r.date) continue;
     dayTotals.set(r.date, (dayTotals.get(r.date) ?? 0) + (r.count ?? 0));
   }
-  const sorted = Array.from(dayTotals.keys()).sort();
-  const DAY_MS = 24 * 60 * 60 * 1000;
-  const firstD = new Date(sorted[0] + 'T12:00:00Z').getTime();
-  const lastD = new Date(sorted[sorted.length - 1] + 'T12:00:00Z').getTime();
-  const filled: { date: string; d: Date; count: number }[] = [];
-  for (let t = firstD; t <= lastD; t += DAY_MS) {
-    const d = new Date(t);
-    const key = d.toISOString().slice(0, 10);
-    filled.push({ date: key, d, count: dayTotals.get(key) ?? 0 });
-  }
+  const filled = recentConsecutiveCollections(dayTotals);
   const daysWithData = filled.length;
   const fmt = new Intl.DateTimeFormat('sv-SE', { day: '2-digit', month: 'short' });
 

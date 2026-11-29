@@ -90,7 +90,7 @@ export default function ProductionControlChart() {
           <EmptyState
             emoji="📊"
             title="För få dagar för kontrollkarta"
-            description={`Vi behöver minst 21 dagar med loggade ägg för att räkna ut rullande snitt och kontrollgränser. Du har ${data.daysWithData} ${data.daysWithData === 1 ? 'dag' : 'dagar'} hittills – fortsätt logga så börjar mönstret framträda.`}
+            description={`Vi behöver minst 21 sammanhängande dagar med loggade ägg för att räkna ut rullande snitt och kontrollgränser. Du har ${data.daysWithData} ${data.daysWithData === 1 ? 'dag' : 'dagar'} i den senaste följden – fortsätt logga så börjar mönstret framträda.`}
             actionLabel="Logga dagens ägg"
             onAction={() => window.location.assign('/app/eggs')}
           />
