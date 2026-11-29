@@ -1,5 +1,3 @@
-import type { FarmToolsFunctions, FarmToolsTables } from './farmTools';
-
 export type Json =
   | string
   | number
@@ -15,7 +13,7 @@ export type Database = {
     PostgrestVersion: "14.1"
   }
   public: {
-    Tables: FarmToolsTables & {
+    Tables: {
       achievement_rewards: {
         Row: {
           achievement_id: string
@@ -582,6 +580,83 @@ export type Database = {
           },
         ]
       }
+      care_passes: {
+        Row: {
+          contact: string
+          created_at: string
+          ends_on: string
+          evening: string
+          id: string
+          morning: string
+          photo: string | null
+          revoked_at: string | null
+          starts_on: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          contact?: string
+          created_at?: string
+          ends_on: string
+          evening: string
+          id?: string
+          morning: string
+          photo?: string | null
+          revoked_at?: string | null
+          starts_on: string
+          token?: string
+          user_id?: string
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          ends_on?: string
+          evening?: string
+          id?: string
+          morning?: string
+          photo?: string | null
+          revoked_at?: string | null
+          starts_on?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      care_rounds: {
+        Row: {
+          care_day: string
+          created_at: string
+          eggs: number
+          note: string
+          pass_id: string
+          round: string
+        }
+        Insert: {
+          care_day: string
+          created_at?: string
+          eggs: number
+          note: string
+          pass_id: string
+          round: string
+        }
+        Update: {
+          care_day?: string
+          created_at?: string
+          eggs?: number
+          note?: string
+          pass_id?: string
+          round?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_rounds_pass_id_fkey"
+            columns: ["pass_id"]
+            isOneToOne: false
+            referencedRelation: "care_passes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chore_completions: {
         Row: {
           advanced_due_at: string | null
@@ -912,6 +987,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      coop_doors: {
+        Row: {
+          key_hash: string
+          observed_at: string | null
+          owner_id: string
+          position: string | null
+        }
+        Insert: {
+          key_hash: string
+          observed_at?: string | null
+          owner_id: string
+          position?: string | null
+        }
+        Update: {
+          key_hash?: string
+          observed_at?: string | null
+          owner_id?: string
+          position?: string | null
+        }
+        Relationships: []
       }
       coop_settings: {
         Row: {
@@ -1260,6 +1356,89 @@ export type Database = {
         }
         Relationships: []
       }
+      egg_basket_uses: {
+        Row: {
+          eggs: number
+          id: string
+          reason: string
+          used_on: string
+          user_id: string
+        }
+        Insert: {
+          eggs: number
+          id: string
+          reason: string
+          used_on: string
+          user_id: string
+        }
+        Update: {
+          eggs?: number
+          id?: string
+          reason?: string
+          used_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      egg_baskets: {
+        Row: {
+          household: number
+          listing_id: string | null
+          opening_eggs: number
+          start_day: string
+          user_id: string
+        }
+        Insert: {
+          household: number
+          listing_id?: string | null
+          opening_eggs: number
+          start_day: string
+          user_id: string
+        }
+        Update: {
+          household?: number
+          listing_id?: string | null
+          opening_eggs?: number
+          start_day?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "egg_baskets_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "public_egg_sale_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      egg_forecast_snapshots: {
+        Row: {
+          estimate: number
+          high: number
+          issued_on: string
+          low: number
+          members: string[]
+          user_id: string
+        }
+        Insert: {
+          estimate: number
+          high: number
+          issued_on: string
+          low: number
+          members: string[]
+          user_id: string
+        }
+        Update: {
+          estimate?: number
+          high?: number
+          issued_on?: string
+          low?: number
+          members?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
       egg_goals: {
         Row: {
           created_at: string
@@ -1343,6 +1522,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      egg_reminder_dispatch: {
+        Row: {
+          sent_day: string
+          user_id: string
+        }
+        Insert: {
+          sent_day: string
+          user_id: string
+        }
+        Update: {
+          sent_day?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       egg_sale_booking_events: {
         Row: {
@@ -1833,6 +2027,7 @@ export type Database = {
           note: string | null
           paid: boolean
           sale_date: string
+          source_booking_id: string | null
           updated_at: string
           user_id: string
         }
@@ -1845,6 +2040,7 @@ export type Database = {
           note?: string | null
           paid?: boolean
           sale_date?: string
+          source_booking_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -1857,10 +2053,46 @@ export type Database = {
           note?: string | null
           paid?: boolean
           sale_date?: string
+          source_booking_id?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: []
+      }
+      egg_withdrawal_lots: {
+        Row: {
+          basis: string
+          held: number | null
+          kind: string
+          log_id: string
+          previous_revision: string | null
+          revision: string
+        }
+        Insert: {
+          basis: string
+          held?: number | null
+          kind: string
+          log_id: string
+          previous_revision?: string | null
+          revision?: string
+        }
+        Update: {
+          basis?: string
+          held?: number | null
+          kind?: string
+          log_id?: string
+          previous_revision?: string | null
+          revision?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "egg_withdrawal_lots_log_id_fkey"
+            columns: ["log_id"]
+            isOneToOne: true
+            referencedRelation: "egg_logs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_send_log: {
         Row: {
@@ -2066,6 +2298,53 @@ export type Database = {
           },
         ]
       }
+      farm_program_runs: {
+        Row: {
+          program: string
+          start_day: string
+          user_id: string
+        }
+        Insert: {
+          program: string
+          start_day: string
+          user_id: string
+        }
+        Update: {
+          program?: string
+          start_day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      feed_receipt_links: {
+        Row: {
+          id: string
+          item_id: string | null
+          kg: number
+          user_id: string
+        }
+        Insert: {
+          id: string
+          item_id?: string | null
+          kg: number
+          user_id: string
+        }
+        Update: {
+          id?: string
+          item_id?: string | null
+          kg?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feed_receipt_links_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feed_records: {
         Row: {
           affiliate_product_id: string | null
@@ -2108,6 +2387,27 @@ export type Database = {
         }
         Relationships: []
       }
+      feed_weighings: {
+        Row: {
+          day: string
+          kg: number
+          measured_at: string
+          user_id: string
+        }
+        Insert: {
+          day: string
+          kg: number
+          measured_at?: string
+          user_id?: string
+        }
+        Update: {
+          day?: string
+          kg?: number
+          measured_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       feedback: {
         Row: {
           admin_reply: string | null
@@ -2137,6 +2437,50 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      flock_plans: {
+        Row: {
+          arrived_at: string | null
+          bird_price: number
+          breed: string
+          created_at: string
+          flock_id: string | null
+          id: string
+          quantity: number
+          setup_cost: number
+          user_id: string
+        }
+        Insert: {
+          arrived_at?: string | null
+          bird_price: number
+          breed: string
+          created_at?: string
+          flock_id?: string | null
+          id: string
+          quantity: number
+          setup_cost: number
+          user_id?: string
+        }
+        Update: {
+          arrived_at?: string | null
+          bird_price?: number
+          breed?: string
+          created_at?: string
+          flock_id?: string | null
+          id?: string
+          quantity?: number
+          setup_cost?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flock_plans_flock_id_fkey"
+            columns: ["flock_id"]
+            isOneToOne: false
+            referencedRelation: "flocks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       flocks: {
         Row: {
@@ -2343,14 +2687,14 @@ export type Database = {
       }
       hatchings: {
         Row: {
-          outcome_session_id: string | null
-          outcome_date: string | null
           created_at: string
           egg_count: number
           expected_hatch_date: string | null
           hatched_count: number | null
           id: string
           notes: string | null
+          outcome_date: string | null
+          outcome_session_id: string | null
           start_date: string
           status: string
           updated_at: string
@@ -2363,6 +2707,8 @@ export type Database = {
           hatched_count?: number | null
           id?: string
           notes?: string | null
+          outcome_date?: string | null
+          outcome_session_id?: string | null
           start_date: string
           status?: string
           updated_at?: string
@@ -2375,18 +2721,28 @@ export type Database = {
           hatched_count?: number | null
           id?: string
           notes?: string | null
+          outcome_date?: string | null
+          outcome_session_id?: string | null
           start_date?: string
           status?: string
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "hatchings_outcome_session_id_fkey"
+            columns: ["outcome_session_id"]
+            isOneToOne: false
+            referencedRelation: "hatch_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       health_events: {
         Row: {
           created_at: string
           description: string | null
-          egg_hold_from?: string | null
+          egg_hold_from: string | null
           egg_safe_from: string | null
           event_date: string
           event_type: string
@@ -2468,9 +2824,9 @@ export type Database = {
       }
       health_logs: {
         Row: {
+          chart_event: string | null
           created_at: string
           date: string
-          chart_event?: "feed" | "arrival" | "moult" | "other" | null
           description: string | null
           hen_id: string | null
           id: string
@@ -2478,9 +2834,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          chart_event?: string | null
           created_at?: string
           date: string
-          chart_event?: "feed" | "arrival" | "moult" | "other" | null
           description?: string | null
           hen_id?: string | null
           id?: string
@@ -2488,9 +2844,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          chart_event?: string | null
           created_at?: string
           date?: string
-          chart_event?: "feed" | "arrival" | "moult" | "other" | null
           description?: string | null
           hen_id?: string | null
           id?: string
@@ -2573,6 +2929,54 @@ export type Database = {
           {
             foreignKeyName: "health_schedules_hen_id_fkey"
             columns: ["hen_id"]
+            isOneToOne: false
+            referencedRelation: "hens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hen_handoffs: {
+        Row: {
+          claimed_by: string | null
+          expires_at: string
+          hen_id: string
+          imported_id: string | null
+          owner_id: string
+          payload: Json
+          revoked_at: string | null
+          token: string
+        }
+        Insert: {
+          claimed_by?: string | null
+          expires_at?: string
+          hen_id: string
+          imported_id?: string | null
+          owner_id: string
+          payload: Json
+          revoked_at?: string | null
+          token?: string
+        }
+        Update: {
+          claimed_by?: string | null
+          expires_at?: string
+          hen_id?: string
+          imported_id?: string | null
+          owner_id?: string
+          payload?: Json
+          revoked_at?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hen_handoffs_hen_id_fkey"
+            columns: ["hen_id"]
+            isOneToOne: false
+            referencedRelation: "hens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hen_handoffs_imported_id_fkey"
+            columns: ["imported_id"]
             isOneToOne: false
             referencedRelation: "hens"
             referencedColumns: ["id"]
@@ -3486,6 +3890,9 @@ export type Database = {
       }
       public_egg_sale_bookings: {
         Row: {
+          basket_amount: number | null
+          basket_eggs: number | null
+          basket_request_id: string | null
           cancelled_at: string | null
           confirmed_at: string | null
           created_at: string
@@ -3514,6 +3921,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          basket_amount?: number | null
+          basket_eggs?: number | null
+          basket_request_id?: string | null
           cancelled_at?: string | null
           confirmed_at?: string | null
           created_at?: string
@@ -3542,6 +3952,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          basket_amount?: number | null
+          basket_eggs?: number | null
+          basket_request_id?: string | null
           cancelled_at?: string | null
           confirmed_at?: string | null
           created_at?: string
@@ -4846,14 +5259,14 @@ export type Database = {
       }
       transactions: {
         Row: {
-          source_egg_sale_id?: string | null
-          source_feed_receipt_id?: string | null
           amount: number
           category: string | null
           created_at: string
           date: string
           description: string | null
           id: string
+          source_egg_sale_id: string | null
+          source_feed_receipt_id: string | null
           type: string
           user_id: string
         }
@@ -4864,6 +5277,8 @@ export type Database = {
           date: string
           description?: string | null
           id?: string
+          source_egg_sale_id?: string | null
+          source_feed_receipt_id?: string | null
           type: string
           user_id: string
         }
@@ -4874,6 +5289,8 @@ export type Database = {
           date?: string
           description?: string | null
           id?: string
+          source_egg_sale_id?: string | null
+          source_feed_receipt_id?: string | null
           type?: string
           user_id?: string
         }
@@ -5152,7 +5569,7 @@ export type Database = {
         Relationships: []
       }
     }
-    Functions: FarmToolsFunctions & {
+    Functions: {
       accept_waitlist_offer: { Args: { p_token: string }; Returns: Json }
       active_native_push_tokens: {
         Args: { p_token?: string; p_user_ids: string[] }
@@ -5190,6 +5607,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      basket_listing_packs: { Args: { p_listing: string }; Returns: number }
+      basket_totals: { Args: { p_owner: string }; Returns: Json }
       billing_without_google_expiry: {
         Args: { cached: string; prefs: Json }
         Returns: string
@@ -5276,7 +5695,18 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_egg_reminder: { Args: { p_user: string }; Returns: boolean }
       cleanup_old_client_error_logs: { Args: never; Returns: undefined }
+      complete_care_round: {
+        Args: {
+          p_day: string
+          p_eggs: number
+          p_note: string
+          p_round: string
+          p_token: string
+        }
+        Returns: boolean
+      }
       complete_egg_notification: {
         Args: { p_error?: string; p_id: string }
         Returns: undefined
@@ -5291,9 +5721,38 @@ export type Database = {
         }
         Returns: undefined
       }
+      configure_egg_basket: {
+        Args: {
+          p_day: string
+          p_household: number
+          p_listing: string
+          p_opening: number
+        }
+        Returns: undefined
+      }
+      confirm_egg_withdrawal: {
+        Args: { p_held: number; p_log: string; p_revision: string }
+        Returns: undefined
+      }
+      confirm_hatch_outcome: {
+        Args: {
+          p_add_birds: boolean
+          p_count: number
+          p_day: string
+          p_father: string
+          p_flock: string
+          p_id: string
+          p_mother: string
+        }
+        Returns: string
+      }
       confirm_public_egg_alert: { Args: { p_token: string }; Returns: Json }
       count_user_backups_today: { Args: { _uid: string }; Returns: number }
       count_user_reports_today: { Args: { _uid: string }; Returns: number }
+      create_hen_handoff: {
+        Args: { p_hen: string; p_parents: boolean; p_photo: boolean }
+        Returns: string
+      }
       create_next_waitlist_offer: {
         Args: { p_listing_id: string; p_packs?: number }
         Returns: Json
@@ -5352,12 +5811,32 @@ export type Database = {
         }
         Returns: Json
       }
+      disconnect_coop_door: { Args: never; Returns: undefined }
+      due_egg_reminders: {
+        Args: never
+        Returns: {
+          display_name: string
+          email: string
+          user_id: string
+        }[]
+      }
+      egg_forecast_report: { Args: never; Returns: Json }
       email_queue_dispatch: { Args: never; Returns: undefined }
+      enable_round_reminder_schedule: { Args: never; Returns: undefined }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
       expire_marketplace_listings: { Args: never; Returns: undefined }
+      farm_coop_doors: {
+        Args: never
+        Returns: {
+          mine: boolean
+          observed_at: string
+          position: string
+        }[]
+      }
+      farm_growth_totals: { Args: never; Returns: Json }
       get_affiliate_article_profile: {
         Args: { p_slug: string }
         Returns: {
@@ -5448,6 +5927,10 @@ export type Database = {
       }
       is_verified_egg_seller: { Args: { _seller_id: string }; Returns: boolean }
       list_pickup_slots_by_token: { Args: { p_token: string }; Returns: Json }
+      lock_egg_withdrawal_farm: {
+        Args: { p_owner: string }
+        Returns: undefined
+      }
       move_to_dlq: {
         Args: {
           dlq_name: string
@@ -5457,6 +5940,21 @@ export type Database = {
         }
         Returns: number
       }
+      my_basket_withdrawals: {
+        Args: never
+        Returns: {
+          day: string
+          eggs: number
+          held: number
+          kind: string
+          log_id: string
+          logged_at: string
+          revision: string
+          source: string
+        }[]
+      }
+      my_egg_basket: { Args: never; Returns: Json }
+      pair_coop_door: { Args: never; Returns: string }
       pause_egg_subscription: {
         Args: { p_paused_until?: string; p_subscription_id: string }
         Returns: Json
@@ -5465,6 +5963,8 @@ export type Database = {
         Args: { _new_user_id: string; _referral_code: string }
         Returns: boolean
       }
+      publish_basket_packs: { Args: never; Returns: number }
+      read_care_pass: { Args: { p_token: string }; Returns: Json }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {
@@ -5473,8 +5973,26 @@ export type Database = {
           read_ct: number
         }[]
       }
+      read_hen_handoff: { Args: { p_token: string }; Returns: Json }
+      receive_flock_plan: {
+        Args: { p_id: string; p_name: string; p_quantity: number }
+        Returns: string
+      }
+      receive_hen_handoff: {
+        Args: { p_flock: string; p_token: string }
+        Returns: string
+      }
+      record_basket_use: {
+        Args: { p_eggs: number; p_id: string; p_reason: string }
+        Returns: undefined
+      }
+      refresh_egg_withdrawal: { Args: { p_log: string }; Returns: undefined }
       register_native_push: {
         Args: { p_platform: string; p_registration_id: string; p_token: string }
+        Returns: boolean
+      }
+      report_coop_door: {
+        Args: { p_observed_at: string; p_position: string; p_token: string }
         Returns: boolean
       }
       request_public_egg_alert: {
@@ -5496,6 +6014,27 @@ export type Database = {
       resume_egg_subscription: {
         Args: { p_subscription_id: string }
         Returns: Json
+      }
+      save_feed_receipt: {
+        Args: {
+          p_cost: number
+          p_day: string
+          p_id: string
+          p_item: string
+          p_kg: number
+          p_name: string
+        }
+        Returns: string
+      }
+      save_flock_plan: {
+        Args: {
+          p_bird_price: number
+          p_breed: string
+          p_id: string
+          p_quantity: number
+          p_setup_cost: number
+        }
+        Returns: string
       }
       seo_public_routes_enabled: { Args: never; Returns: boolean }
       set_farm_chore_completion: {
@@ -5540,6 +6079,10 @@ export type Database = {
       shop_variant_order_usage: {
         Args: { p_variant_id: string }
         Returns: number
+      }
+      start_farm_program: {
+        Args: { p_day: string; p_program: string }
+        Returns: boolean
       }
       sync_profile_from_auth: { Args: never; Returns: undefined }
       transition_egg_booking_status: {
