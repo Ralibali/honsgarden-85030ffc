@@ -24,4 +24,4 @@ Kontrollera mot artikelinventeringen och `blogConsolidation.mjs` innan du välje
 
 ## Befintliga sidor att bygga ut först
 
-`hons-pa-vintern` (350 ord, säsong nu), `kvalster-hons` (388), `fastsittande-agg-hons` (411), `ruggning-hons` (430). `bygga-honshus` (483) överlappar `honshus-guide` och `honshus-2026-kompletta-kopguiden`; bestäm sammanslagning utifrån Search Console innan den byggs ut.
+`hons-pa-vintern` (350 ord, säsong nu), `kvalster-hons` (388), `fastsittande-agg-hons` (411), `ruggning-hons` (430). `bygga-honshus` har en färdig uppdatering i `../updates/bygga-honshus/` (2026-11-29): den blir sajtens byggguide för "bygga hönshus", medan `honshus-2026-kompletta-kopguiden` äger köpavsikten och `honshus-guide` den breda översikten.
