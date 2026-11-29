@@ -1,3 +1,4 @@
+import { ShellEgg } from './ShellEgg';
 import { ShellCountsEditor } from './ShellColors';
 import { ShellTraitsEditor } from './ShellTraitsEditor';
 import { useEggShellDetails } from '@/hooks/useEggShellDetails';
@@ -191,7 +192,11 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
           )}
         </div>
 
-        {defaultShade && colors===null && <p className="text-sm">Hönans äggfärg · {shellColorLabel(defaultShade)}</p>}
+        {defaultShade && colors === null && (
+          <p className="flex items-center gap-1.5 text-sm">
+            <ShellEgg shade={defaultShade} size={24} /> Hönans äggfärg · {shellColorLabel(defaultShade)}
+          </p>
+        )}
         <ShellTraitsEditor colors={shell.countsByColor} traits={shell.traits} onChange={shell.setTraits} disabled={isPending} />
         {karensError && <p role="status" className="text-sm text-muted-foreground">Karensuppgifterna kunde inte hämtas för plockdagen. Äggkorgen uppdateras när plocket synkas.</p>}
         {activeKarensForSelection.length > 0 && (

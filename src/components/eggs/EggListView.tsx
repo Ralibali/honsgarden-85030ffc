@@ -1,4 +1,4 @@
-import { colorSummary } from '@/lib/eggColors';
+import { EggShellBreakdown } from './EggShellBreakdown';
 import type { EggLog } from '@/lib/api';
 import React from 'react';
 import { CloudOff, Egg as EggIcon, Pencil, Trash2 } from 'lucide-react';
@@ -53,8 +53,7 @@ export function EggListView({ eggs, henNameMap, flockNameMap, henFlockMap = {}, 
                 )}
               </div>
               <p className="eggbook-list__source mt-1 text-[11px] text-muted-foreground truncate">{source || 'Gårdens gemensamma logg'}</p>
-              {entry.shell_colors && <p className="text-xs text-muted-foreground">{colorSummary(entry.shell_colors, entry.shell_traits)}</p>}
-                {entry.notes && <p className="eggbook-list__note mt-1.5 text-[11px] text-muted-foreground/80 italic truncate">“{entry.notes}”</p>}
+              {entry.notes && <p className="eggbook-list__note mt-1.5 text-[11px] text-muted-foreground/80 italic truncate">“{entry.notes}”</p>}
             </div>
             <div className="eggbook-list__count flex items-baseline gap-1 text-right">
               <strong className="font-serif text-xl font-medium tabular-nums text-foreground">{entry.count}</strong>
@@ -76,6 +75,7 @@ export function EggListView({ eggs, henNameMap, flockNameMap, henFlockMap = {}, 
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>
+            <EggShellBreakdown shell_colors={entry.shell_colors} shell_traits={entry.shell_traits} />
           </div>
         );
       })}

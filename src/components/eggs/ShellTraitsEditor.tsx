@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { shellColors, shellTraitOptions, type ShellCounts, type ShellTrait, type ShellTraits } from '@/lib/eggColors';
+import { ShellEgg } from './ShellEgg';
+import { ShellCountField } from './ShellCountField';
+import { colorTotal, shellColors, shellTraitOptions, type ShellCounts, type ShellTrait, type ShellTraits } from '@/lib/eggColors';
 
 interface Props {
   colors: ShellCounts;
@@ -15,9 +17,7 @@ export function ShellTraitsEditor({ colors, traits, onChange, disabled }: Props)
   // Keep a removed color editable until its observations have also been corrected.
   const groups = shellColors.filter(([shade]) => colors[shade] || traits[shade]);
 
-  function change(shade: string, trait: ShellTrait, value: string) {
-    const n = Number(value);
-    if (!Number.isSafeInteger(n) || n < 0) return;
+  function change(shade: string, trait: ShellTrait, n: number) {
     const group = { ...traits[shade] };
     if (n > 0) group[trait] = n;
     else delete group[trait];
@@ -38,22 +38,21 @@ export function ShellTraitsEditor({ colors, traits, onChange, disabled }: Props)
         <p className="text-sm text-muted-foreground">
           {groups.length ? 'Räkna varje ägg i ett enda fält. Lämna övriga ägg omarkerade.' : 'Ange först hur många ägg du plockade.'}
         </p>
-        {groups.map(([shade, label, swatch]) => (
-          <fieldset key={shade} disabled={disabled} className="space-y-1">
-            <legend className="text-sm font-medium">
-              <span aria-hidden="true" className="mr-2 inline-block h-3 w-3 rounded-full border" style={{ backgroundColor: swatch }} />
-              {label} · {colors[shade] ?? 0} ägg
-            </legend>
-            {shellTraitOptions.map(([trait, name]) => (
-              <label key={trait} className="flex items-center justify-between gap-2 text-sm">
-                {name}
-                <input type="number" min="0" step="1" inputMode="numeric" placeholder="0"
-                  className="h-10 w-20 rounded-md border bg-background px-2 text-base"
-                  value={traits[shade]?.[trait] ?? ''} onChange={e => change(shade, trait, e.target.value)} />
-              </label>
-            ))}
-          </fieldset>
-        ))}
+        {groups.map(([shade, label]) => {
+          const group = traits[shade] ?? {};
+          const canMark = colorTotal(group) < (colors[shade] ?? 0);
+          return (
+            <fieldset key={shade} disabled={disabled} className="min-w-0 space-y-1.5">
+              <legend className="mb-1 text-sm font-medium">
+                <ShellEgg shade={shade} size={24} /> {label} · {colors[shade] ?? 0} ägg
+              </legend>
+              {shellTraitOptions.map(([trait, name]) => (
+                <ShellCountField key={trait} shade={shade} trait={trait} label={name}
+                  value={group[trait] ?? 0} canAdd={canMark} onChange={n => change(shade, trait, n)} />
+              ))}
+            </fieldset>
+          );
+        })}
       </div>
     </section>
   );

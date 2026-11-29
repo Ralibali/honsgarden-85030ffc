@@ -1,3 +1,4 @@
+import { ShellEgg } from '@/components/eggs/ShellEgg';
 import { HenShellSelect } from '@/components/eggs/ShellColors';
 import { shellColorLabel } from '@/lib/eggColors';
 import React, { useEffect, useState } from 'react';
@@ -646,7 +647,11 @@ export default function Hens() {
                 </div>
 
                 <div className="flex items-center justify-between pt-2.5 border-t border-border/40 text-[11px] text-muted-foreground">
-                  {hen.shell_color && <span className="text-xs">Äggfärg · {shellColorLabel(hen.shell_color)}</span>}
+                  {hen.shell_color && (
+                    <span className="inline-flex items-center gap-1 text-xs">
+                      <ShellEgg shade={hen.shell_color} size={22} /> Äggfärg · {shellColorLabel(hen.shell_color)}
+                    </span>
+                  )}
                 {hen.color && <span>Färg: {hen.color}</span>}
                   {hen.birth_date && <span>Född: {new Date(hen.birth_date).toLocaleDateString('sv-SE')}</span>}
                   {!hen.color && !hen.birth_date && <span className="text-muted-foreground/50">Ingen extra info</span>}

@@ -56,6 +56,27 @@ describe('egg book history flow', () => {
     expect(mocks.create).toHaveBeenCalledTimes(1);
   });
 
+  it('adds eggs with the colored symbols and marks existing eggs without increasing the total', async () => {
+    mount('/app/eggs?log=1');
+    fireEvent.change(await screen.findByLabelText('Antal ägg', { exact: true }), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ange antal per äggfärg' }));
+    const addBlue = screen.getByRole('button', { name: 'Lägg till ett ägg · Blå' });
+    fireEvent.click(addBlue);
+    fireEvent.click(addBlue);
+    expect(screen.getByLabelText('Blå', { exact: true })).toHaveValue(2);
+    expect(screen.getByLabelText('Ej färgbestämd', { exact: true })).toHaveValue(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Bloom och spräcklighet' }));
+    const markBoth = screen.getByRole('button', { name: 'Markera ett ägg · Blå · Båda egenskaperna' });
+    fireEvent.click(markBoth);
+    fireEvent.click(markBoth);
+    expect(markBoth).toBeDisabled();
+    expect(screen.getByLabelText('Båda egenskaperna', { exact: true })).toHaveValue(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Spara 2 ägg' }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+      count: 2, shell_colors: { blue: 2 }, shell_traits: { blue: { both: 2 } },
+    })));
+  });
+
   it('logs both traits on one egg, bounds each color separately and shows the saved breakdown', async () => {
     mount('/app/eggs?log=1');
     fireEvent.click(await screen.findByRole('button', { name: 'Ange antal per äggfärg' }));
@@ -75,10 +96,18 @@ describe('egg book history flow', () => {
       count: 7, shell_colors: { dark_brown: 4, blue: 3 },
       shell_traits: { dark_brown: { speckled: 2, both: 1 }, blue: { bloom: 1 } },
     })));
-    const summary = 'Mörkbrun 4 (2 med enbart spräckligt skal, 1 med båda egenskaperna) · Blå 3 (1 med enbart synlig bloom)';
-    expect(await screen.findByText(summary)).toBeVisible();
+    const checkBreakdown = async () => {
+      const summary = within(await screen.findByRole('list', { name: 'Äggfärger i plocket' }));
+      const [brownEggs, blueEggs] = summary.getAllByRole('listitem');
+      expect(within(brownEggs).getByText('Mörkbrun 4')).toBeVisible();
+      expect(within(brownEggs).getByText('2 med enbart spräckligt skal')).toBeVisible();
+      expect(within(brownEggs).getByText('1 med båda egenskaperna')).toBeVisible();
+      expect(within(blueEggs).getByText('Blå 3')).toBeVisible();
+      expect(within(blueEggs).getByText('1 med enbart synlig bloom')).toBeVisible();
+    };
+    await checkBreakdown();
     fireEvent.click(screen.getByRole('button', { name: 'Listvy' }));
-    expect(screen.getByText(summary)).toBeVisible();
+    await checkBreakdown();
   });
 
   it('lets an egg of unknown color be marked, corrected and returned to unmarked', async () => {
@@ -90,7 +119,9 @@ describe('egg book history flow', () => {
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(original, {
       date: original.date, count: 8, shell_colors: { unknown: 8 }, shell_traits: { unknown: { both: 1 } },
     }));
-    expect(await screen.findByText('Ej färgbestämd 8 (1 med båda egenskaperna)')).toBeVisible();
+    const breakdown = within(await screen.findByRole('list', { name: 'Äggfärger i plocket' }));
+    expect(breakdown.getByText('Ej färgbestämd 8')).toBeVisible();
+    expect(breakdown.getByText('1 med båda egenskaperna')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Ändra registreringen/ }));
     fireEvent.change(screen.getByLabelText('Båda egenskaperna'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Spara ändringar' }));

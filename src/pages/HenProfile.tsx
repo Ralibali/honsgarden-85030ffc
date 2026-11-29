@@ -1,3 +1,4 @@
+import { ShellEgg } from '@/components/eggs/ShellEgg';
 import { HenShellSelect } from '@/components/eggs/ShellColors';
 import { shellColorLabel } from '@/lib/eggColors';
 import React, { useState, useEffect } from 'react';
@@ -452,7 +453,11 @@ export default function HenProfile() {
                   return flock ? <Badge variant="secondary" className="text-xs bg-primary/10 text-primary border-primary/20">🏠 {flock.name}</Badge> : null;
                 })()}
                 {hen.breed && <Badge variant="secondary" className="text-xs">{hen.breed}</Badge>}
-                {hen.shell_color && <span className="text-xs">Äggfärg · {shellColorLabel(hen.shell_color)}</span>}
+                {hen.shell_color && (
+                    <span className="inline-flex items-center gap-1 text-xs">
+                      <ShellEgg shade={hen.shell_color} size={22} /> Äggfärg · {shellColorLabel(hen.shell_color)}
+                    </span>
+                  )}
                 {hen.color && <Badge variant="secondary" className="text-xs">{hen.color}</Badge>}
                 <Badge variant="secondary" className={`text-xs ${hen.is_active ? 'bg-success/10 text-success border-success/20' : 'bg-destructive/10 text-destructive border-destructive/20'}`}>
                   {hen.is_active ? 'Aktiv' : 'Inaktiv'}

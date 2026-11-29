@@ -1,102 +1,68 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { shellColors, colorTotal, type ShellCounts } from '@/lib/eggColors';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ShellEgg } from './ShellEgg';
+import { ShellCountField } from './ShellCountField';
 
-export function HenShellSelect({
-  value,
-  onChange,
-}: {
+export function HenShellSelect({ value, onChange }: {
   value: string;
   onChange: (value: string) => void;
 }) {
+  const id = useId();
   return (
-    <label className="block text-sm font-medium">
-      Vanlig äggfärg
-      <select
-        className="mt-1.5 w-full rounded-xl border bg-background p-2"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        <option value="">Ingen angiven</option>
-        {shellColors
-          .filter(([key]) => key !== 'unknown')
-          .map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
+    <div className="col-span-full space-y-1.5">
+      <label htmlFor={id} className="block text-sm font-medium">Vanlig äggfärg</label>
+      <Select value={value || 'none'} onValueChange={shade => onChange(shade === 'none' ? '' : shade)}>
+        <SelectTrigger id={id} className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+        <SelectContent className="max-h-[min(24rem,var(--radix-select-content-available-height))]">
+          <SelectItem value="none" textValue="Ingen angiven">
+            <span className="inline-flex items-center gap-2"><ShellEgg shade="unknown" size={24} /> Ingen angiven</span>
+          </SelectItem>
+          {shellColors.filter(([shade]) => shade !== 'unknown').map(([shade, label]) => (
+            <SelectItem key={shade} value={shade} textValue={label} className="min-h-11">
+              <span className="inline-flex items-center gap-2"><ShellEgg shade={shade} size={24} /> {label}</span>
+            </SelectItem>
           ))}
-      </select>
-    </label>
+        </SelectContent>
+      </Select>
+    </div>
   );
 }
 
-export function ShellCountsEditor({
-  counts,
-  onChange,
-  disabled,
-  distribute = false,
-}: {
+export function ShellCountsEditor({ counts, onChange, disabled, distribute = false }: {
   distribute?: boolean;
   counts: ShellCounts;
   onChange: (next: ShellCounts) => void;
   disabled: boolean;
 }) {
   const [allocateRemaining, setAllocateRemaining] = useState(distribute);
+
+  function change(shade: string, n: number) {
+    const next = { ...counts };
+    if (n) next[shade] = n;
+    else delete next[shade];
+    if (shade === 'unknown') setAllocateRemaining(false);
+    else if (allocateRemaining && counts.unknown && n > (counts[shade] ?? 0)) {
+      const remaining = Math.max(0, counts.unknown - n + (counts[shade] ?? 0));
+      if (remaining) next.unknown = remaining;
+      else delete next.unknown;
+    }
+    onChange(next);
+  }
+
   return (
     <fieldset disabled={disabled} className="space-y-2">
       <legend className="font-medium">Antal ägg per färg</legend>
       {allocateRemaining && !!counts.unknown && (
-        <p className="text-xs text-muted-foreground">
-          {counts.unknown} ägg återstår att färgbestämma.
-        </p>
+        <p className="text-xs text-muted-foreground">{counts.unknown} ägg återstår att färgbestämma.</p>
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {shellColors.map(([key, label, swatch]) => (
-          <label key={key} className="rounded-xl border p-2 text-sm">
-            <span className="flex items-center gap-2">
-              <span
-                aria-hidden
-                className="h-4 w-3 rounded-[50%] border"
-                style={{ backgroundColor: swatch }}
-              />
-              {label}
-            </span>
-            <input
-              type="number"
-              min="0"
-              max="99999"
-              step="1"
-              inputMode="numeric"
-              placeholder="0"
-              value={counts[key] ?? ''}
-              className="mt-1 w-full rounded-md border bg-background px-2 py-1 text-base"
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (!Number.isInteger(n) || n < 0 || n > 99999) return;
-                const next = { ...counts };
-                if (n) next[key] = n;
-                else delete next[key];
-                if (key === 'unknown') setAllocateRemaining(false);
-                else if (
-                  allocateRemaining &&
-                  counts.unknown &&
-                  n > (counts[key] || 0)
-                ) {
-                  const rest = Math.max(
-                    0,
-                    counts.unknown - n + (counts[key] || 0)
-                  );
-                  if (rest) next.unknown = rest;
-                  else delete next.unknown;
-                }
-                onChange(next);
-              }}
-            />
-          </label>
+        {shellColors.map(([shade, label]) => (
+          <ShellCountField key={shade} shade={shade} label={label} value={counts[shade] ?? 0}
+            canAdd={(counts[shade] ?? 0) < 99999} onChange={n => change(shade, n)} />
         ))}
       </div>
-      <p aria-live="polite" className="font-medium">
-        Totalt {colorTotal(counts)} ägg
-      </p>
+      <p aria-live="polite" className="font-medium">Totalt {colorTotal(counts)} ägg</p>
     </fieldset>
   );
 }
