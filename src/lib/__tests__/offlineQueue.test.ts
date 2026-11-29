@@ -49,6 +49,18 @@ describe("durable, account-scoped egg queue", () => {
     expect(queue.getQueue("another")).toHaveLength(1);
     expect(queue.getQueue("owner")).toHaveLength(0);
   });
+  it("retries a mixed collection with the same traits and client id after a network failure", async () => {
+    const shell_colors = { blue: 2, green: 1 };
+    const shell_traits = { blue: { both: 1, speckled: 1 }, green: { bloom: 1 } };
+    await queue.enqueueEggLog({ ...row, shell_colors, shell_traits });
+    const create = vi.fn().mockRejectedValueOnce(new Error("network error")).mockResolvedValue({});
+    await queue.syncQueue(create, "owner");
+    expect(queue.getQueue("owner")[0]).toMatchObject({ shell_traits });
+    await queue.syncQueue(create, "owner");
+    expect(create.mock.calls[0][0]).toMatchObject({ count: 3, shell_colors, shell_traits, client_id: "one" });
+    expect(create.mock.calls[1][0]).toEqual(create.mock.calls[0][0]);
+    expect(queue.getQueue("owner")).toHaveLength(0);
+  });
   it("retains old unassigned records and never syncs them under a new account", async () => {
     const legacy = [
       { client_id: "legacy", date: row.date, count: 4, queued_at: "old" },

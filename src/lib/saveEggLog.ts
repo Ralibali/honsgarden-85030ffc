@@ -1,12 +1,12 @@
+import type { EggShellDetails } from "./eggColors";
 import { enqueueEggLog, type CreateEggRecordFn } from "./offlineQueue";
 
 export async function saveEggLog<T>(
   userId: string | undefined,
-  record: {
+  record: EggShellDetails & {
     date: string;
     count: number;
     analytics_source?: Parameters<CreateEggRecordFn>[0]["analytics_source"];
-    shell_colors?: Record<string,number>;
     hen_id?: string;
     flock_id?: string;
     weather?: Record<string, unknown> | null;

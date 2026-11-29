@@ -1,24 +1,23 @@
+import type { EggShellDetails } from "./eggColors";
 import { get as idbGet, update as idbUpdate } from "idb-keyval";
 import type { AnalyticsSource } from "./analytics";
 
 const KEY = "honsgarden_offline_queue_v2";
 const LEGACY_KEY = "honsgarden_offline_queue_v1";
 const MAX_QUEUE = 200;
-export interface QueuedEggLog {
+export interface QueuedEggLog extends EggShellDetails {
   client_id: string;
   user_id?: string; // Legacy entries have no provable owner and are never auto-synced.
   date: string;
   count: number;
-  shell_colors?: Record<string,number>;
   hen_id?: string;
   flock_id?: string;
   queued_at: string;
   analytics_source?: AnalyticsSource;
 }
-export type CreateEggRecordFn = (record: {
+export type CreateEggRecordFn = (record: EggShellDetails & {
   date: string;
   count: number;
-  shell_colors?: Record<string,number>;
   hen_id?: string;
   flock_id?: string;
   weather?: Record<string, unknown> | null;
@@ -208,7 +207,8 @@ export function syncQueue(
         await createEggRecord({
           date: item.date,
           count: item.count,
-          ...(item.shell_colors ? {shell_colors:item.shell_colors} : {}),
+          ...(item.shell_colors ? { shell_colors: item.shell_colors } : {}),
+          ...(item.shell_traits ? { shell_traits: item.shell_traits } : {}),
           hen_id: item.hen_id,
           flock_id: item.flock_id,
           weather: null,

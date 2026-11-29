@@ -1,3 +1,5 @@
+import type { ShellTraits } from '@/lib/eggColors'
+
 export type Json =
   | string
   | number
@@ -1472,6 +1474,7 @@ export type Database = {
       egg_logs: {
         Row: {
           shell_colors?: Record<string, number> | null
+          shell_traits?: ShellTraits | null
           client_id: string | null
           count: number
           created_at: string
@@ -1485,6 +1488,7 @@ export type Database = {
         }
         Insert: {
           shell_colors?: Record<string, number> | null
+          shell_traits?: ShellTraits | null
           client_id?: string | null
           count?: number
           created_at?: string
@@ -1498,6 +1502,7 @@ export type Database = {
         }
         Update: {
           shell_colors?: Record<string, number> | null
+          shell_traits?: ShellTraits | null
           client_id?: string | null
           count?: number
           created_at?: string

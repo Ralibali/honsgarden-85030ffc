@@ -11,7 +11,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
   db.getSession.mockResolvedValue({ data: { session: { user: { id: 'editor' } } } });
-  query = Object.fromEntries(['update', 'eq', 'in', 'select', 'order', 'range', 'maybeSingle'].map((name) => [name, vi.fn()]));
+  query = Object.fromEntries(['update', 'eq', 'is', 'filter', 'in', 'select', 'order', 'range', 'maybeSingle'].map((name) => [name, vi.fn()]));
   Object.values(query).forEach((fn) => fn.mockReturnValue(query));
   db.from.mockReturnValue(query);
 });
@@ -24,6 +24,15 @@ describe('historical egg persistence', () => {
     expect(await updateEggRecord(original, { date: original.date, count: 4 })).toEqual(saved);
     expect(query.update).toHaveBeenCalledWith({ date: original.date, count: 4 });
     expect(query.eq.mock.calls).toEqual([['id', original.id], ['date', original.date], ['count', 8]]);
+    expect(query.is).toHaveBeenCalledWith('shell_traits', null);
+  });
+
+  it('guards an appearance-only correction against edits by another farm member', async () => {
+    const entry = { ...original, shell_colors: { blue: 8 }, shell_traits: { blue: { both: 2 } } };
+    query.maybeSingle.mockResolvedValue({ data: null, error: null });
+    await expect(updateEggRecord(entry, { ...original, shell_traits: null })).rejects.toThrow('ändrats');
+    expect(query.filter).toHaveBeenCalledWith('shell_traits', 'eq', JSON.stringify(entry.shell_traits));
+    expect(query.update).toHaveBeenCalledWith({ date: original.date, count: 8, shell_traits: null });
   });
 
   it('clears stale weather when moving the registration to another date', async () => {

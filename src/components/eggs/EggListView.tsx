@@ -53,7 +53,7 @@ export function EggListView({ eggs, henNameMap, flockNameMap, henFlockMap = {}, 
                 )}
               </div>
               <p className="eggbook-list__source mt-1 text-[11px] text-muted-foreground truncate">{source || 'Gårdens gemensamma logg'}</p>
-              {entry.shell_colors && <p className="text-xs text-muted-foreground">{colorSummary(entry.shell_colors)}</p>}
+              {entry.shell_colors && <p className="text-xs text-muted-foreground">{colorSummary(entry.shell_colors, entry.shell_traits)}</p>}
                 {entry.notes && <p className="eggbook-list__note mt-1.5 text-[11px] text-muted-foreground/80 italic truncate">“{entry.notes}”</p>}
             </div>
             <div className="eggbook-list__count flex items-baseline gap-1 text-right">

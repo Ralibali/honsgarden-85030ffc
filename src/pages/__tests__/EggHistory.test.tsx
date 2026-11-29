@@ -56,6 +56,48 @@ describe('egg book history flow', () => {
     expect(mocks.create).toHaveBeenCalledTimes(1);
   });
 
+  it('logs both traits on one egg, bounds each color separately and shows the saved breakdown', async () => {
+    mount('/app/eggs?log=1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ange antal per äggfärg' }));
+    fireEvent.change(screen.getByLabelText('Mörkbrun'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Blå'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Bloom och spräcklighet' }));
+    const brown = within(screen.getByRole('group', { name: 'Mörkbrun · 4 ägg' }));
+    const blue = within(screen.getByRole('group', { name: 'Blå · 3 ägg' }));
+    fireEvent.change(brown.getByLabelText('Enbart spräckliga'), { target: { value: '2' } });
+    fireEvent.change(brown.getByLabelText('Båda egenskaperna'), { target: { value: '3' } });
+    expect(screen.getByRole('button', { name: 'Spara 7 ägg' })).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('5 av 4 ägg');
+    fireEvent.change(brown.getByLabelText('Båda egenskaperna'), { target: { value: '1' } });
+    fireEvent.change(blue.getByLabelText('Enbart synlig bloom'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Spara 7 ägg' }));
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+      count: 7, shell_colors: { dark_brown: 4, blue: 3 },
+      shell_traits: { dark_brown: { speckled: 2, both: 1 }, blue: { bloom: 1 } },
+    })));
+    const summary = 'Mörkbrun 4 (2 med enbart spräckligt skal, 1 med båda egenskaperna) · Blå 3 (1 med enbart synlig bloom)';
+    expect(await screen.findByText(summary)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Listvy' }));
+    expect(screen.getByText(summary)).toBeVisible();
+  });
+
+  it('lets an egg of unknown color be marked, corrected and returned to unmarked', async () => {
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: /Ändra registreringen/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bloom och spräcklighet' }));
+    fireEvent.change(screen.getByLabelText('Båda egenskaperna'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Spara ändringar' }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(original, {
+      date: original.date, count: 8, shell_colors: { unknown: 8 }, shell_traits: { unknown: { both: 1 } },
+    }));
+    expect(await screen.findByText('Ej färgbestämd 8 (1 med båda egenskaperna)')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Ändra registreringen/ }));
+    fireEvent.change(screen.getByLabelText('Båda egenskaperna'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Spara ändringar' }));
+    await waitFor(() => expect(rows[0].shell_traits).toBeNull());
+    expect(rows[0].count).toBe(8);
+  });
+
   it('adds eggs to any previous date through the direct backfill entry point', async () => {
     mount('/app/eggs?log=1');
     fireEvent.change(await screen.findByLabelText('Datum', { exact: true }), { target: { value: '2025-04-03' } });

@@ -6,6 +6,8 @@ const m = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   eq: vi.fn(),
+  is: vi.fn(),
+  filter: vi.fn(),
   single: vi.fn(),
   result: vi.fn(),
 }));
@@ -18,6 +20,8 @@ beforeEach(() => {
   const builder = {
     select: () => builder,
     eq: m.eq,
+    is: m.is,
+    filter: m.filter,
     single: m.single,
     update: m.update,
     delete: m.remove,
@@ -25,6 +29,8 @@ beforeEach(() => {
   };
   m.from.mockReturnValue(builder);
   m.eq.mockReturnValue(builder);
+  m.is.mockReturnValue(builder);
+  m.filter.mockReturnValue(builder);
   m.update.mockReturnValue(builder);
   m.remove.mockReturnValue(builder);
   m.single.mockResolvedValue({ data: { count: 7 }, error: null });
@@ -37,6 +43,19 @@ describe("one-egg correction", () => {
     expect(m.remove).not.toHaveBeenCalled();
     expect(m.eq).toHaveBeenCalledWith("user_id", "owner");
     expect(m.eq).toHaveBeenCalledWith("count", 7);
+  });
+  it("directs the user to choose which marked egg to correct", async () => {
+    m.single.mockResolvedValue({ data: { count: 4, shell_traits: { blue: { both: 2 } } }, error: null });
+    await expect(removeOneEgg("row")).rejects.toThrow("Äggboken");
+    expect(m.update).not.toHaveBeenCalled();
+    expect(m.remove).not.toHaveBeenCalled();
+  });
+  it("removes one marked egg directly when the entire batch has the same traits", async () => {
+    const shell_traits = { blue: { both: 4 } };
+    m.single.mockResolvedValue({ data: { count: 4, shell_traits }, error: null });
+    await removeOneEgg("row");
+    expect(m.update).toHaveBeenCalledWith({ count: 3, shell_traits: { blue: { both: 3 } } });
+    expect(m.filter).toHaveBeenCalledWith("shell_traits", "eq", JSON.stringify(shell_traits));
   });
   it("deletes only when the final count was one", async () => {
     m.single.mockResolvedValue({ data: { count: 1 }, error: null });

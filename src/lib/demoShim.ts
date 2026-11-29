@@ -1,3 +1,4 @@
+import { decrementEggBatch, shellTraitError } from '@/lib/eggColors';
 // Demo-shim: ersätter api-funktionerna med implementationer mot den fiktiva
 // demogården medan /demo är monterad. Alla anrop (även refetch) får demoläsa
 // svar, och mutationer uppdaterar demostore + invaliderar react-query så att
@@ -5,7 +6,7 @@
 // Originalen återställs alltid vid unmount.
 
 import type { QueryClient } from '@tanstack/react-query';
-import { api, type EggLog } from '@/lib/api';
+import { api } from '@/lib/api';
 import { eggLogValidationError } from '@/lib/eggLogValidation';
 import {
   createDemoStore, DEMO_ALERTS, DEMO_COACH, DEMO_TIP_TEXT,
@@ -64,7 +65,7 @@ export function installDemoShim(queryClient: QueryClient): () => void {
   patch('getDashboardAlerts', async () => DEMO_ALERTS);
 
   // ----- Skrivningar (uppdaterar demostore + invaliderar) -----
-  patch('createEggRecord', async (record: { date: string; count: number; shell_colors?: Record<string,number>; notes?: string; hen_id?: string }) => {
+  patch('createEggRecord', async (record: Parameters<typeof api.createEggRecord>[0]) => {
     const shade = store.hens.find(hen => hen.id === record.hen_id)?.shell_color;
     const log = {
       id: nextId('egg'),
@@ -74,21 +75,27 @@ export function installDemoShim(queryClient: QueryClient): () => void {
       date: record.date ?? todayKey(),
       count: record.count,
       shell_colors: record.shell_colors ?? (shade && record.count > 0 ? { [shade]: record.count } : null),
+      shell_traits: record.shell_traits ?? null,
       notes: record.notes ?? null,
       weather: null,
       client_id: null,
       created_at: new Date().toISOString(),
     };
+    const traitsError = shellTraitError(log.shell_colors ?? {}, log.shell_traits ?? {});
+    if (traitsError) throw new Error(traitsError);
     store.eggs.push(log);
     invalidate('eggs');
     return log;
   });
 
-  patch('updateEggRecord', async (original: Pick<EggLog, 'id' | 'date' | 'count'>, changes: Pick<EggLog, 'date' | 'count'>) => {
+  patch('updateEggRecord', async (...[original, changes]: Parameters<typeof api.updateEggRecord>) => {
     const error = eggLogValidationError(changes.date, changes.count);
     if (error) throw new Error(error);
     const row = store.eggs.find((entry) => entry.id === original.id && entry.date === original.date && entry.count === original.count);
     if (!row) throw new Error('Registreringen har ändrats. Ladda om och försök igen.');
+    const corrected = { ...row, ...changes };
+    const traitsError = shellTraitError(corrected.shell_colors ?? {}, corrected.shell_traits ?? {});
+    if (traitsError) throw new Error(traitsError);
     if (row.date !== changes.date) row.weather = null;
     Object.assign(row, changes);
     invalidate('eggs');
@@ -102,7 +109,7 @@ export function installDemoShim(queryClient: QueryClient): () => void {
     else {
       const shades = Object.keys(row.shell_colors ?? {});
       if (shades.length > 1) throw new Error('Rätta antalet per färg i Äggboken.');
-      row.count -= 1;
+      Object.assign(row, decrementEggBatch(row.count, row.shell_traits));
       if (shades.length === 1) row.shell_colors = { [shades[0]]: row.count };
     }
     invalidate('eggs');
