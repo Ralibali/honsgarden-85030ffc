@@ -48,7 +48,7 @@ describe('egg book history flow', () => {
     mount('/app/eggs?log=1');
     fireEvent.click(await screen.findByRole('button', {name:'Ange antal per äggfärg'}));
     for (const [label,value] of [['Mörkbrun','4'],['Grön','3'],['Blå','4'],['Beige','1']]) {
-      fireEvent.change(screen.getByRole('spinbutton',{name:label,exact:true}),{target:{value}});
+      fireEvent.change(screen.getByRole('spinbutton',{name:label}),{target:{value}});
     }
     expect(screen.getByText('Totalt 12 ägg')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Spara 12 ägg'}));
