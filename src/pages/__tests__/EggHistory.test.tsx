@@ -5,11 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Eggs from '@/pages/Eggs';
 import type { EggLog } from '@/lib/api';
 
-const mocks = vi.hoisted(() => ({ getEggs: vi.fn(), update: vi.fn(), create: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getEggs: vi.fn(), getHens: vi.fn(), update: vi.fn(), create: vi.fn() }));
 vi.mock('@/lib/api', () => ({ api: {
   getEggs: mocks.getEggs, updateEggRecord: mocks.update, createEggRecord: mocks.create,
   fetchEggLogWeatherSnapshot: async () => null,
-  getHens: async () => [], getFlocks: async () => [], getFeedRecords: async () => [], getTransactions: async () => [], getDailyChores: async () => [],
+  getHens: mocks.getHens, getFlocks: async () => [], getFeedRecords: async () => [], getTransactions: async () => [], getDailyChores: async () => [],
 } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
 vi.mock('@/hooks/useActiveKarens', () => ({ useActiveKarens: () => ({ data: [] }) }));
@@ -24,6 +24,7 @@ let rows: EggLog[];
 beforeEach(() => {
   vi.clearAllMocks();
   rows = [{ ...original }];
+  mocks.getHens.mockResolvedValue([]);
   mocks.getEggs.mockImplementation(async () => rows);
   mocks.update.mockImplementation(async (entry, changes) => {
     const saved = { ...entry, ...changes };
@@ -37,8 +38,7 @@ beforeEach(() => {
   });
 });
 
-function mount(path = '/app/eggs') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+function mount(path = '/app/eggs', client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })) {
   render(<MemoryRouter initialEntries={[path]}><QueryClientProvider client={client}><Eggs /></QueryClientProvider></MemoryRouter>);
   return client;
 }
@@ -54,6 +54,15 @@ describe('egg book history flow', () => {
     fireEvent.click(screen.getByRole('button',{name:'Spara 12 ägg'}));
     await waitFor(()=>expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({count:12,shell_colors:{dark_brown:4,green:3,blue:4,beige:1}})));
     expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes the hen picker after restoring a recent snapshot from before a hen was added', async () => {
+    const client = new QueryClient();
+    client.setQueryData(['hens'], []);
+    mocks.getHens.mockResolvedValue([{ id: 'hen', name: 'Vera', is_active: true, hen_type: 'hen', shell_color: 'blue' }]);
+    mount('/app/eggs?log=1', client);
+    expect(await screen.findByRole('combobox')).toBeVisible();
+    expect(client.getQueryData(['hens'])).toMatchObject([{ name: 'Vera', shell_color: 'blue' }]);
   });
 
   it('adds eggs with the colored symbols and marks existing eggs without increasing the total', async () => {

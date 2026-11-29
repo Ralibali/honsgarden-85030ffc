@@ -77,6 +77,8 @@ export default function Eggs() {
     queryKey: ['hens'],
     queryFn: () => api.getHens(),
     staleTime: 60_000,
+    // An immediate reload can restore the snapshot from just before a hen was saved.
+    refetchOnMount: () => navigator.onLine ? 'always' : false,
   });
 
   const { data: flocks = [] } = useQuery({
