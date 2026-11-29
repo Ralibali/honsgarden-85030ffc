@@ -289,9 +289,7 @@ export default function Eggs() {
         <div className="eggbook-v10__heading">
           <span className="eggbook-v10__mark" aria-hidden="true">🥚</span>
           <div>
-            <p className="eggbook-v10__eyebrow">Gårdens äggbok</p>
-            <h1>Ägg</h1>
-            <p>Logga ägg idag eller i efterhand. Rätta tidigare registreringar i äggboken.</p>
+            <h1>Äggboken</h1>
           </div>
         </div>
         <Button disabled={createMutation.isPending} onClick={() => showForm ? setShowForm(false) : openComposer()} className="eggbook-v10__log-button gap-2 active:scale-95 transition-transform">
@@ -318,11 +316,10 @@ export default function Eggs() {
         <div className="eggbook-v10__empty">
           <EmptyState
             icon={EggIcon}
-            title="Första sidan är tom ännu"
-            description="Logga dagens skörd så börjar äggboken fyllas. Efter några dagar kan Hönsgården hjälpa dig se flockens egen rytm."
+            title="Inga ägg registrerade"
             actionLabel="Logga dagens ägg"
             onAction={() => openComposer()}
-            secondaryLabel="Lägg till höna först"
+            secondaryLabel="Lägg till höna"
             onSecondaryAction={() => window.location.assign('/app/hens')}
           />
         </div>
@@ -347,7 +344,6 @@ export default function Eggs() {
             <div className="eggbook-v10__rhythm-intro">
               <span className="eggbook-v10__spark" aria-hidden="true"><Sparkles className="h-4 w-4" /></span>
               <div>
-                <p className="eggbook-v10__eyebrow">Veckans rytm</p>
                 <h2 id="eggbook-rhythm-heading">{weekStory}</h2>
                 {recentDays > 0 && (
                   <p>{recentDays} av 7 dagar ifyllda · {dailyAverage.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} ägg per registrerad dag.</p>
@@ -376,7 +372,6 @@ export default function Eggs() {
               <div className="eggbook-v10__history-title">
                 <BookOpen className="h-5 w-5" aria-hidden="true" />
                 <div>
-                  <p className="eggbook-v10__eyebrow">Äggboken</p>
                   <h2 id="eggbook-history-heading">Historik</h2>
                 </div>
               </div>
@@ -407,7 +402,6 @@ export default function Eggs() {
                 {historyDate && <Button variant="outline" onClick={() => setHistoryDate('')}>Visa alla dagar</Button>}
                 <Button variant="outline" disabled={createMutation.isPending} onClick={() => { openComposer(historyDate || todayLocal()); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Logga {historyDate ? 'denna dag' : 'en annan dag'}</Button>
               </div>
-              <p className="text-xs text-muted-foreground">Tryck på pennan vid en registrering för att ändra datum eller antal.</p>
             </div>
             <div className="eggbook-v10__entries">
               {visibleEggs.length === 0 ? <p className="p-5 text-sm text-muted-foreground">Inga ägg registrerade den här dagen. Du kan lägga till dem med ”Logga denna dag”.</p> :

@@ -3,7 +3,7 @@ import { ShellCountsEditor } from './ShellColors';
 import { ShellTraitsEditor } from './ShellTraitsEditor';
 import { useEggShellDetails } from '@/hooks/useEggShellDetails';
 import { shellColorLabel, type EggShellDetails } from '@/lib/eggColors';
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { eggLogValidationError } from '@/lib/eggLogValidation';
 import { localCalendarDate, todayLocal } from '@/lib/datetime';
 import { Card, CardContent } from '@/components/ui/card';
@@ -27,7 +27,6 @@ const QUICK_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10] as const;
 
 export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, initialDate }: EggFormProps) {
   const [date, setDate] = useState(initialDate ?? todayLocal());
-  const dateRef = useRef<HTMLInputElement>(null);
   const [selectedHenId, setSelectedHenId] = useState<string>('all');
   const defaultShade = activeHens.find(hen => hen.id === selectedHenId)?.shell_color;
   const shell = useEggShellDetails(undefined, defaultShade);
@@ -65,9 +64,7 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
     <Card className="egg-log-composer bg-card border-border animate-fade-in shadow-sm overflow-hidden">
       <CardContent className="p-4 sm:p-6 space-y-5">
         <div className="egg-log-composer__intro">
-          <p className="data-label mb-1">Logga ägg</p>
-          <h3 className="font-serif text-xl sm:text-2xl text-foreground">Hur många hittade du?</h3>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">Glömt en dag? Välj datumet då äggen samlades in och ange antalet.</p>
+          <h2 className="font-serif text-xl sm:text-2xl text-foreground">Logga ägg</h2>
         </div>
 
         <div className="space-y-2">
@@ -79,12 +76,8 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
               yesterday.setDate(yesterday.getDate() - 1);
               setDate(localCalendarDate(yesterday, Intl.DateTimeFormat().resolvedOptions().timeZone));
             }}>Igår</Button>
-            <Button type="button" variant="outline" disabled={isPending} onClick={() => {
-              dateRef.current?.focus();
-              dateRef.current?.showPicker?.();
-            }}>Välj datum</Button>
+            <Input id="egg-log-date" type="date" value={date} max={todayLocal()} disabled={isPending} onChange={(e) => setDate(e.target.value)} className="h-11 w-auto max-w-full rounded-xl" />
           </div>
-          <Input ref={dateRef} id="egg-log-date" type="date" value={date} max={todayLocal()} disabled={isPending} onChange={(e) => setDate(e.target.value)} className="h-11 rounded-xl" />
         </div>
 
         <Button type="button" variant="outline" disabled={isPending} aria-pressed={colors !== null} onClick={shell.toggleColors}>
@@ -133,8 +126,7 @@ export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, ini
             </Button>
           </div>
 
-          <div className="egg-quick-counts mt-4" aria-label="Snabbval antal ägg">
-            <p className="text-[10px] uppercase tracking-[0.13em] text-muted-foreground mb-2">Snabbval</p>
+          <div className="egg-quick-counts mt-4" role="group" aria-label="Snabbval antal ägg">
             <div className="grid grid-cols-8 gap-1.5">
               {QUICK_COUNTS.map((value) => (
                 <button

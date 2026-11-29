@@ -6,7 +6,7 @@ interface EmptyStateProps {
   icon?: LucideIcon;
   emoji?: string;
   title: string;
-  description: string;
+  description?: string;
   actionLabel?: string;
   onAction?: () => void;
   secondaryLabel?: string;
@@ -30,9 +30,8 @@ export default function EmptyState({
       <div className="honsgarden-empty-state__mark">
         {Icon ? <Icon className="h-6 w-6" aria-hidden="true" /> : <span className="text-2xl" aria-hidden="true">{emoji || '🐔'}</span>}
       </div>
-      <p className="honsgarden-empty-state__eyebrow">Här börjar något</p>
       <h3 className="font-serif text-xl text-foreground">{title}</h3>
-      <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">{description}</p>
+      {description && <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">{description}</p>}
       {(actionLabel || secondaryLabel) && (
         <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2">
           {actionLabel && onAction && (
