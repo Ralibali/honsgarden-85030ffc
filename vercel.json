@@ -53,10 +53,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/honsraser",
-      "destination": "/index.html"
-    },
-    {
       "source": "/honsraser-lista",
       "destination": "/index.html"
     },
@@ -277,19 +273,19 @@
       "destination": "/index.html"
     },
     {
-      "source": "/guider/:slug",
+      "source": "/guider/:slug((?!(?:packlista-vandring-sverige|kompostera-hemma|bygga-eldstad-tradgard|svampplockning-sverige)(?:/|$))[^/]+)",
       "destination": "/index.html"
     },
     {
-      "source": "/blogg/kategori/:category",
+      "source": "/blogg/kategori/:category((?!(?:friluftsliv)(?:/|$))[^/]+)",
       "destination": "/index.html"
     },
     {
-      "source": "/blogg/tagg/:tag",
+      "source": "/blogg/tagg/:tag((?!(?:eldplats(?:%20|\\s)tr(?:%C3%A4|ä)dg(?:%C3%A5|å)rd)(?:/|$))[^/]+)",
       "destination": "/index.html"
     },
     {
-      "source": "/blogg/:slug",
+      "source": "/blogg/:slug((?!(?:packlista-vandring-sverige|kompostera-hemma|bygga-eldstad-tradgard|svampplockning-sverige)(?:/|$))[^/]+)",
       "destination": "/index.html"
     },
     {
@@ -340,19 +336,34 @@
       "statusCode": 308
     },
     {
+      "source": "/honsraser",
+      "destination": "/honsraser-lista",
+      "statusCode": 301
+    },
+    {
+      "source": "/honsgarden.se/honsraser-lista",
+      "destination": "/honsraser-lista",
+      "statusCode": 301
+    },
+    {
       "source": "/dvarghons",
       "destination": "/honsraser/dvarghons",
-      "statusCode": 308
+      "statusCode": 301
     },
     {
       "source": "/skansk-blommehona",
       "destination": "/honsraser/skansk-blommehona",
-      "statusCode": 308
+      "statusCode": 301
     },
     {
-      "source": "/honsraser/brahma",
-      "destination": "/blogg/brahma-hons",
-      "statusCode": 308
+      "source": "/blogg/kategori/nyb%C3%B6rjare",
+      "destination": "/blogg/kategori/nyborjare",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/kategori/h%C3%A4lsa",
+      "destination": "/blogg/kategori/halsa",
+      "statusCode": 301
     },
     {
       "source": "/borja-med-hons",
@@ -360,329 +371,389 @@
       "statusCode": 308
     },
     {
-      "source": "/blogg/mobilapp-jamfort-med-kalkylblad-for-hons",
-      "destination": "/blogg/mobilapp-vs-excel-for-hons",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/honsapp-eller-kalkylblad",
-      "destination": "/blogg/mobilapp-vs-excel-for-hons",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/app-eller-parm-for-hons",
-      "destination": "/blogg/mobilapp-vs-excel-for-hons",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/app-eller-pappersjournal-for-hons-vad-passar",
-      "destination": "/blogg/mobilapp-vs-excel-for-hons",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/digital-flockjournal-vs-papper",
-      "destination": "/blogg/mobilapp-vs-excel-for-hons",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/fran-anteckningsbok-till-honsapp",
-      "destination": "/blogg/mobilapp-vs-excel-for-hons",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/app-for-honsagare",
-      "destination": "/app-for-honsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/basta-appen-for-honshallning",
-      "destination": "/app-for-honsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/appar-for-hobbyuppfodare-av-hons",
-      "destination": "/app-for-honsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/gratis-honsapp-jamforelse",
-      "destination": "/app-for-honsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/recension-av-app-for-honsagare",
-      "destination": "/app-for-honsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/recension-flockadministrationsapp-hons",
-      "destination": "/app-for-honsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/flockadministration-hobbyhons-app",
-      "destination": "/app-for-honsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/organisera-flocken-med-app",
-      "destination": "/app-for-honsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/kom-igang-med-honsapp",
-      "destination": "/blogg/honsapp-for-nyborjare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/hobbyhons-nyborjarguide",
-      "destination": "/blogg/skaffa-hons-nyborjare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/skaffa-hons-nyborjarguide",
-      "destination": "/blogg/skaffa-hons-nyborjare",
-      "statusCode": 308
-    },
-    {
       "source": "/blogg/agglogg-app-battre-koll-honsgarden",
       "destination": "/agglogg",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/basta-appen-for-aggloggning",
-      "destination": "/agglogg",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/logga-aggproduktion-i-app",
-      "destination": "/agglogg",
-      "statusCode": 308
+      "statusCode": 301
     },
     {
       "source": "/blogg/aggproduktion-hons-app",
       "destination": "/agglogg",
-      "statusCode": 308
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/basta-appen-for-aggloggning",
+      "destination": "/agglogg",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/exempel-pa-digital-aggjournal",
+      "destination": "/agglogg",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/hur-loggar-man-aggproduktion",
+      "destination": "/agglogg",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/hur-raknar-du-aggsnitt-per-hona",
+      "destination": "/agglogg",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/logga-aggproduktion-i-app",
+      "destination": "/agglogg",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/registrera-agg-per-dag",
+      "destination": "/agglogg",
+      "statusCode": 301
     },
     {
       "source": "/blogg/verktyg-for-smaskalig-aggproduktion",
       "destination": "/agglogg",
-      "statusCode": 308
+      "statusCode": 301
     },
     {
-      "source": "/blogg/registrera-agg-per-dag",
-      "destination": "/blogg/hur-loggar-man-aggproduktion",
-      "statusCode": 308
+      "source": "/blogg/5-verktyg-for-hobbyhonsagare",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/exempel-pa-digital-aggjournal",
-      "destination": "/blogg/hur-loggar-man-aggproduktion",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/hur-haller-man-koll-pa-varpning",
-      "destination": "/blogg/spara-varpning-per-hona",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/spara-historik-for-varje-hona",
-      "destination": "/blogg/spara-varpning-per-hona",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/varfor-sjunker-aggproduktionen-plotsligt",
-      "destination": "/blogg/hons-varper-inte",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/upptacka-avvikande-varpmonster-tidigt",
-      "destination": "/blogg/hons-varper-inte",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/offline-flockhantering-hons",
-      "destination": "/blogg/kan-man-registrera-utan-internet",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/test-av-offline-honsapp",
-      "destination": "/blogg/kan-man-registrera-utan-internet",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/spara-honsdata-offline-enkelt",
-      "destination": "/blogg/kan-man-registrera-utan-internet",
-      "statusCode": 308
+      "source": "/blogg/7-misstag-i-flockadministrationen-att-undvika",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
       "source": "/blogg/anvanda-honsapp-utan-internet",
-      "destination": "/blogg/kan-man-registrera-utan-internet",
-      "statusCode": 308
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/offline-app-for-stall",
-      "destination": "/blogg/kan-man-registrera-utan-internet",
-      "statusCode": 308
+      "source": "/blogg/app-for-honsagare",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/starta-flockjournal-pa-mobilen",
-      "destination": "/blogg/hur-startar-man-flockjournal",
-      "statusCode": 308
+      "source": "/blogg/appar-for-hobbyuppfodare-av-hons",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/fordelar-med-mobil-flockjournal",
-      "destination": "/blogg/hur-startar-man-flockjournal",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/komma-igang-med-flockregister",
-      "destination": "/blogg/hur-startar-man-flockjournal",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/digitalt-honsregister",
-      "destination": "/blogg/hur-startar-man-flockjournal",
-      "statusCode": 308
+      "source": "/blogg/basta-appen-for-honshallning",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
       "source": "/blogg/basta-sattet-att-dokumentera-flocken",
-      "destination": "/blogg/hur-startar-man-flockjournal",
-      "statusCode": 308
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/verktyg-for-flockadministration",
-      "destination": "/blogg/5-verktyg-for-hobbyhonsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/hobbyhonsagarens-verktyg-flockkontroll",
-      "destination": "/blogg/5-verktyg-for-hobbyhonsagare",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/verktyg-for-smaskalig-honshallning",
-      "destination": "/blogg/5-verktyg-for-hobbyhonsagare",
-      "statusCode": 308
+      "source": "/blogg/digitalt-honsregister",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
       "source": "/blogg/enkelt-system-for-hobbyuppfodare",
-      "destination": "/blogg/5-verktyg-for-hobbyhonsagare",
-      "statusCode": 308
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/flockadministration-hobbyhons-app",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/fordelar-med-mobil-flockjournal",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/gratis-honsapp-jamforelse",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
       "source": "/blogg/guide-till-flockadministration-for-hobbyhons",
-      "destination": "/blogg/5-verktyg-for-hobbyhonsagare",
-      "statusCode": 308
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/guide-till-daglig-honsoversikt",
-      "destination": "/blogg/daglig-kontroll-av-hons",
-      "statusCode": 308
+      "source": "/blogg/hobbyhonsagarens-verktyg-flockkontroll",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/guide-till-daglig-flockuppfoljning",
-      "destination": "/blogg/daglig-kontroll-av-hons",
-      "statusCode": 308
+      "source": "/blogg/honsapp-for-nyborjare",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/fa-overblick-over-honsflock",
-      "destination": "/blogg/daglig-kontroll-av-hons",
-      "statusCode": 308
+      "source": "/blogg/hur-startar-man-flockjournal",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/sa-forbattras-overblick-i-flocken-enkelt",
-      "destination": "/blogg/daglig-kontroll-av-hons",
-      "statusCode": 308
+      "source": "/blogg/kan-man-registrera-utan-internet",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/guide-for-daglig-honsskotsel-hemma",
-      "destination": "/blogg/daglig-kontroll-av-hons",
-      "statusCode": 308
+      "source": "/blogg/kom-igang-med-honsapp",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/basta-sattet-att-planera-honsskotsel",
-      "destination": "/blogg/planera-skotsel-av-hobbyhons-med-battre-koll",
-      "statusCode": 308
+      "source": "/blogg/komma-igang-med-flockregister",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/guide-till-enklare-flockplanering",
-      "destination": "/blogg/planera-skotsel-av-hobbyhons-med-battre-koll",
-      "statusCode": 308
+      "source": "/blogg/offline-app-for-stall",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/skapa-rutiner-for-honsskottsel-som-haller",
-      "destination": "/blogg/planera-skotsel-av-hobbyhons-med-battre-koll",
-      "statusCode": 308
+      "source": "/blogg/offline-flockhantering-hons",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/hobbyhons-skotsel-schema",
-      "destination": "/blogg/planera-skotsel-av-hobbyhons-med-battre-koll",
-      "statusCode": 308
+      "source": "/blogg/organisera-flocken-med-app",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/honshalsa-digital-uppfoljning",
-      "destination": "/blogg/guide-till-halsologgning-honsflock",
-      "statusCode": 308
+      "source": "/blogg/recension-av-app-for-honsagare",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/folja-honsens-halsa-digitalt",
-      "destination": "/blogg/guide-till-halsologgning-honsflock",
-      "statusCode": 308
+      "source": "/blogg/recension-flockadministrationsapp-hons",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/honshalsa-app-battre-koll-flocken",
-      "destination": "/blogg/guide-till-halsologgning-honsflock",
-      "statusCode": 308
+      "source": "/blogg/spara-honsdata-offline-enkelt",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/journal-for-honsens-halsa",
-      "destination": "/blogg/guide-till-halsologgning-honsflock",
-      "statusCode": 308
+      "source": "/blogg/starta-flockjournal-pa-mobilen",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/hur-foljer-man-honshalsa",
-      "destination": "/blogg/guide-till-halsologgning-honsflock",
-      "statusCode": 308
+      "source": "/blogg/test-av-offline-honsapp",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/folja-flockens-halsomonster-over-tid",
-      "destination": "/blogg/guide-till-halsologgning-honsflock",
-      "statusCode": 308
+      "source": "/blogg/verktyg-for-flockadministration",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/hur-dokumenterar-man-sjuka-hons",
-      "destination": "/blogg/dokumentera-sjukdom-hos-hons",
-      "statusCode": 308
+      "source": "/blogg/verktyg-for-smaskalig-honshallning",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
-      "source": "/blogg/guide-till-honsens-kostnadsoversikt",
-      "destination": "/blogg/guide-till-smaskalig-honsekonomi",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/guide-for-kostnadskontroll-i-honsgard",
-      "destination": "/blogg/guide-till-smaskalig-honsekonomi",
-      "statusCode": 308
-    },
-    {
-      "source": "/blogg/mata-lonsamhet-i-hobbyhons",
-      "destination": "/blogg/guide-till-smaskalig-honsekonomi",
-      "statusCode": 308
+      "source": "/blogg/vilka-uppgifter-bor-sparas-honsflock",
+      "destination": "/app-for-honsagare",
+      "statusCode": 301
     },
     {
       "source": "/blogg/vad-kostar-fodret-per-agg",
       "destination": "/blogg/berakna-foderkostnad-for-hons",
-      "statusCode": 308
+      "statusCode": 301
     },
     {
-      "source": "/blogg/mata-flockens-foderforbrukning",
-      "destination": "/blogg/vad-paverkar-honsens-foderforbrukning",
-      "statusCode": 308
+      "source": "/blogg/fa-overblick-over-honsflock",
+      "destination": "/blogg/daglig-kontroll-av-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/guide-for-daglig-honsskotsel-hemma",
+      "destination": "/blogg/daglig-kontroll-av-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/guide-till-daglig-flockuppfoljning",
+      "destination": "/blogg/daglig-kontroll-av-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/guide-till-daglig-honsoversikt",
+      "destination": "/blogg/daglig-kontroll-av-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/sa-forbattras-overblick-i-flocken-enkelt",
+      "destination": "/blogg/daglig-kontroll-av-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/hur-dokumenterar-man-sjuka-hons",
+      "destination": "/blogg/dokumentera-sjukdom-hos-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/folja-kostnad-per-hona",
+      "destination": "/blogg/guide-for-kostnadskontroll-i-honsgard",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/guide-for-kostnadskontroll-honsgard",
+      "destination": "/blogg/guide-for-kostnadskontroll-i-honsgard",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/guide-till-honsens-kostnadsoversikt",
+      "destination": "/blogg/guide-for-kostnadskontroll-i-honsgard",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/guide-till-smaskalig-honsekonomi",
+      "destination": "/blogg/guide-for-kostnadskontroll-i-honsgard",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/mata-lonsamhet-i-hobbyhons",
+      "destination": "/blogg/guide-for-kostnadskontroll-i-honsgard",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/folja-flockens-halsomonster-over-tid",
+      "destination": "/blogg/guide-till-halsologgning-honsflock",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/folja-honsens-halsa-digitalt",
+      "destination": "/blogg/guide-till-halsologgning-honsflock",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/honshalsa-app-battre-koll-flocken",
+      "destination": "/blogg/guide-till-halsologgning-honsflock",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/honshalsa-digital-uppfoljning",
+      "destination": "/blogg/guide-till-halsologgning-honsflock",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/hur-foljer-man-honshalsa",
+      "destination": "/blogg/guide-till-halsologgning-honsflock",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/journal-for-honsens-halsa",
+      "destination": "/blogg/guide-till-halsologgning-honsflock",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/upptacka-avvikande-varpmonster-tidigt",
+      "destination": "/blogg/hons-varper-inte",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/app-eller-pappersjournal-for-hons-vad-passar",
+      "destination": "/blogg/mobilapp-vs-excel-for-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/app-eller-parm-for-hons",
+      "destination": "/blogg/mobilapp-vs-excel-for-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/digital-flockjournal-vs-papper",
+      "destination": "/blogg/mobilapp-vs-excel-for-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/fran-anteckningsbok-till-honsapp",
+      "destination": "/blogg/mobilapp-vs-excel-for-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/honsapp-eller-kalkylblad",
+      "destination": "/blogg/mobilapp-vs-excel-for-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/mobilapp-jamfort-med-kalkylblad-for-hons",
+      "destination": "/blogg/mobilapp-vs-excel-for-hons",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/hobbyhons-nyborjarguide",
+      "destination": "/blogg/skaffa-hons-nyborjare",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/skaffa-hons-nyborjarguide",
+      "destination": "/blogg/skaffa-hons-nyborjare",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/basta-sattet-att-planera-honsskotsel",
+      "destination": "/blogg/skapa-rutiner-for-honsskottsel-som-haller",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/guide-till-enklare-flockplanering",
+      "destination": "/blogg/skapa-rutiner-for-honsskottsel-som-haller",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/hobbyhons-skotsel-schema",
+      "destination": "/blogg/skapa-rutiner-for-honsskottsel-som-haller",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/planera-skotsel-av-hobbyhons-med-battre-koll",
+      "destination": "/blogg/skapa-rutiner-for-honsskottsel-som-haller",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/skapa-rutiner-for-honsskottsel-sub-haller",
+      "destination": "/blogg/skapa-rutiner-for-honsskottsel-som-haller",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/hur-haller-man-koll-pa-varpning",
+      "destination": "/blogg/spara-varpning-per-hona",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/spara-historik-for-varje-hona",
+      "destination": "/blogg/spara-varpning-per-hona",
+      "statusCode": 301
     },
     {
       "source": "/blogg/halla-koll-pa-foderatgang",
       "destination": "/blogg/vad-paverkar-honsens-foderforbrukning",
-      "statusCode": 308
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/mata-flockens-foderforbrukning",
+      "destination": "/blogg/vad-paverkar-honsens-foderforbrukning",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/varfor-sjunker-agproduktionen-plotsligt",
+      "destination": "/blogg/varfor-sjunker-aggproduktionen-plotsligt",
+      "statusCode": 301
+    },
+    {
+      "source": "/blogg/brahma-hons",
+      "destination": "/honsraser/brahma",
+      "statusCode": 301
     }
   ],
   "headers": [
@@ -719,6 +790,16 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/blogg/tagg/:tag",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
     }
-  ]
+  ],
+  "trailingSlash": false
 }

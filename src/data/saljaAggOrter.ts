@@ -6,6 +6,7 @@ export type Ort = {
   name: string;        // Visningsnamn
   lan: string;         // Län
   region: 'Götaland' | 'Svealand' | 'Norrland';
+  localNote?: string;
   invanare?: string;   // Ungefärligt antal invånare (för text)
   narliggande?: string[]; // slugs på närliggande orter (intern länkning)
 };
@@ -19,7 +20,8 @@ export const ORTER: Ort[] = [
   { slug: 'angelholm', name: 'Ängelholm', lan: 'Skåne län', region: 'Götaland', invanare: '25 000', narliggande: ['helsingborg', 'bastad'] },
   { slug: 'bastad', name: 'Båstad', lan: 'Skåne län', region: 'Götaland', invanare: '5 500', narliggande: ['angelholm', 'laholm'] },
   { slug: 'kristianstad', name: 'Kristianstad', lan: 'Skåne län', region: 'Götaland', invanare: '40 000', narliggande: ['hassleholm', 'simrishamn', 'ystad'] },
-  { slug: 'ystad', name: 'Ystad', lan: 'Skåne län', region: 'Götaland', invanare: '20 000', narliggande: ['simrishamn', 'kristianstad', 'trelleborg'] },
+  { slug: 'rydsgard', name: 'Rydsgård', lan: 'Skåne län', region: 'Götaland', localNote: 'För hämtning i Rydsgård i Skurups kommun kan du boka direkt hos säljaren när ägg finns ute. Fråga om hämtningen sker i tätorten eller vid gården innan du åker från Ystad.', narliggande: ['ystad', 'trelleborg'] },
+  { slug: 'ystad', name: 'Ystad', lan: 'Skåne län', region: 'Götaland', invanare: '20 000', narliggande: ['simrishamn', 'kristianstad', 'trelleborg', 'rydsgard'] },
   { slug: 'simrishamn', name: 'Simrishamn', lan: 'Skåne län', region: 'Götaland', invanare: '7 000', narliggande: ['ystad', 'kristianstad'] },
   { slug: 'trelleborg', name: 'Trelleborg', lan: 'Skåne län', region: 'Götaland', invanare: '30 000', narliggande: ['malmo', 'ystad'] },
   { slug: 'eslov', name: 'Eslöv', lan: 'Skåne län', region: 'Götaland', invanare: '20 000', narliggande: ['lund', 'hassleholm'] },
@@ -57,16 +59,21 @@ export const ORTER: Ort[] = [
   { slug: 'alvesta', name: 'Alvesta', lan: 'Kronobergs län', region: 'Götaland', invanare: '8 000', narliggande: ['vaxjo'] },
   { slug: 'kalmar', name: 'Kalmar', lan: 'Kalmar län', region: 'Götaland', invanare: '40 000', narliggande: ['nybro', 'oskarshamn', 'vaxjo'] },
   { slug: 'nybro', name: 'Nybro', lan: 'Kalmar län', region: 'Götaland', invanare: '13 000', narliggande: ['kalmar'] },
-  { slug: 'oskarshamn', name: 'Oskarshamn', lan: 'Kalmar län', region: 'Götaland', invanare: '17 000', narliggande: ['kalmar', 'vastervik'] },
+  { slug: 'hogsby', name: 'Högsby', lan: 'Kalmar län', region: 'Götaland', localNote: 'I Högsby kan du komma överens med säljaren om antal ägg och hämtplats innan du kör till gården. Säljer du själv, ange om en bokning hämtas i Högsby tätort eller någon annanstans i kommunen.', narliggande: ['oskarshamn', 'nybro'] },
+  { slug: 'oskarshamn', name: 'Oskarshamn', lan: 'Kalmar län', region: 'Götaland', invanare: '17 000', narliggande: ['kalmar', 'vastervik', 'hogsby'] },
   { slug: 'vastervik', name: 'Västervik', lan: 'Kalmar län', region: 'Götaland', invanare: '21 000', narliggande: ['oskarshamn', 'norrkoping'] },
   { slug: 'visby', name: 'Visby', lan: 'Gotlands län', region: 'Götaland', invanare: '24 000' },
   { slug: 'karlskrona', name: 'Karlskrona', lan: 'Blekinge län', region: 'Götaland', invanare: '36 000', narliggande: ['ronneby', 'karlshamn'] },
   { slug: 'ronneby', name: 'Ronneby', lan: 'Blekinge län', region: 'Götaland', invanare: '12 000', narliggande: ['karlskrona', 'karlshamn'] },
   { slug: 'karlshamn', name: 'Karlshamn', lan: 'Blekinge län', region: 'Götaland', invanare: '20 000', narliggande: ['ronneby', 'kristianstad'] },
-  { slug: 'linkoping', name: 'Linköping', lan: 'Östergötlands län', region: 'Götaland', invanare: '120 000', narliggande: ['norrkoping', 'mjolby', 'motala'] },
+  { slug: 'ljungsbro', name: 'Ljungsbro', lan: 'Östergötlands län', region: 'Götaland', localNote: 'Ange om äggen hämtas inne i Ljungsbro, i Berg eller på en gård utanför samhället. En vägbeskrivning till rätt infart hjälper köpare som kommer från Linköping.', narliggande: ['linkoping', 'motala'] },
+  { slug: 'kisa', name: 'Kisa', lan: 'Östergötlands län', region: 'Götaland', localNote: 'Skriv om hämtningen sker i Kisa tätort eller längre ut i Kinda kommun. Den som åker en bit kan då boka rätt antal kartor före avfärd.', narliggande: ['linkoping', 'atvidaberg'] },
+  { slug: 'atvidaberg', name: 'Åtvidaberg', lan: 'Östergötlands län', region: 'Götaland', localNote: 'Beskriv var i Åtvidaberg hämtningen sker och om äggen behöver förbokas. För köpare på väg mellan Åtvidaberg och Linköping är ett tydligt tidsfönster praktiskt.', narliggande: ['linkoping', 'kisa'] },
+  { slug: 'boxholm', name: 'Boxholm', lan: 'Östergötlands län', region: 'Götaland', localNote: 'Skriv om gården ligger i Boxholm eller på vägen mot Mjölby. Bekräfta hur många ägg som finns före hämtning, särskilt när värpningen varierar.', narliggande: ['mjolby', 'motala'] },
+  { slug: 'linkoping', name: 'Linköping', lan: 'Östergötlands län', region: 'Götaland', invanare: '120 000', narliggande: ['norrkoping', 'mjolby', 'motala', 'ljungsbro', 'kisa', 'atvidaberg'] },
   { slug: 'norrkoping', name: 'Norrköping', lan: 'Östergötlands län', region: 'Götaland', invanare: '100 000', narliggande: ['linkoping', 'finspang', 'soderkoping'] },
   { slug: 'motala', name: 'Motala', lan: 'Östergötlands län', region: 'Götaland', invanare: '30 000', narliggande: ['linkoping', 'mjolby', 'vadstena'] },
-  { slug: 'mjolby', name: 'Mjölby', lan: 'Östergötlands län', region: 'Götaland', invanare: '13 000', narliggande: ['linkoping', 'motala'] },
+  { slug: 'mjolby', name: 'Mjölby', lan: 'Östergötlands län', region: 'Götaland', invanare: '13 000', narliggande: ['linkoping', 'motala', 'boxholm'] },
   { slug: 'soderkoping', name: 'Söderköping', lan: 'Östergötlands län', region: 'Götaland', invanare: '7 500', narliggande: ['norrkoping'] },
   { slug: 'finspang', name: 'Finspång', lan: 'Östergötlands län', region: 'Götaland', invanare: '13 000', narliggande: ['norrkoping'] },
   { slug: 'vadstena', name: 'Vadstena', lan: 'Östergötlands län', region: 'Götaland', invanare: '6 000', narliggande: ['motala'] },

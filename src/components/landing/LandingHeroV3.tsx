@@ -1,3 +1,4 @@
+import { BRAND_DESCRIPTION } from '@/data/brandDescription.mjs';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, Egg, Play } from 'lucide-react';
 import ProductDashboardPreview from '@/components/ProductDashboardPreview';
@@ -51,8 +52,7 @@ export default function LandingHeroV3() {
               className="max-w-xl text-base sm:text-lg leading-relaxed"
               style={{ color: 'var(--hg-ink-soft)' }}
             >
-              Ägglogg, hönsprofiler, foderkostnad, kalender och Agdas äggbod på ett ställe. Logga
-              vardagen, se mönstren och sälj ägg utan Excel-kaos.
+              {BRAND_DESCRIPTION}
             </motion.p>
 
             <motion.div

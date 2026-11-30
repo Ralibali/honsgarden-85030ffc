@@ -28,7 +28,8 @@ import { trackOutboundShopClick } from '@/lib/outboundShopClicks';
 import { documentTitleForPath } from '@/lib/prerenderTopicPages';
 import { allowsAutomaticProductPlacements, isReviewedEditorialArticle } from '@/lib/editorialPlacementPolicy';
 import { extractFaqPairs, faqPageJsonLd } from '@/lib/prerenderBlogHub.mjs';
-import { consolidatedBlogTarget, rewriteConsolidatedBlogLinks, withoutConsolidatedPosts } from '@/data/blogConsolidation.mjs';
+import NotFound from './NotFound';
+import { RETIRED_BLOG_SLUGS, consolidatedBlogTarget, rewriteConsolidatedBlogLinks, withoutConsolidatedPosts } from '@/data/blogConsolidation.mjs';
 import { blogCategoryLabel, withBlogCategory } from '@/data/blogCategories.mjs';
 const BlogComments = lazy(() => import('@/components/BlogComments'));
 
@@ -193,6 +194,7 @@ function renderContent(
 /** Merged articles (src/data/blogConsolidation.mjs) redirect to their target. */
 export default function GuideArticle() {
   const { slug } = useParams<{ slug: string }>();
+  if (RETIRED_BLOG_SLUGS.includes(slug)) return <NotFound />;
   const target = consolidatedBlogTarget(slug);
   if (target) return <Navigate to={target} replace />;
   return <GuideArticlePage />;

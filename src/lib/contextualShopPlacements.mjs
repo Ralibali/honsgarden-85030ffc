@@ -24,7 +24,7 @@ export const CONTEXTUAL_SHOP_PLACEMENTS = [
     ],
   },
   {
-    path: '/honsraser',
+    path: '/honsraser-lista',
     slug: 'honsraser',
     body: 'När rasen är vald behövs hus, reden och foderutrustning.',
     links: [
@@ -36,6 +36,15 @@ export const CONTEXTUAL_SHOP_PLACEMENTS = [
     slug: 'orpington',
     body: 'Foder och gårdsutrustning till en lugn hobbyflock.',
     links: [
+      { merchant: 'bonden', destination: SHOP_DESTINATIONS.bondenHome, label: 'Se foderutrustning hos Bonden' },
+    ],
+  },
+  {
+    path: '/honsraser/brahma',
+    slug: 'brahma',
+    body: 'Reden och foderutrustning för stora höns.',
+    links: [
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergHome, label: 'Se värpreden hos P-Lindberg' },
       { merchant: 'bonden', destination: SHOP_DESTINATIONS.bondenHome, label: 'Se foderutrustning hos Bonden' },
     ],
   },

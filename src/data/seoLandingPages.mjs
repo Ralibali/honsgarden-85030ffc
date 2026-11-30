@@ -1,17 +1,19 @@
+import { BRAND_DESCRIPTION } from './brandDescription.mjs';
 // Shared public copy for the React page and its crawlable HTML build.
 export const SEO_LANDING_PAGES = {
   'app-for-honsagare': {
     path: '/app-for-honsagare',
     title: 'App för hönsägare – ägg, flock & foder | Hönsgården',
-    description: 'Hönsgården är en svensk app för hobbyhönsägare. Logga ägg, följ flocken, räkna foderkostnad och skapa vardagsrutiner direkt i mobilen.',
+    description: BRAND_DESCRIPTION,
     eyebrow: 'Svensk app för hobbyhönsägare',
     h1: 'En app för dig som vill ha riktig koll på hönsgården',
-    intro: 'Efter många år med höns lär man sig att det inte räcker att “gå på känsla”. En höna som slutar värpa, en foderkostnad som smyger iväg eller en kläckning där dagarna blandas ihop – allt blir enklare när du har ordning på historiken. Hönsgården samlar ägg, flock, foder, ekonomi och påminnelser på ett sätt som passar svenska hobbyhönsägare.',
+    intro: BRAND_DESCRIPTION,
     primaryCta: 'Skapa konto gratis',
     secondaryCta: 'Se äggloggaren',
     heroBullets: ['Logga ägg på några sekunder', 'Följ hönor, flockar och hälsa', 'Se foderkostnad och statistik över tid'],
     sections: [
       { title: 'Byggd för verklig hönsvardag', body: 'Hönsgården är gjord för de små återkommande sakerna: samla ägg, fylla vatten, köpa foder, hålla koll på ruggning, notera en haltande höna och minnas när du startade en kläckning. Det är där appen gör skillnad.' },
+      { title: 'En journal som går att lämna över', body: 'Anteckna vad som ingår i din morgonrunda och om någon höna behöver extra tillsyn. Då kan den som tar kvällsrundan se vad som redan är gjort. Öppna appen medan du har täckning innan du tar med mobilen ut till hönshuset.' },
       { title: 'Bättre än anteckningsbok och lösa lappar', body: 'En anteckningsbok fungerar tills du vill jämföra veckor, hitta när en höna började värpa eller se vad ett ägg faktiskt kostar. I Hönsgården blir anteckningarna användbara data utan att det känns krångligt.' },
       { title: 'Mobil först – direkt i hönshuset', body: 'De flesta loggar inte ägg framför datorn. Därför är Hönsgården byggd för mobilen, med stora knappar, snabb loggning och tydlig översikt även när du står ute i stövlar.' },
     ],
@@ -35,6 +37,7 @@ export const SEO_LANDING_PAGES = {
     sections: [
       { title: 'Snabb nog att använda varje dag', body: 'En ägglogg måste vara enkel, annars används den inte. Därför är Hönsgården gjord för att du ska kunna registrera dagens ägg på några sekunder, utan onödiga fält.' },
       { title: 'Se när något förändras', body: 'Om produktionen plötsligt går ner kan det bero på ruggning, kyla, värme, foderbyte, ohyra eller att någon höna blivit äldre. När du loggar löpande får du en baslinje att jämföra mot.' },
+      { title: 'Vad kostar varje ägg i foder?', body: 'Dela månadens kostnad för förbrukat foder med antalet loggade ägg. Om flocken åt foder för 180 kronor och värpte 90 ägg motsvarar det två kronor i foder per ägg. Jämför samma period varje gång och redovisa strö och hus separat.' },
       { title: 'Koppla ägg till höna eller flock', body: 'Vill du nörda ner dig kan du logga per höna eller flock. Det hjälper dig se vilka hönor som värper mest och vilka som kanske behöver extra koll.' },
     ],
     practicalTips: ['Logga antal ägg samma tid varje dag.', 'Skriv en kort notering vid avvikande skal, små ägg eller blodfläckar.', 'Jämför helst veckor, inte enstaka dagar.', 'Titta extra på trender vid ruggning och foderbyte.'],

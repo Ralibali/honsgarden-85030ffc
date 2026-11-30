@@ -1,7 +1,7 @@
 {
   "seo": {
     "title": "Om Hönsgården – appen för ägg, flock och försäljning",
-    "description": "Hönsgården hjälper svenska hönsägare att logga ägg, följa flocken, sälja ägg med Agdas äggbod, få statistik, rapporter, community och AI-stöd."
+    "description": "Hönsgården är en app för svenska hönshållare som vill logga ägg, följa sin flock och räkna på foderkostnaden."
   },
   "nav": {
     "sell_eggs": "Sälj ägg",
@@ -11,7 +11,7 @@
   "header": {
     "badge": "Om {{brand}}",
     "title": "Vi bygger kontrollpanelen för svenska hönsägare",
-    "subtitle": "Hönsgården började som en digital ägglogg, men har vuxit till ett komplett verktyg för dig som vill följa flocken, förstå kostnader, sköta rutiner, sälja ägg, dela erfarenheter och få smartare hjälp i vardagen."
+    "subtitle": "Hönsgården är en app för svenska hönshållare som vill logga ägg, följa sin flock och räkna på foderkostnaden."
   },
   "why": {
     "title": "Varför {{brand}} finns",

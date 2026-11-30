@@ -11,6 +11,7 @@ beforeEach(async () => {
   history.replaceState({}, '', '/?email=private@example.com#token');
   document.head.querySelectorAll('script').forEach(el => el.remove());
   localStorage.clear();
+  sessionStorage.clear();
   delete (window as unknown as { gtag?: unknown }).gtag;
   (window as unknown as { dataLayer: unknown[] }).dataLayer = [];
   runtime = await import('./ga4Runtime');
@@ -22,6 +23,23 @@ describe('GA4 transport', () => {
     runtime.sendAnalyticsEvent('Signup Completed', { props: { source: 'landing' } });
     expect(events()).toEqual([]);
     expect(document.querySelector('script[src*="googletagmanager"]')).toBeNull();
+  });
+  it('attributes registration once to the first public URL across SPA navigation', () => {
+    expect(sessionStorage.length).toBe(0);
+    history.pushState({}, '', '/login?mode=register');
+    runtime.setAnalyticsConsent(true);
+    runtime.sendAnalyticsEvent('Signup Completed');
+    expect(events().filter(row => row[1] === 'sign_up')).toEqual([
+      ['event', 'sign_up', expect.objectContaining({ landing_page: '/' })],
+    ]);
+    expect(JSON.stringify(events())).not.toContain('private@');
+    runtime.setAnalyticsConsent(false);
+    expect(sessionStorage.getItem('hg_analytics_landing_v1')).toBeNull();
+    history.pushState({}, '', '/honsraser/orpington?token=ignore');
+    runtime.setAnalyticsConsent(true);
+    history.pushState({}, '', '/login');
+    runtime.sendAnalyticsEvent('Signup Completed');
+    expect(events().at(-1)?.[2]).toMatchObject({ landing_page: '/honsraser/orpington' });
   });
   it('loads once and sends exactly one pageview per SPA navigation', () => {
     runtime.setAnalyticsConsent(true);

@@ -17,7 +17,7 @@ const PAGE_FIXTURES: Record<keyof typeof HQ_OUTBOUND_BLOG_PAGES, string> = {
     'stor vardagsvinst. <a href="https://www.p-lindberg.se/" target="_blank" rel="nofollow sponsored">Jämför hönsluckor hos P-Lindberg</a> och <a href="https://www.granngarden.se/">Granngården</a> <a href="https://www.bonden.se/">Bonden</a>',
   'kopa-hons':
     '<a href="https://www.granngarden.se/">Granngården</a> <a href="https://www.p-lindberg.se/" target="_blank" rel="nofollow sponsored">Se foderautomater hos P-Lindberg</a> <a href="https://www.bonden.se/">Bonden</a>',
-  'brahma-hons':
+  'brahma':
     '<a href="https://www.p-lindberg.se/" target="_blank" rel="nofollow sponsored">Se värpreden hos P-Lindberg</a> <a href="https://www.granngarden.se/" target="_blank" rel="nofollow sponsored">Jämför vattenautomater hos Granngården</a> <a href="https://www.bonden.se/" target="_blank" rel="nofollow sponsored">Se foderutrustning hos Bonden</a>',
   'vad-ater-hons':
     '<a href="https://www.bonden.se/" target="_blank">Bonden.se</a>, <a href="https://www.p-lindberg.se/" target="_blank">P-Lindberg.se</a></li><li><strong>Vitamintillskott</strong> – <a href="https://vetapotek.se/" target="_blank">Vetapotek.se</a>, <a href="https://www.vetzoo.se/">Vetzoo</a> <a href="https://www.wexthuset.com/">Wexthuset</a> <a href="https://firstvet.com/sv/butik">FirstVet</a>',
@@ -61,7 +61,7 @@ afterEach(() => {
 describe('HQ outbound shop click mapping', () => {
   it('maps only the four HQ pathnames, never free text', () => {
     expect(outboundPageFromSlug('kopa-hons')).toBe('/blogg/kopa-hons');
-    expect(outboundPageFromSlug('brahma-hons')).toBe('/blogg/brahma-hons');
+    expect(outboundPageFromSlug('brahma')).toBe('/honsraser/brahma');
     expect(outboundPageFromSlug('bygga-honshus')).toBe('/blogg/bygga-honshus');
     expect(outboundPageFromSlug('vad-ater-hons')).toBe('/blogg/vad-ater-hons');
     expect(outboundPageFromSlug('fjaderplockning-hons')).toBeNull();
@@ -103,11 +103,11 @@ describe('HQ outbound shop click mapping', () => {
 describe('Outbound Clicked on the four HQ blog pages', () => {
   it.each([
     ['kopa-hons', 'Granngården', 'granngarden', 'https://www.granngarden.se/'],
-    ['brahma-hons', 'Jämför vattenautomater hos Granngården', 'granngarden', 'https://www.granngarden.se/'],
+    ['brahma', 'Jämför vattenautomater hos Granngården', 'granngarden', 'https://www.granngarden.se/'],
     ['bygga-honshus', 'Granngården', 'granngarden', 'https://www.granngarden.se/'],
     ['vad-ater-hons', 'Vetzoo', 'vetzoo', 'https://www.vetzoo.se/'],
   ] as const)(
-    'fires program+page when clicking the live naked shop link on /blogg/%s',
+    'fires program+page when clicking the live naked shop link on %s',
     (slug, name, program, href) => {
       const calls = mockPlausible();
       const html = renderHqPage(slug);
@@ -116,7 +116,7 @@ describe('Outbound Clicked on the four HQ blog pages', () => {
       fireEvent.mouseDown(screen.getByRole('link', { name }));
 
       expect(outboundCalls(calls)).toEqual([
-        { event: 'Outbound Clicked', props: { program, page: `/blogg/${slug}` } },
+        { event: 'Outbound Clicked', props: { program, page: HQ_OUTBOUND_BLOG_PAGES[slug] } },
       ]);
     },
   );
@@ -124,8 +124,8 @@ describe('Outbound Clicked on the four HQ blog pages', () => {
   it.each([
     ['kopa-hons', 'Se foderautomater hos P-Lindberg', 'p-lindberg'],
     ['kopa-hons', 'Bonden', 'bonden'],
-    ['brahma-hons', 'Se värpreden hos P-Lindberg', 'p-lindberg'],
-    ['brahma-hons', 'Se foderutrustning hos Bonden', 'bonden'],
+    ['brahma', 'Se värpreden hos P-Lindberg', 'p-lindberg'],
+    ['brahma', 'Se foderutrustning hos Bonden', 'bonden'],
     ['bygga-honshus', 'Jämför hönsluckor hos P-Lindberg', 'p-lindberg'],
     ['bygga-honshus', 'Bonden', 'bonden'],
     ['vad-ater-hons', 'Bonden.se', 'bonden'],
@@ -142,7 +142,7 @@ describe('Outbound Clicked on the four HQ blog pages', () => {
       fireEvent.mouseDown(screen.getByRole('link', { name }));
 
       expect(outboundCalls(calls)).toEqual([
-        { event: 'Outbound Clicked', props: { program, page: `/blogg/${slug}` } },
+        { event: 'Outbound Clicked', props: { program, page: HQ_OUTBOUND_BLOG_PAGES[slug] } },
       ]);
     },
   );

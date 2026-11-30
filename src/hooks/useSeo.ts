@@ -11,7 +11,7 @@ interface SeoOptions {
   ogType?: string;
   ogImage?: string;
   ogImageAlt?: string;
-  noindex?: boolean;
+  noindex?: boolean | 'follow';
   jsonLd?: Record<string, any> | Record<string, any>[];
   articleMeta?: {
     publishedTime?: string;
@@ -74,7 +74,7 @@ export function useSeo({
 
     // Core meta
     upsertMeta('name', 'description', description);
-    upsertMeta('name', 'robots', noindex ? NOINDEX_ROBOTS : DEFAULT_ROBOTS);
+    upsertMeta('name', 'robots', noindex === 'follow' ? 'noindex, follow' : noindex ? NOINDEX_ROBOTS : DEFAULT_ROBOTS);
 
     // Canonical (en enda)
     upsertLink('canonical', fullUrl);

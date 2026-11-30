@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BREED_PRERENDER_PROFILES } from '@/data/honsraserBreedProfiles.mjs';
+import { longformPages } from '@/data/honsraserContent';
+import { renderBreedGuide } from '../../../scripts/render-breed-guides';
 import { renderBlogMarkdown } from '@/lib/blogMarkdown';
 import {
   CONTEXTUAL_CTAS,
@@ -10,7 +11,7 @@ import {
   htmlHasContextualRegisterCta,
   injectContextualRegisterCta,
 } from '@/lib/contextualRegisterCtas';
-import { injectTopicBody, renderBreedTopicBody } from '@/lib/prerenderTopicPages';
+import { injectTopicBody } from '@/lib/prerenderTopicPages';
 
 const SPA_SHELL = `<!doctype html><html><head><title>Hönsgården</title></head><body><div id="root"></div></body></html>`;
 
@@ -35,9 +36,7 @@ function foderkostnadArticleFixture() {
 }
 
 function prerenderedBreedHtml(slug: string) {
-  const breed = BREED_PRERENDER_PROFILES.find((item: { slug: string }) => item.slug === slug);
-  if (!breed) throw new Error(`saknar rasprofil ${slug}`);
-  return injectTopicBody(SPA_SHELL, renderBreedTopicBody(breed));
+  return injectTopicBody(SPA_SHELL, renderBreedGuide(longformPages[slug]));
 }
 
 function comparisonTableFixture() {

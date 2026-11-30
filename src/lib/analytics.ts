@@ -96,7 +96,7 @@ export type AnalyticsOutboundProgram =
 /** Endast de fyra HQ-slugarnas pathname — aldrig fritext. */
 export type AnalyticsOutboundPage =
   | '/blogg/kopa-hons'
-  | '/blogg/brahma-hons'
+  | '/honsraser/brahma'
   | '/blogg/bygga-honshus'
   | '/blogg/vad-ater-hons';
 

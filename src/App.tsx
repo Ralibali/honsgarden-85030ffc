@@ -169,7 +169,7 @@ const AppRoutes = () => (
         <Route path="/honskalender" element={<SeoLandingPage pageKey="honskalender" />} />
         <Route path="/foderkostnad-hons" element={<SeoLandingPage pageKey="foderkostnad-hons" />} />
         <Route path="/klackningskalender" element={<SeoLandingPage pageKey="klackningskalender" />} />
-        <Route path="/honsraser" element={<HonsrasLanding slug="honsraser" />} />
+        <Route path="/honsraser" element={<Navigate replace to="/honsraser-lista" />} />
         <Route path="/honsraser-lista" element={<HonsrasLanding slug="honsraser-lista" />} />
         <Route path="/honsraser/:slug" element={<HonsrasLanding />} />
         {/* /dvarghons och /skansk-blommehona har flyttats till /honsraser/<slug>

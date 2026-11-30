@@ -66,7 +66,7 @@ const topicPages = [
     file: "dist/honsraser/sussex/index.html",
     path: "/honsraser/sussex",
     topicH1: "Sussex",
-    titleIncludes: ["Sussex höns", "~240"],
+    titleIncludes: ["Sussex höns", "~200"],
   },
   {
     file: "dist/blogg/berakna-foderkostnad-for-hons/index.html",
@@ -186,4 +186,30 @@ for (const page of Object.values(SEO_LANDING_PAGES)) {
   if ((html.match(/<main\b/gi) || []).length !== 1) throw new Error(`Fel antal main för ${page.path}`);
   if (!html.includes(`rel="canonical" href="https://honsgarden.se${page.path}"`)) throw new Error(`Fel canonical för ${page.path}`);
   if (!html.includes(escapeHtml(page.sections[0].body))) throw new Error(`Sakinnehåll saknas för ${page.path}`);
+}
+// These pages must be useful on the first response, including with JavaScript disabled.
+const readPage = (path) => readFileSync('dist' + path + '/index.html', 'utf8');
+const hasCanonical = (html, path) => html.includes('rel="canonical" href="https://honsgarden.se' + path + '"');
+for (const slug of ['orpington', 'sussex', 'skansk-blommehona', 'hedemorahona', 'araucana', 'maran', 'brahma']) {
+  const path = '/honsraser/' + slug;
+  const html = readPage(path);
+  const article = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1] || '';
+  const words = article.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+  if (!hasCanonical(html, path) || extractH1Texts(html).length !== 1 || words < 800
+    || !article.includes('aria-label="Rasfakta"') || !article.includes('Logga ägg från din')
+    || !article.includes('href="/honsraser-lista"')) throw new Error('Incomplete breed guide: ' + path);
+}
+for (const slug of ['vad-kostar-en-hona', 'foder-till-hons-guide', 'bast-honsras-sverige']) {
+  const path = '/blogg/' + slug;
+  const html = readPage(path);
+  if (!hasCanonical(html, path) || extractH1Texts(html).length !== 1 || html.includes('http-equiv="refresh"')) {
+    throw new Error('Native article unavailable: ' + path);
+  }
+}
+const food = readPage('/blogg/foder-till-hons-guide');
+if (!food.includes('href="/foderkostnad-hons#kalkylator"') || !food.includes('Kan höns äta banan?')
+  || (food.match(/<tr\b/g) || []).length < 21) throw new Error('Missing food guide table or calculator link');
+if (!readPage('/blogg/bast-honsras-sverige').includes('id="1-hedemora"')) throw new Error('Missing Hedemora jump link');
+if (sitemap.includes('/blogg/tagg/') || sitemap.includes('<loc>https://honsgarden.se/honsraser</loc>')) {
+  throw new Error('Sitemap contains noncanonical pages');
 }

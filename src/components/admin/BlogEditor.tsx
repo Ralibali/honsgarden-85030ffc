@@ -682,7 +682,6 @@ function PostForm({ post, onBack }: { post?: BlogPost; onBack: () => void }) {
                     <SelectItem value="raser">Raser</SelectItem>
                     <SelectItem value="tradgard">Trädgård & odling</SelectItem>
                     <SelectItem value="hem">Hem & hållbarhet</SelectItem>
-                    <SelectItem value="friluftsliv">Friluftsliv & natur</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

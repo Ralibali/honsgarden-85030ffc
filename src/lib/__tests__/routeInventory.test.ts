@@ -71,7 +71,7 @@ describe('routeInventory matcher', () => {
 
   it('ignores query strings and trailing slashes when matching', () => {
     expect(matchRoute('/blogg?_page=2').kind).toBe('static');
-    expect(matchRoute('/honsraser/').kind).toBe('static');
+    expect(matchRoute('/honsraser/').kind).toBe('redirect');
     expect(matchRoute('/salja-agg/umeå?källa=qr').kind).toBe('dynamic');
   });
 

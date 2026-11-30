@@ -2,10 +2,10 @@
 // unrelated gardening articles merely because their title says beginner.
 const BEGINNER_ARTICLES = new Set([
   'skaffa-hons-nyborjare',
-  'kopa-hons', 'honsapp-for-nyborjare',
+  'kopa-hons',
 ]);
 const BREED_ARTICLES = new Set([
-  'bast-honsras-sverige', 'honsraser-for-agglaggeri-sverige', 'brahma-hons',
+  'bast-honsras-sverige', 'honsraser-for-agglaggeri-sverige',
 ]);
 
 export const DIGITAL_GUIDE_PATH = '/guider/mina-forsta-hons';

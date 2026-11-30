@@ -1,38 +1,39 @@
-// Prebuild: hämtar den kompletta sitemap-XML:en från edge-funktionen
-// (som inkluderar blogginlägg, /salja-agg/:ort, /s/:slug m.m.) och
-// skriver den till public/sitemap.xml så att crawlers som hämtar
-// https://honsgarden.se/sitemap.xml ser alla rutter.
-//
-// Faller tillbaka på att lämna befintlig public/sitemap.xml orörd
-// om edge-funktionen inte kan nås under build.
+// The edge function includes live egg shops and articles. Apply the same URL
+// policy to its response and the checked-in fallback during rolling deployments.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { matchRoute } from '../src/lib/routeInventory.mjs';
+import { isRobotsDisallowed, parseStarDisallows } from '../src/lib/sitemapPolicy.mjs';
 
-import { writeFileSync, existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { filterSitemapXml, parseStarDisallows } from "../src/lib/sitemapPolicy.mjs";
-
-const PROJECT_REF = "sikbymtrbhrofysgkqsj";
-const SITEMAP_URL = `https://${PROJECT_REF}.supabase.co/functions/v1/sitemap`;
-const OUT = resolve("public/sitemap.xml");
-
+const path = 'public/sitemap.xml';
+const origin = 'https://honsgarden.se';
+const disallows = parseStarDisallows(readFileSync('public/robots.txt', 'utf8'));
+let xml;
 try {
-  const res = await fetch(SITEMAP_URL, { headers: { Accept: "application/xml" } });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const xml = await res.text();
-  if (!xml.includes("<urlset")) throw new Error("invalid XML payload");
-  if (!xml.includes("/blogg/bast-honsras-sverige")) {
-    throw new Error("edge sitemap saknar /blogg/bast-honsras-sverige");
-  }
-  const disallows = existsSync("public/robots.txt")
-    ? parseStarDisallows(readFileSync("public/robots.txt", "utf8"))
-    : ["/app", "/login", "/reset-password", "/inbjudan", "/karta/bekrafta", "/karta/hantera"];
-  writeFileSync(OUT, filterSitemapXml(xml, disallows));
-  const count = (xml.match(/<url>/g) || []).length;
-  console.log(`sitemap.xml written from edge function (${count} entries)`);
-} catch (err) {
-  console.warn(`[sitemap] kunde inte hämta från edge-funktion: ${err.message}`);
-  if (existsSync(OUT)) {
-    console.warn(`[sitemap] behåller befintlig ${OUT}`);
-  } else {
-    console.warn(`[sitemap] ingen befintlig fil att falla tillbaka på`);
+  const res = await fetch('https://sikbymtrbhrofysgkqsj.supabase.co/functions/v1/sitemap', {
+    headers: { Accept: 'application/xml' }, signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  xml = await res.text();
+  if (!xml.includes('<urlset') || !xml.includes('/blogg/bast-honsras-sverige')) throw new Error('incomplete sitemap');
+} catch (error) {
+  if (!existsSync(path)) throw error;
+  console.warn('[sitemap] Using checked-in fallback:', error.message);
+  xml = readFileSync(path, 'utf8');
+}
+const paths = new Set();
+xml = xml.replace(/^[ \t]*<url>\s*<loc>([^<]+)<\/loc>[\s\S]*?<\/url>[ \t]*\n?/gm, (block, loc) => {
+  const pathname = new URL(loc.trim()).pathname;
+  const route = matchRoute(pathname);
+  if (paths.has(pathname) || route.kind === 'redirect' || isRobotsDisallowed(pathname, disallows)
+    || pathname.startsWith('/blogg/tagg/') || (pathname.startsWith('/blogg/') && route.kind === 'notfound')) return '';
+  paths.add(pathname);
+  return block;
+});
+for (const pathname of ['/honsraser/brahma', '/blogg/vad-kostar-en-hona']) {
+  if (!paths.has(pathname)) {
+    xml = xml.replace('</urlset>', '  <url>\n    <loc>' + origin + pathname + '</loc>\n  </url>\n</urlset>');
+    paths.add(pathname);
   }
 }
+writeFileSync(path, xml);
+console.log('[sitemap]', paths.size, 'canonical URLs');

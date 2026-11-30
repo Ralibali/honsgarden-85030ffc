@@ -26,13 +26,8 @@ export interface BreedProfile {
   h1Suffix?: string;            // valfri egen h1-svans
 }
 
-/** Rassidor som 308:as till en annan URL; länka direkt dit (routeInventory.mjs). */
-export const REDIRECTED_BREED_PATHS: Record<string, string> = {
-  brahma: '/blogg/brahma-hons',
-};
-
 export function breedHref(slug: string): string {
-  return REDIRECTED_BREED_PATHS[slug] ?? `/honsraser/${slug}`;
+  return `/honsraser/${slug}`;
 }
 
 // Etikett för länkar mellan raser (används i relatedLinks)
@@ -82,6 +77,7 @@ export function buildBreedPage(b: BreedProfile): LongformPage {
   ];
 
   const relatedLinks = [
+    { href: '/honsraser-lista', label: 'Alla hönsraser A–Ö' },
     ...b.related.map((s) => ({ href: breedHref(s), label: breedLabel(s) })),
     { href: '/blogg/skaffa-hons-nyborjare', label: 'Skaffa höns – nybörjarguide' },
     { href: '/honskalender', label: 'Hönskalender och rutiner året runt' },

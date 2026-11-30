@@ -11,7 +11,7 @@
  * Pure ESM data + string matching only — safe to import from Node scripts.
  */
 
-import { CONSOLIDATED_BLOG_REDIRECTS } from '../data/blogConsolidation.mjs';
+import { CONSOLIDATED_BLOG_REDIRECTS, RETIRED_BLOG_SLUGS, RETIRED_TAG } from '../data/blogConsolidation.mjs';
 
 /** Infra-level permanent redirects (308), evaluated before the filesystem. */
 export const ROUTE_REDIRECTS = [
@@ -20,13 +20,12 @@ export const ROUTE_REDIRECTS = [
   { source: '/villkor', destination: '/terms', statusCode: 308 },
   { source: '/index', destination: '/', statusCode: 308 },
   { source: '/index.html', destination: '/', statusCode: 308 },
-  // Äldre landningssidor sammanslagna under /honsraser/ (MERGE+REDIRECT).
-  // Canonical-pekarna loopade tidigare mellan de två URL:erna — nu finns
-  // exakt en indexerbar URL per sida.
-  { source: '/dvarghons', destination: '/honsraser/dvarghons', statusCode: 308 },
-  { source: '/skansk-blommehona', destination: '/honsraser/skansk-blommehona', statusCode: 308 },
-  // Brahma rankar på blogginlägget; rassidan var okänd för Google (2026-11-25).
-  { source: '/honsraser/brahma', destination: '/blogg/brahma-hons', statusCode: 308 },
+  { source: '/honsraser', destination: '/honsraser-lista', statusCode: 301 },
+  { source: '/honsgarden.se/honsraser-lista', destination: '/honsraser-lista', statusCode: 301 },
+  { source: '/dvarghons', destination: '/honsraser/dvarghons', statusCode: 301 },
+  { source: '/skansk-blommehona', destination: '/honsraser/skansk-blommehona', statusCode: 301 },
+  { source: '/blogg/kategori/nyb%C3%B6rjare', destination: '/blogg/kategori/nyborjare', statusCode: 301 },
+  { source: '/blogg/kategori/h%C3%A4lsa', destination: '/blogg/kategori/halsa', statusCode: 301 },
   // Nybörjarlandningen sammanslagen med den nybörjarguide som syns i Google.
   { source: '/borja-med-hons', destination: '/blogg/skaffa-hons-nyborjare', statusCode: 308 },
   // Sammanslagna bloggartiklar med samma sökavsikt (src/data/blogConsolidation.mjs).
@@ -52,7 +51,6 @@ export const STATIC_PUBLIC_ROUTES = [
   '/honskalender',
   '/foderkostnad-hons',
   '/klackningskalender',
-  '/honsraser',
   '/honsraser-lista',
   '/salja-agg',
   '/karta',
@@ -165,8 +163,12 @@ export function matchRoute(pathname) {
   const path = (pathname || '/').split('?')[0].split('#')[0] || '/';
   const normalised = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
 
+  let decoded;
+  try { decoded = decodeURIComponent(normalised); } catch { return { kind: 'notfound' }; }
+  if (RETIRED_BLOG_SLUGS.some(slug => decoded === '/blogg/' + slug || decoded === '/guider/' + slug)
+    || decoded === '/blogg/kategori/friluftsliv' || decoded === '/blogg/tagg/' + RETIRED_TAG) return { kind: 'notfound' };
   for (const redirect of ROUTE_REDIRECTS) {
-    if (normalised === redirect.source) {
+    if (decoded === decodeURIComponent(redirect.source)) {
       return { kind: 'redirect', destination: redirect.destination, statusCode: redirect.statusCode };
     }
   }
@@ -194,7 +196,15 @@ export function buildVercelRewrites() {
     rewrites.push({ source: route, destination: '/index.html' });
   }
   for (const route of DYNAMIC_PUBLIC_ROUTES) {
-    rewrites.push({ source: route.pattern, destination: '/index.html' });
+    // Retired paths fall through to the host's real filesystem 404.
+    const excluded = {
+      '/blogg/:slug': RETIRED_BLOG_SLUGS.join('|'),
+      '/guider/:slug': RETIRED_BLOG_SLUGS.join('|'),
+      '/blogg/kategori/:category': 'friluftsliv',
+      '/blogg/tagg/:tag': 'eldplats(?:%20|\\s)tr(?:%C3%A4|ä)dg(?:%C3%A5|å)rd',
+    }[route.pattern];
+    const source = excluded ? route.pattern + '((?!(?:' + excluded + ')(?:/|$))[^/]+)' : route.pattern;
+    rewrites.push({ source, destination: '/index.html' });
   }
   for (const route of APP_SHELL_ROUTES) {
     rewrites.push({ source: route.pattern, destination: '/index.html' });

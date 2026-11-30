@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BREED_PRERENDER_PROFILES } from '@/data/honsraserBreedProfiles.mjs';
+import { longformPages } from '@/data/honsraserContent';
+import { renderBreedGuide } from '../../../scripts/render-breed-guides';
 import {
   CTR_DOCUMENT_TITLES,
   DEMO_DOCUMENT_TITLE,
@@ -12,12 +13,10 @@ import {
   assertDemoPageHtml,
   assertHomePageHtml,
   assertTopicPageHtml,
-  breedTopicH1,
   documentTitleForPath,
   extractH1Texts,
   extractRootInnerHtml,
   injectTopicBody,
-  renderBreedTopicBody,
   renderDemoTopicBody,
   renderHomeTopicBody,
   stripGenericBrandH1,
@@ -44,16 +43,13 @@ function withTitle(html: string, title: string) {
 }
 
 function prerenderBreed(slug: string) {
-  const breed = BREED_PRERENDER_PROFILES.find((item: { slug: string }) => item.slug === slug);
-  if (!breed) throw new Error(`saknar rasprofil ${slug}`);
-  const path = `/honsraser/${slug}`;
-  const h1 = breedTopicH1(breed);
-  const title = documentTitleForPath(path, `${breed.namn} – värpning, temperament & skötsel | Hönsgården`);
+  const page = longformPages[slug];
+  const { path, h1, title } = page;
   return {
     path,
     h1,
     title,
-    html: injectTopicBody(withTitle(SPA_SHELL, title), renderBreedTopicBody(breed, h1)),
+    html: injectTopicBody(withTitle(SPA_SHELL, title), renderBreedGuide(page)),
   };
 }
 
@@ -88,8 +84,8 @@ describe('prerender topic H1 + CTR titles', () => {
 
   it.each([
     ['orpington', 'Orpington', ['Orpington-höna', '~180']],
-    ['sussex', 'Sussex', ['Sussex höns', '~240']],
-    ['araucana', 'Araucana', ['blå ägg', '~180']],
+    ['sussex', 'Sussex', ['Sussex höns', '~200']],
+    ['araucana', 'Araucana', ['blå ägg', '~200']],
     ['hedemorahona', 'Hedemorahöna', ['Hedemorahöna', 'Dalarna']],
   ] as const)('%s får topic-H1 och CTR-title, inte generic Hönsgården', (slug, topic, titleIncludes) => {
     const page = prerenderBreed(slug);
@@ -157,6 +153,7 @@ describe('prerender topic H1 + CTR titles', () => {
       '/honsraser/sussex',
       '/honsraser/araucana',
       '/honsraser/hedemorahona',
+      '/blogg/foder-till-hons-guide',
       '/blogg/berakna-foderkostnad-for-hons',
     ]);
     expect(documentTitleForPath('/honsraser/wyandotte', 'Wyandotte – fallback | Hönsgården'))

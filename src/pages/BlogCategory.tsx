@@ -1,3 +1,4 @@
+import NotFound from './NotFound';
 import LandingNavbar from '@/components/LandingNavbar';
 import React from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
@@ -70,15 +71,7 @@ export default function BlogCategory() {
 
   if (!meta && canonical) return <Navigate replace to={`/blogg/kategori/${canonical}`} />;
 
-  if (!meta) {
-    return (
-      <div className="min-h-dvh bg-background flex flex-col items-center justify-center gap-4 px-4">
-        <BookOpen className="h-10 w-10 text-muted-foreground/30" />
-        <h1 className="font-serif text-xl text-foreground">Kategorin hittades inte</h1>
-        <Link to="/blogg"><Button variant="outline" className="rounded-xl"><ArrowLeft className="h-4 w-4 mr-1" /> Tillbaka till bloggen</Button></Link>
-      </div>
-    );
-  }
+  if (!meta) return <NotFound />;
 
   return (
     <div className="min-h-dvh bg-background">

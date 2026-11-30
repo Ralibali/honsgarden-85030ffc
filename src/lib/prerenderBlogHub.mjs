@@ -15,9 +15,9 @@ export const AD_DISCLOSURE_TEXT =
   'Vissa länkar i denna artikel är annonslänkar. Vi kan få ersättning om du handlar via dem, utan extra kostnad för dig.';
 
 /** Runtime H1/intro of /blogg (src/pages/Guides.tsx). */
-export const BLOG_INDEX_H1 = 'Höns, hem, trädgård & friluftsliv';
+export const BLOG_INDEX_H1 = 'Guider om höns, ägg och hönshus';
 export const BLOG_INDEX_INTRO =
-  'Guider och praktiska tips för dig med höns – och för hemmet, trädgården och livet utomhus.';
+  'Guider, köpguider och tips för dig som har höns – från ras och hönshus till foder, hälsa och vardagens rutiner.';
 
 function decodeEntities(value = '') {
   return String(value)

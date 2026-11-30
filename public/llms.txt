@@ -1,6 +1,6 @@
 # Hönsgården
 
-> Svensk webbapp för hobbyhönsägare – logga ägg, följ flock, foder, hälsa och rutiner.
+> Hönsgården är en app för svenska hönshållare som vill logga ägg, följa sin flock och räkna på foderkostnaden.
 
 Hönsgården hjälper svenska hobbyhönsägare att samla ägg, hönor, foder, ekonomi, kläckning och rutiner på ett ställe. Publika sidor får läsas och citeras av AI-sökmotorer. Inloggade app-sidor under /app innehåller privat användardata och ska inte indexeras.
 

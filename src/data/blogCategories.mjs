@@ -73,12 +73,6 @@ export const BLOG_CATEGORY_META = {
     description: 'Tips för ett hållbart hem med höns. Kompostering, självhushåll och smarta lösningar för den miljömedvetna hönsägaren.',
     ogImage: '/blog-images/farm-kitchen.jpg',
   },
-  friluftsliv: {
-    label: 'Friluftsliv & natur',
-    title: 'Friluftsliv & natur – Utomhuslivet med höns | Hönsgården',
-    description: 'Friluftsliv, naturupplevelser och livet utomhus. Guider för dig som älskar naturen och lantlivet.',
-    ogImage: '/blog-images/sunset-farm.jpg',
-  },
 };
 
 /** Stavningar i databasen → kanonisk slug (gemener, trimmat). */
@@ -107,7 +101,6 @@ export const BLOG_POST_CATEGORY = {
   // Raser.
   'bast-honsras-sverige': 'raser',
   'honsraser-for-agglaggeri-sverige': 'raser',
-  'brahma-hons': 'raser',
   'paduan-hons': 'raser',
   // Hälsa.
   'honshalsa-symptom': 'halsa',
@@ -124,7 +117,8 @@ export const BLOG_POST_CATEGORY = {
   'berakna-foderkostnad-for-hons': 'foder',
   'satt-att-minska-foderkostnader': 'foder',
   'vad-paverkar-honsens-foderforbrukning': 'foder',
-  'guide-till-smaskalig-honsekonomi': 'foder',
+  'guide-for-kostnadskontroll-i-honsgard': 'foder',
+  'vad-kostar-en-hona': 'nyborjare',
   // Värpning.
   'nar-minskar-varpningen-hos-hons': 'tips',
   'hons-varper-inte': 'tips',

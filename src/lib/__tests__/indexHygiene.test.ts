@@ -7,9 +7,7 @@ import {
   ROUTE_REDIRECTS,
 } from '../routeInventory';
 import {
-  TAG_MIN_POSTS,
   countPostsPerTag,
-  indexableTags,
   normalizeOrtKey,
   ortHasSupply,
 } from '../sitemapPolicy';
@@ -19,16 +17,16 @@ import { ORTER } from '@/data/saljaAggOrter';
 const readRepoFile = (relative: string) => readFileSync(join(process.cwd(), relative), 'utf8');
 
 describe('canonical-konsolidering av äldre rassidor', () => {
-  it('pekar /dvarghons och /skansk-blommehona 308 mot /honsraser/<slug>', () => {
+  it('pekar /dvarghons och /skansk-blommehona 301 mot /honsraser/<slug>', () => {
     expect(matchRoute('/dvarghons')).toEqual({
       kind: 'redirect',
       destination: '/honsraser/dvarghons',
-      statusCode: 308,
+      statusCode: 301,
     });
     expect(matchRoute('/skansk-blommehona')).toEqual({
       kind: 'redirect',
       destination: '/honsraser/skansk-blommehona',
-      statusCode: 308,
+      statusCode: 301,
     });
   });
 
@@ -50,7 +48,7 @@ describe('canonical-konsolidering av äldre rassidor', () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it('saknar SPA-rutter för de gamla sökvägarna (edge 308:ar dem)', () => {
+  it('saknar SPA-rutter för de gamla sökvägarna (edge 301:ar dem)', () => {
     const app = readRepoFile('src/App.tsx');
     expect(app).not.toMatch(/path="\/dvarghons"/);
     expect(app).not.toMatch(/path="\/skansk-blommehona"/);
@@ -94,14 +92,7 @@ describe('taggsidors indextröskel', () => {
     expect(counts.has('guide')).toBe(false);
   });
 
-  it('listar bara taggar med minst TAG_MIN_POSTS artiklar', () => {
-    expect(TAG_MIN_POSTS).toBe(2);
-    expect(indexableTags(posts)).toEqual(['hälsa', 'vinter']);
-  });
 
-  it('returnerar tomt för tom artikelmängd', () => {
-    expect(indexableTags([])).toEqual([]);
-  });
 });
 
 describe('ort-likviditetsgrinden', () => {
@@ -139,15 +130,11 @@ describe('ort-likviditetsgrinden', () => {
 describe('byggtidens prerender följer samma policy', () => {
   const script = readRepoFile('scripts/prerender-blog-posts.mjs');
 
-  it('prerenderar bara indexerbara taggar (≥2 artiklar)', () => {
-    expect(script).toContain('indexableTags(posts)');
-  });
-
-  it('prerenderar canonical-URL:erna för de gamla rassidorna', () => {
-    expect(script).toContain("path: '/honsraser/dvarghons'");
-    expect(script).toContain("path: '/honsraser/skansk-blommehona'");
-    expect(script).not.toContain("path: '/dvarghons'");
-    expect(script).not.toContain("path: '/skansk-blommehona'");
+  it('prevents indexing on every tag page while keeping article links crawlable', () => {
+    expect(script).toContain("noindex: 'follow'");
+    const vercel = JSON.parse(readRepoFile('vercel.json'));
+    expect(vercel.headers.find((h: { source: string }) => h.source.startsWith('/blogg/tagg/')).headers)
+      .toContainEqual({ key: 'X-Robots-Tag', value: 'noindex, follow' });
   });
 
   it('hämtar aktivt äggutbud för likviditetsgrinden', () => {
@@ -177,8 +164,8 @@ describe('den dynamiska sitemap-edgefunktionen följer samma policy', () => {
     expect(fn).toContain('"skansk-blommehona"');
   });
 
-  it('räknar taggar med tröskel och lägger inte kategorier som taggar', () => {
-    expect(fn).toContain('TAG_MIN_POSTS');
+  it('utelämnar alla taggarkiv', () => {
+    expect(fn).not.toContain('/blogg/tagg/');
     expect(fn).not.toContain('allTags.add(post.category)');
   });
 

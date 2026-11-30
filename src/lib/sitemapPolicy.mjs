@@ -110,9 +110,6 @@ export function filterSitemapXml(xml = '', disallows = []) {
 /*  3. src/pages/BlogTag.tsx + src/pages/SaljaAggOrt.tsx (runtime)     */
 /* ------------------------------------------------------------------ */
 
-/** Minsta antal publicerade artiklar för att en taggsida ska indexeras. */
-export const TAG_MIN_POSTS = 2;
-
 /** Räknar publicerade artiklar per tagg. Kategorier räknas inte som taggar. */
 export function countPostsPerTag(posts = []) {
   const counts = new Map();
@@ -124,15 +121,6 @@ export function countPostsPerTag(posts = []) {
     }
   }
   return counts;
-}
-
-/** Taggar med minst `minPosts` artiklar — de enda som får sitemap-post och indexeras. */
-export function indexableTags(posts = [], minPosts = TAG_MIN_POSTS) {
-  const counts = countPostsPerTag(posts);
-  return [...counts.entries()]
-    .filter(([, count]) => count >= minPosts)
-    .map(([tag]) => tag)
-    .sort();
 }
 
 /**

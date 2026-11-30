@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BREED_PRERENDER_PROFILES } from '@/data/honsraserBreedProfiles.mjs';
-import { renderBreedTopicBody, renderDemoTopicBody, renderHomeTopicBody } from '@/lib/prerenderTopicPages';
+import { longformPages } from '@/data/honsraserContent';
+import { renderBreedGuide } from '../../../scripts/render-breed-guides';
+import { renderDemoTopicBody, renderHomeTopicBody } from '@/lib/prerenderTopicPages';
 
 const indexHtml = readFileSync('index.html', 'utf8');
 
@@ -24,9 +25,7 @@ describe('skip-to-content target', () => {
   });
 
   it('renderBreedTopicBody gör #main-content fokuserbar med tabindex="-1"', () => {
-    const breed = BREED_PRERENDER_PROFILES.find((item: { slug: string }) => item.slug === 'orpington');
-    if (!breed) throw new Error('saknar rasprofil orpington');
-    const html = renderBreedTopicBody(breed);
+    const html = renderBreedGuide(longformPages.orpington);
     expect(html).toContain('id="main-content"');
     expect(html).toContain('tabindex="-1"');
   });

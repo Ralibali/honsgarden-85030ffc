@@ -11,11 +11,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, BookOpen, Loader2, Egg, ArrowLeft, Tag } from 'lucide-react';
 import VisitorWelcomePopup from '@/components/VisitorWelcomePopup';
-import { TAG_MIN_POSTS } from '@/lib/sitemapPolicy';
+import { RETIRED_TAG } from '@/data/blogConsolidation.mjs';
+import NotFound from './NotFound';
 
 export default function BlogTag() {
   const { tag } = useParams<{ tag: string }>();
-  const decodedTag = decodeURIComponent(tag || '');
+  const decodedTag = tag || '';
   const displayTag = decodedTag.charAt(0).toUpperCase() + decodedTag.slice(1);
 
   const { data: posts = [], isLoading } = useQuery({
@@ -33,37 +34,13 @@ export default function BlogTag() {
     enabled: !!tag,
   });
 
-  // Noindex om taggen är tom eller tunn (< TAG_MIN_POSTS artiklar) när
-  // laddningen är klar — samma tröskel som sitemap/prerender (sitemapPolicy).
-  const isThin = !isLoading && posts.length < TAG_MIN_POSTS;
-  const shouldNoindex = !decodedTag || isThin;
-
   useSeo({
     title: `${displayTag} – Artiklar om ${decodedTag} | Hönsgården`,
     description: `Läs alla artiklar om ${decodedTag}. Tips, guider och information från Hönsgården – Sveriges bästa resurs för hönsägare.`,
     path: `/blogg/tagg/${tag}`,
     ogImage: '/blog-images/hens-garden.jpg',
     ogImageAlt: displayTag,
-    noindex: shouldNoindex,
-    jsonLd: shouldNoindex ? undefined : [
-      {
-        '@type': 'CollectionPage',
-        '@id': `https://honsgarden.se/blogg/tagg/${tag}`,
-        name: displayTag,
-        description: `Artiklar taggade med ${decodedTag}`,
-        url: `https://honsgarden.se/blogg/tagg/${tag}`,
-        isPartOf: { '@id': 'https://honsgarden.se/#website' },
-        inLanguage: 'sv-SE',
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Hem', item: 'https://honsgarden.se' },
-          { '@type': 'ListItem', position: 2, name: 'Blogg', item: 'https://honsgarden.se/blogg' },
-          { '@type': 'ListItem', position: 3, name: displayTag, item: `https://honsgarden.se/blogg/tagg/${tag}` },
-        ],
-      },
-    ],
+    noindex: 'follow',
   });
 
   // Fetch all unique tags for navigation
@@ -77,10 +54,11 @@ export default function BlogTag() {
       if (error) throw error;
       const tagSet = new Set<string>();
       withoutConsolidatedPosts(data ?? []).forEach(p => p.tags?.forEach((t: string) => tagSet.add(t)));
-      return Array.from(tagSet).sort();
+      return Array.from(tagSet).filter(t => t !== RETIRED_TAG).sort();
     },
   });
 
+  if (decodedTag === RETIRED_TAG) return <NotFound />;
   return (
     <div className="min-h-dvh bg-background">
       <VisitorWelcomePopup />

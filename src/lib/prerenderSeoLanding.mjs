@@ -1,7 +1,7 @@
 import { escapeHtml } from './prerenderTopicPages.mjs';
 
 /** The same public copy as React, available before JavaScript runs. */
-export function renderSeoLandingBody(page) {
+export function renderSeoLandingBody(page, calculatorHtml = '') {
   const secondaryPath = page.secondaryCta.includes('foder') ? '/foderkostnad-hons'
     : page.secondaryCta.includes('ägg') ? '/agglogg'
     : page.secondaryCta.includes('hönskalender') ? '/honskalender' : '/app-for-honsagare';
@@ -12,6 +12,7 @@ export function renderSeoLandingBody(page) {
       <p class="text-lg leading-relaxed">${escapeHtml(page.intro)}</p>
       <p class="my-5"><a class="underline text-primary" href="/login?mode=register">${escapeHtml(page.primaryCta)}</a> · <a class="underline" href="${secondaryPath}">${escapeHtml(page.secondaryCta)}</a></p>
       ${list(page.heroBullets)}</header>
+    ${calculatorHtml}
     ${page.sections.map(section => `<section><h2 class="font-serif text-2xl mb-3">${escapeHtml(section.title)}</h2><p>${escapeHtml(section.body)}</p></section>`).join('')}
     <section><h2 class="font-serif text-2xl mb-3">Råd från hönsgården</h2>${list(page.practicalTips)}</section>
     <section><h2 class="font-serif text-2xl mb-3">Vanliga frågor</h2>${page.faq.map(item => `<div class="my-4"><h3 class="font-semibold">${escapeHtml(item.q)}</h3><p>${escapeHtml(item.a)}</p></div>`).join('')}</section>

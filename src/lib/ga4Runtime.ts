@@ -15,6 +15,35 @@ let configured = false;
 let lastPage = '';
 let previousPage = '';
 
+const sessionKey = 'hg_analytics_landing_v1';
+const sessionTimeout = 30 * 60 * 1000;
+let entryPage: { path: string; seen: number } | undefined;
+let sessionLanding: { path: string; seen: number } | undefined;
+
+// Keep only public editorial paths. Invitation tokens, customer slugs and queries never enter attribution.
+function landingPath(): string {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (blocked(path)) return '/internal';
+  if (/^\/(?:blogg|honsraser|verktyg|salja-agg|guider)\/[a-z0-9-]{1,90}$/.test(path)
+    || /^\/(?:honsraser-lista|blogg|salja-agg|agglogg|foderkostnad-hons|app-for-honsagare|demo|priser|login)?$/.test(path)) return path;
+  return '/ovrig';
+}
+
+function rememberLanding(): string {
+  const now = Date.now();
+  try {
+    if (!sessionLanding) sessionLanding = JSON.parse(sessionStorage.getItem(sessionKey) || 'null');
+  } catch { /* In-memory attribution still works when storage is unavailable. */ }
+  if (!sessionLanding || !Number.isFinite(sessionLanding.seen) || now - sessionLanding.seen >= sessionTimeout) {
+    const first = !sessionLanding && entryPage && now - entryPage.seen < sessionTimeout ? entryPage.path : landingPath();
+    sessionLanding = { path: first, seen: now };
+  }
+  entryPage = undefined;
+  sessionLanding.seen = now;
+  try { sessionStorage.setItem(sessionKey, JSON.stringify(sessionLanding)); } catch { /* Volatile session. */ }
+  return sessionLanding.path;
+}
+
 export function ga4EventName(name: string): string {
   return (name === 'pageview' ? 'page_view' : name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '')).slice(0, 40);
 }
@@ -85,6 +114,7 @@ export function sendAnalyticsEvent(name: string, options: EventOptions = {}): vo
     let completed = false;
     const done = () => { if (!completed) { completed = true; finish(); } };
     if (options.callback) window.setTimeout(done, 750);
+    const landing = rememberLanding();
     command('event', event, {
       ...props, send_to: config!.measurementId, page_location: page,
       // Titles in authenticated product views can contain names and free text.
@@ -92,12 +122,18 @@ export function sendAnalyticsEvent(name: string, options: EventOptions = {}): vo
       page_referrer: lastPage && lastPage !== page ? lastPage : previousPage || cleanAnalyticsUrl(document.referrer),
       ...(options.callback ? { event_callback: done, event_timeout: 750 } : {}),
     });
+    if (event === 'signup_completed') {
+      command('event', 'sign_up', {
+        ...props, landing_page: landing, send_to: config!.measurementId, page_location: page, page_title: new URL(page).pathname,
+      });
+    }
     if (event === 'page_view') { previousPage = lastPage; lastPage = page; }
   } catch { finish(); }
 }
 
 export function setAnalyticsConsent(granted: boolean): void {
   if (typeof window === 'undefined') return;
+  if (!granted) entryPage = undefined;
   allowed = granted;
   if (!config) return;
   (window as unknown as Record<string, unknown>)[`ga-disable-${config.measurementId}`] = !granted;
@@ -110,6 +146,8 @@ export function setAnalyticsConsent(granted: boolean): void {
       const domains = ['', ...parts.map((_, index) => parts.slice(index).join('.')).filter(domain => domain.includes('.'))];
       for (const domain of domains) document.cookie = `${name}=; Max-Age=0; Path=/${domain ? `; Domain=${domain}` : ''}; SameSite=Lax`;
     }
+    sessionLanding = undefined;
+    try { sessionStorage.removeItem(sessionKey); } catch { /* No persistent storage. */ }
     lastPage = ''; previousPage = '';
     return;
   }
@@ -142,6 +180,7 @@ export function initGa4(next: Config): void {
   try {
     const raw = localStorage.getItem(next.consentKey);
     setAnalyticsConsent(readConsent(raw));
+    if (!raw && !allowed) entryPage = { path: landingPath(), seen: Date.now() };
   } catch { /* Unavailable storage means no consent. */ }
   const changed = () => { if (blocked(window.location.pathname)) lastPage = ''; else sendAnalyticsEvent('pageview'); };
   for (const method of ['pushState', 'replaceState'] as const) {

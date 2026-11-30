@@ -1,3 +1,4 @@
+import FeedCostCalculator from '@/components/FeedCostCalculator';
 import React, { lazy, Suspense } from 'react';
 import { useSeo } from '@/hooks/useSeo';
 import LandingNavbar from '@/components/LandingNavbar';
@@ -128,6 +129,7 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
           </div>
         </div>
       </section>
+      {pageKey === 'foderkostnad-hons' && <FeedCostCalculator />}
 
       <section className="py-14 sm:py-20 bg-background">
         <div className="container max-w-5xl mx-auto px-5 sm:px-6 space-y-5">

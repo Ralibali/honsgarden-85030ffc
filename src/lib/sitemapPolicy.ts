@@ -105,9 +105,6 @@ export function filterSitemapXml(xml = '', disallows: string[] = []): string {
 /* Indexhygiene (V2 Swarm C) — speglar src/lib/sitemapPolicy.mjs        */
 /* ------------------------------------------------------------------ */
 
-/** Minsta antal publicerade artiklar för att en taggsida ska indexeras. */
-export const TAG_MIN_POSTS = 2;
-
 /** Räknar publicerade artiklar per tagg. Kategorier räknas inte som taggar. */
 export function countPostsPerTag(posts: { tags?: unknown }[] = []): Map<string, number> {
   const counts = new Map<string, number>();
@@ -119,15 +116,6 @@ export function countPostsPerTag(posts: { tags?: unknown }[] = []): Map<string, 
     }
   }
   return counts;
-}
-
-/** Taggar med minst `minPosts` artiklar — de enda som får sitemap-post och indexeras. */
-export function indexableTags(posts: { tags?: unknown }[] = [], minPosts = TAG_MIN_POSTS): string[] {
-  const counts = countPostsPerTag(posts);
-  return [...counts.entries()]
-    .filter(([, count]) => count >= minPosts)
-    .map(([tag]) => tag)
-    .sort();
 }
 
 /**

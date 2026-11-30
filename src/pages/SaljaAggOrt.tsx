@@ -1,3 +1,4 @@
+import { ortHasSupply } from '@/lib/sitemapPolicy';
 import React, { lazy, Suspense, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -51,18 +52,17 @@ export default function SaljaAggOrt() {
   const prefersReduced = useReducedMotion();
   const fadeUp = makeFadeUp(prefersReduced);
 
-  const { data: sellerCount = 0, isFetched: supplyChecked } = useQuery({
-    queryKey: ['ort-seller-count', ort?.name],
+  const { data: sellers = [], isSuccess: supplyChecked } = useQuery({
+    queryKey: ['ort-public-sellers', ort?.slug],
     enabled: !!ort,
     queryFn: async () => {
-      const { count } = await (supabase as any)
-        .from('public_egg_sale_listings')
-        .select('id', { count: 'exact', head: true })
-        .eq('is_active', true)
-        .ilike('location', `%${ort!.name}%`);
-      return count ?? 0;
+      const { data, error } = await supabase.from('public_egg_sale_listings')
+        .select('slug,title,location').eq('is_active', true).ilike('location', `%${ort!.name}%`);
+      if (error) throw error;
+      return (data ?? []).filter(row => row.slug && ortHasSupply(ort!.slug, [row.location ?? '']));
     },
   });
+  const sellerCount = sellers.length;
 
   // Likviditetsgrind: orter utan aktivt utbud noindexas (samma beslut som
   // byggtidens sitemap/prerender via ortHasSupply i sitemapPolicy).
@@ -233,10 +233,12 @@ export default function SaljaAggOrt() {
                   </Button>
                 </div>
                 {sellerCount > 0 && (
-                  <p className="mt-5 text-sm text-muted-foreground">
-                    <span className="inline-block h-2 w-2 rounded-full bg-primary mr-2 align-middle" />
-                    {sellerCount} säljare i {ort.name} just nu
-                  </p>
+                  <section className="mt-5" aria-label={`Äggsäljare i ${ort.name}`}>
+                    <h2 className="font-semibold">Ägg att boka i {ort.name}</h2>
+                    <ul className="mt-2 space-y-2">{sellers.map(seller => <li key={seller.slug}>
+                      <Link className="text-primary underline" to={'/s/' + encodeURIComponent(seller.slug)}>{seller.title}</Link>
+                    </li>)}</ul>
+                  </section>
                 )}
               </motion.div>
 

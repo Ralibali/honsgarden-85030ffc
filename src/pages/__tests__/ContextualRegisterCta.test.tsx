@@ -25,9 +25,9 @@ describe('ContextualRegisterCta', () => {
 
 describe('HonsrasLanding hydrerar samma register-CTA som prerender', () => {
   it.each([
-    ['orpington', 'Hur många ägg lägger en orpington per år?', 'Logga ägg från din Orpington — gratis', '/login?mode=register&source=orpington'],
-    ['sussex', 'Hur många ägg lägger en sussex per år?', 'Logga ägg från din Sussex — gratis', '/login?mode=register&source=sussex'],
-  ] as const)('%s visar CTA efter FAQ-frågan', (slug, question, button, href) => {
+    ['orpington', 'Hur många ägg värper en orpington?', 'Logga ägg från din Orpington — gratis', '/login?mode=register&source=orpington'],
+    ['sussex', 'Hur många ägg värper en sussex?', 'Logga ägg från din Sussex — gratis', '/login?mode=register&source=sussex'],
+  ] as const)('%s visar CTA vid avsnittet om värpning', (slug, question, button, href) => {
     render(
       <MemoryRouter>
         <HonsrasLanding slug={slug} />

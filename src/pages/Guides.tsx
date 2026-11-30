@@ -91,7 +91,7 @@ export default function Guides() {
             <BookOpen className="h-3.5 w-3.5" /> Bloggen
           </div>
           <h1 className="text-3xl sm:text-4xl font-serif text-foreground mb-3">
-            Höns, hem, trädgård & friluftsliv
+            Guider om höns, ägg och hönshus
           </h1>
           <p className="text-muted-foreground max-w-xl mx-auto">
             Guider, köpguider och tips för dig som har höns – från ras och hönshus till foder, hälsa och vardagens rutiner.

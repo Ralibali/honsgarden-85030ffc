@@ -4,7 +4,7 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://honsgarden.se/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/" />
@@ -12,7 +12,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg" />
@@ -20,25 +20,15 @@
   </url>
   <url>
     <loc>https://honsgarden.se/om-oss</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/om-oss" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/om-oss" />
   </url>
   <url>
-    <loc>https://honsgarden.se/verktyg/flockplanerare</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/verktyg/honshusritare</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://honsgarden.se/verktyg/aggkalkylator</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/verktyg/aggkalkylator" />
@@ -46,7 +36,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/verktyg/klackningskalkylator</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/verktyg/klackningskalkylator" />
@@ -54,7 +44,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/app-for-honsagare</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/app-for-honsagare" />
@@ -62,7 +52,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/agglogg</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/agglogg" />
@@ -70,7 +60,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honskalender</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honskalender" />
@@ -78,7 +68,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/foderkostnad-hons</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/foderkostnad-hons" />
@@ -86,31 +76,15 @@
   </url>
   <url>
     <loc>https://honsgarden.se/klackningskalender</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/klackningskalender" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/klackningskalender" />
   </url>
   <url>
-    <loc>https://honsgarden.se/borja-med-hons</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/borja-med-hons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/borja-med-hons" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/honsraser</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/honsraser" />
-  </url>
-  <url>
     <loc>https://honsgarden.se/honsraser-lista</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser-lista" />
@@ -118,7 +92,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/salja-agg</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/salja-agg" />
@@ -126,7 +100,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/karta</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/karta" />
@@ -134,7 +108,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/s/agg</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/s/agg" />
@@ -142,7 +116,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/marknad</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/marknad" />
@@ -150,7 +124,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/guider/mina-forsta-hons</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/guider/mina-forsta-hons" />
@@ -158,7 +132,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/guider/vinterklar-honsgard</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/guider/vinterklar-honsgard" />
@@ -166,7 +140,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/guider/aggbodens-saljpaket</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/guider/aggbodens-saljpaket" />
@@ -174,7 +148,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/guider/fran-honsgard-till-aggbod</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/guider/fran-honsgard-till-aggbod" />
@@ -182,7 +156,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/guider/klackdagboken</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/guider/klackdagboken" />
@@ -190,7 +164,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/kategori/guide</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/guide" />
@@ -198,7 +172,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/kategori/recension</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/recension" />
@@ -206,7 +180,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/kategori/tips</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/tips" />
@@ -214,7 +188,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/kategori/halsa</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/halsa" />
@@ -222,7 +196,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/kategori/nyborjare</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/nyborjare" />
@@ -230,7 +204,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/kategori/raser</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/raser" />
@@ -238,7 +212,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/kategori/tradgard</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/tradgard" />
@@ -246,215 +220,15 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/kategori/hem</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/hem" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/kategori/hem" />
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/kategori/friluftsliv</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kategori/friluftsliv" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/kategori/friluftsliv" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/rovdjursskydd</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/rovdjursskydd" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/rovdjursskydd" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/f%C3%A5gelinfluensa</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/f%C3%A5gelinfluensa" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/f%C3%A5gelinfluensa" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/s%C3%A4lja%20%C3%A4gg</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/s%C3%A4lja%20%C3%A4gg" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/s%C3%A4lja%20%C3%A4gg" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/utrustning</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/utrustning" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/utrustning" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/k%C3%B6pguide</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/k%C3%B6pguide" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/k%C3%B6pguide" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/h%C3%B6nsfoder</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/h%C3%B6nsfoder" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/h%C3%B6nsfoder" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/h%C3%B6nshus</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/h%C3%B6nshus" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/h%C3%B6nshus" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/vinter</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/vinter" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/vinter" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/dokumentation</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/dokumentation" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/dokumentation" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/arbetsmall</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/arbetsmall" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/arbetsmall" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/nyb%C3%B6rjare</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/nyb%C3%B6rjare" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/nyb%C3%B6rjare" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/jordbruksverket</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/jordbruksverket" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/jordbruksverket" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/skaffa%20h%C3%B6ns</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/skaffa%20h%C3%B6ns" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/skaffa%20h%C3%B6ns" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/h%C3%B6nsraser</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/h%C3%B6nsraser" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/h%C3%B6nsraser" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/regler</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/regler" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/regler" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/h%C3%B6ns%20h%C3%A4lsa</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/h%C3%B6ns%20h%C3%A4lsa" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/h%C3%B6ns%20h%C3%A4lsa" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/h%C3%B6ns%20sjukdom</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/h%C3%B6ns%20sjukdom" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/h%C3%B6ns%20sjukdom" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/maggrus%20h%C3%B6ns</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/maggrus%20h%C3%B6ns" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/maggrus%20h%C3%B6ns" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/friluftsliv%20Sverige</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/friluftsliv%20Sverige" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/friluftsliv%20Sverige" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/h%C3%B6ns%20vinter</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/h%C3%B6ns%20vinter" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/h%C3%B6ns%20vinter" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/h%C3%B6ns%20kyla</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/h%C3%B6ns%20kyla" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/h%C3%B6ns%20kyla" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/nyb%C3%B6rjare%20h%C3%B6ns</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/nyb%C3%B6rjare%20h%C3%B6ns" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/nyb%C3%B6rjare%20h%C3%B6ns" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/h%C3%B6nshus%20bygga</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/h%C3%B6nshus%20bygga" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/h%C3%B6nshus%20bygga" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/tagg/v%C3%A4rmelampa%20h%C3%B6ns</loc>
-    <lastmod>2026-11-27</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/tagg/v%C3%A4rmelampa%20h%C3%B6ns" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/tagg/v%C3%A4rmelampa%20h%C3%B6ns" />
-  </url>
-  <url>
     <loc>https://honsgarden.se/honsraser/silkeshons</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/silkeshons" />
@@ -462,7 +236,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/brahma</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/brahma" />
@@ -470,7 +244,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/cochin</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/cochin" />
@@ -478,7 +252,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/orpington</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/orpington" />
@@ -486,7 +260,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/wyandotte</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/wyandotte" />
@@ -494,7 +268,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/maran</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/maran" />
@@ -502,7 +276,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/araucana</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/araucana" />
@@ -510,7 +284,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/australorp</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/australorp" />
@@ -518,7 +292,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/sussex</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/sussex" />
@@ -526,7 +300,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/vit-leghorn</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/vit-leghorn" />
@@ -534,7 +308,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/rhode-island-red</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/rhode-island-red" />
@@ -542,7 +316,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/plymouth-rock</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/plymouth-rock" />
@@ -550,7 +324,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/bielefelder</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/bielefelder" />
@@ -558,7 +332,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/vorwerk</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/vorwerk" />
@@ -566,7 +340,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/welsumer</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/welsumer" />
@@ -574,7 +348,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/barnevelder</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/barnevelder" />
@@ -582,7 +356,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/faverolle</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/faverolle" />
@@ -590,7 +364,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/new-hampshire</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/new-hampshire" />
@@ -598,7 +372,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/sebright</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/sebright" />
@@ -606,7 +380,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/hedemorahona</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/hedemorahona" />
@@ -614,7 +388,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/gotlandshona</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/gotlandshona" />
@@ -622,7 +396,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/olandsk-hona</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/olandsk-hona" />
@@ -630,7 +404,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/bohuslan-dals-svarthona</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/bohuslan-dals-svarthona" />
@@ -638,7 +412,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/kindahona</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/kindahona" />
@@ -646,7 +420,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/frisisk-hona</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/frisisk-hona" />
@@ -654,7 +428,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/dvarghons</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/dvarghons" />
@@ -662,7 +436,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/honsraser/skansk-blommehona</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/honsraser/skansk-blommehona" />
@@ -723,6 +497,18 @@
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/s/petersdals-agg-202x" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/s/petersdals-agg-202x" />
+  </url>
+  <url>
+    <loc>https://honsgarden.se/blogg/vad-kostar-en-hona</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/vad-kostar-en-hona" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/vad-kostar-en-hona" />
+    <image:image>
+      <image:loc>https://honsgarden.se/blog-images/kopa-hons.jpg</image:loc>
+      <image:title>Vad kostar en höna? Inköpspris och foder per månad</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/honsgard-guide</loc>
@@ -929,30 +715,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/5-verktyg-for-hobbyhonsagare</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/5-verktyg-for-hobbyhonsagare" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/5-verktyg-for-hobbyhonsagare" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/c5555e9abbf5a89228baec57.webp</image:loc>
-      <image:title>5 verktyg för hobbyhönsägare som förenklar vardagen</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/spara-historik-for-varje-hona</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/spara-historik-for-varje-hona" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/spara-historik-for-varje-hona" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/e4abd15890bda7cd465d5561.webp</image:loc>
-      <image:title>Spara historik för varje höna och få bättre koll</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/basta-rutiner-for-foderplanering</loc>
     <lastmod>2026-09-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -965,42 +727,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/mobilapp-jamfort-med-kalkylblad-for-hons</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/mobilapp-jamfort-med-kalkylblad-for-hons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/mobilapp-jamfort-med-kalkylblad-for-hons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/589dd7f5d6acd7565f4df22c.webp</image:loc>
-      <image:title>Mobilapp jämfört med kalkylblad för höns</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/guide-till-enklare-flockplanering</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/guide-till-enklare-flockplanering" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/guide-till-enklare-flockplanering" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/dabe9df029443f1d6a4d9e0d.webp</image:loc>
-      <image:title>Guide till enklare flockplanering för höns</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/app-eller-parm-for-hons</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/app-eller-parm-for-hons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/app-eller-parm-for-hons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/24fc92a3790f882f211e6bf0.webp</image:loc>
-      <image:title>App eller pärm för höns - vad passar dig?</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/nar-minskar-varpningen-hos-hons</loc>
     <lastmod>2026-09-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -1010,90 +736,6 @@
     <image:image>
       <image:loc>https://honsgarden.se/blog-images/owned-archive/b2aaa6e96b708fd6f0f305ed.webp</image:loc>
       <image:title>När minskar värpningen hos höns under året?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/7-misstag-i-flockadministrationen-att-undvika</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/7-misstag-i-flockadministrationen-att-undvika" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/7-misstag-i-flockadministrationen-att-undvika" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/86e242894f0c0d510d6e037c.webp</image:loc>
-      <image:title>7 misstag i flockadministrationen att undvika</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/recension-flockadministrationsapp-hons</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/recension-flockadministrationsapp-hons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/recension-flockadministrationsapp-hons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/2581dccc5b7ac02f53911ad0.webp</image:loc>
-      <image:title>Recension av flockadministrationsapp för höns</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/app-eller-pappersjournal-for-hons-vad-passar</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/app-eller-pappersjournal-for-hons-vad-passar" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/app-eller-pappersjournal-for-hons-vad-passar" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/628f6293bba7ed014a5a3699.webp</image:loc>
-      <image:title>App eller pappersjournal för höns - vad passar?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/folja-kostnad-per-hona</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/folja-kostnad-per-hona" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/folja-kostnad-per-hona" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/4cc9bedd3651dc4659f031f6.webp</image:loc>
-      <image:title>Följa kostnad per höna och få bättre koll</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/hur-raknar-du-aggsnitt-per-hona</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hur-raknar-du-aggsnitt-per-hona" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hur-raknar-du-aggsnitt-per-hona" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/ac23033002bcd4745810d3a2.webp</image:loc>
-      <image:title>Hur räknar du äggsnitt per höna?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/vilka-uppgifter-bor-sparas-honsflock</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/vilka-uppgifter-bor-sparas-honsflock" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/vilka-uppgifter-bor-sparas-honsflock" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/241cf9b2e025338bcbd8055e.webp</image:loc>
-      <image:title>Vilka uppgifter bör sparas om din hönsflock?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/fran-anteckningsbok-till-honsapp</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/fran-anteckningsbok-till-honsapp" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/fran-anteckningsbok-till-honsapp" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/017e0288de9c2400e651ee08.webp</image:loc>
-      <image:title>Från anteckningsbok till hönsapp i hönshuset</image:title>
     </image:image>
   </url>
   <url>
@@ -1133,44 +775,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/fordelar-med-mobil-flockjournal</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/fordelar-med-mobil-flockjournal" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/fordelar-med-mobil-flockjournal" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/3309527cc733afce5fc3d6c0.webp</image:loc>
-      <image:title>7 fördelar med mobil flockjournal i vardagen</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/hobbyhonsagarens-verktyg-flockkontroll</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hobbyhonsagarens-verktyg-flockkontroll" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hobbyhonsagarens-verktyg-flockkontroll" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/cb3fb75db81cb183ecf0897d.webp</image:loc>
-      <image:title>Hobbyhönsägarens verktyg för bättre flockkontroll</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/hur-startar-man-flockjournal</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hur-startar-man-flockjournal" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hur-startar-man-flockjournal" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/e8b6c0597d69b3c4cc3fede4.webp</image:loc>
-      <image:title>Hur startar man flockjournal? En enkel rutin</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/guide-till-halsologgning-honsflock</loc>
-    <lastmod>2026-09-06</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/guide-till-halsologgning-honsflock" />
@@ -1181,51 +787,15 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/planera-skotsel-av-hobbyhons-med-battre-koll</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/planera-skotsel-av-hobbyhons-med-battre-koll" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/planera-skotsel-av-hobbyhons-med-battre-koll" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/4abbd52aec71723243f0e05e.webp</image:loc>
-      <image:title>Planera skötsel av hobbyhöns med bättre koll</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/guide-till-honsens-kostnadsoversikt</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/guide-till-honsens-kostnadsoversikt" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/guide-till-honsens-kostnadsoversikt" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/c15cbf2344dce5d2d065d422.webp</image:loc>
-      <image:title>Guide till hönsens kostnadsöversikt i vardagen</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/mobilapp-vs-excel-for-hons</loc>
-    <lastmod>2026-09-06</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/mobilapp-vs-excel-for-hons" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/mobilapp-vs-excel-for-hons" />
     <image:image>
       <image:loc>https://honsgarden.se/blog-images/owned-archive/7c7980a12077ac15728f6efc.webp</image:loc>
-      <image:title>Mobilapp vs Excel för höns - vad fungerar bäst?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/kan-man-registrera-utan-internet</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kan-man-registrera-utan-internet" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/kan-man-registrera-utan-internet" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/33949dbf5d94926fda8ae95b.webp</image:loc>
-      <image:title>Kan man registrera utan internet? Ja, i hönshuset</image:title>
+      <image:title>App, papper eller Excel för höns – välj flockjournal</image:title>
     </image:image>
   </url>
   <url>
@@ -1241,126 +811,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/basta-sattet-att-planera-honsskotsel</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/basta-sattet-att-planera-honsskotsel" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/basta-sattet-att-planera-honsskotsel" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/108f982267a8559bea9c8415.webp</image:loc>
-      <image:title>Bästa sättet att planera hönsskötsel varje vecka</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/guide-till-smaskalig-honsekonomi</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/guide-till-smaskalig-honsekonomi" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/guide-till-smaskalig-honsekonomi" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/6a4a7ec2ae86e3baa74ab681.webp</image:loc>
-      <image:title>Guide till småskalig hönsekonomi i vardagen</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/upptacka-avvikande-varpmonster-tidigt</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/upptacka-avvikande-varpmonster-tidigt" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/upptacka-avvikande-varpmonster-tidigt" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/3369e947dd9b6fb4bc4779e5.webp</image:loc>
-      <image:title>Upptäcka avvikande värpmönster tidigt i flocken</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/guide-till-flockadministration-for-hobbyhons</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/guide-till-flockadministration-for-hobbyhons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/guide-till-flockadministration-for-hobbyhons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/73ef745ba8301b83c566cb38.webp</image:loc>
-      <image:title>Guide till flockadministration för hobbyhöns</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/kom-igang-med-honsapp</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kom-igang-med-honsapp" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/kom-igang-med-honsapp" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/0f01ae87977537f4e878551a.webp</image:loc>
-      <image:title>Kom igång med hönsapp på några minuter</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/folja-flockens-halsomonster-over-tid</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/folja-flockens-halsomonster-over-tid" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/folja-flockens-halsomonster-over-tid" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/00e424f0ef94901b5dc39e65.webp</image:loc>
-      <image:title>Följa flockens hälsomönster över tid</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/offline-flockhantering-hons</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/offline-flockhantering-hons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/offline-flockhantering-hons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/aed324697c0f5f2d5d26c792.webp</image:loc>
-      <image:title>Offline flockhantering för höns som fungerar</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/starta-flockjournal-pa-mobilen</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/starta-flockjournal-pa-mobilen" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/starta-flockjournal-pa-mobilen" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/b08ed91d928b64f472ff6e67.webp</image:loc>
-      <image:title>Så startar du flockjournal på mobilen</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/mata-lonsamhet-i-hobbyhons</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/mata-lonsamhet-i-hobbyhons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/mata-lonsamhet-i-hobbyhons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/2fc6afd8d4a80bdcacc26a4d.webp</image:loc>
-      <image:title>Så mäter du lönsamhet i hobbyhöns</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/digital-flockjournal-vs-papper</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/digital-flockjournal-vs-papper" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/digital-flockjournal-vs-papper" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/2fdab6340b143e828ca54480.webp</image:loc>
-      <image:title>Digital flockjournal vs papper - vad funkar bäst?</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/honshus-2026-kompletta-kopguiden</loc>
     <lastmod>2026-06-25</lastmod>
     <changefreq>weekly</changefreq>
@@ -1370,30 +820,6 @@
     <image:image>
       <image:loc>https://honsgarden.se/blog-images/honshus-2026-kopguide.jpg</image:loc>
       <image:title>Hönshus 2026: Den kompletta köpguiden – så väljer du rätt och slipper de dyra misstagen</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/sa-forbattras-overblick-i-flocken-enkelt</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/sa-forbattras-overblick-i-flocken-enkelt" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/sa-forbattras-overblick-i-flocken-enkelt" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/4b05684ca5643d4653bf85fb.webp</image:loc>
-      <image:title>Så förbättras överblick i flocken enkelt</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/journal-for-honsens-halsa</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/journal-for-honsens-halsa" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/journal-for-honsens-halsa" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/99d364afcaf682b595d4e836.webp</image:loc>
-      <image:title>Journal för hönsens hälsa som fungerar</image:title>
     </image:image>
   </url>
   <url>
@@ -1409,210 +835,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/test-av-offline-honsapp</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/test-av-offline-honsapp" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/test-av-offline-honsapp" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/8e4d170f8ab385048ced85b3.webp</image:loc>
-      <image:title>Test av offline hönsapp för din flock</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/basta-sattet-att-dokumentera-flocken</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/basta-sattet-att-dokumentera-flocken" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/basta-sattet-att-dokumentera-flocken" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/e1762ca96fb95f7ade34a65e.webp</image:loc>
-      <image:title>Bästa sättet att dokumentera flocken</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/komma-igang-med-flockregister</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/komma-igang-med-flockregister" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/komma-igang-med-flockregister" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/ead91e098036139605f76435.webp</image:loc>
-      <image:title>Komma igång med flockregister utan krångel</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/appar-for-hobbyuppfodare-av-hons</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/appar-for-hobbyuppfodare-av-hons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/appar-for-hobbyuppfodare-av-hons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/13f3f67356965e607452f8ce.webp</image:loc>
-      <image:title>Appar för hobbyuppfödare av höns</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/guide-till-daglig-honsoversikt</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/guide-till-daglig-honsoversikt" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/guide-till-daglig-honsoversikt" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/28d84d372ff6a4919a5cbbdc.webp</image:loc>
-      <image:title>Guide till daglig hönsöversikt</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/verktyg-for-smaskalig-aggproduktion</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/verktyg-for-smaskalig-aggproduktion" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/verktyg-for-smaskalig-aggproduktion" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/2f63d5c83861aae5292badef.webp</image:loc>
-      <image:title>Verktyg för småskalig äggproduktion</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/spara-honsdata-offline-enkelt</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/spara-honsdata-offline-enkelt" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/spara-honsdata-offline-enkelt" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/ad165523b20968a48e5e8bb9.webp</image:loc>
-      <image:title>Spara hönsdata offline enkelt i vardagen</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/exempel-pa-digital-aggjournal</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/exempel-pa-digital-aggjournal" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/exempel-pa-digital-aggjournal" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/9d1e4e345a4f87df1a33bd9b.webp</image:loc>
-      <image:title>Exempel på digital äggjournal i praktiken</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/flockadministration-hobbyhons-app</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/flockadministration-hobbyhons-app" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/flockadministration-hobbyhons-app" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/7f9021dfa21e7bf88f2a7991.webp</image:loc>
-      <image:title>Flockadministration för hobbyhöns i app</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/honsapp-eller-kalkylblad</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/honsapp-eller-kalkylblad" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/honsapp-eller-kalkylblad" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/ba6086713cff6eb265915996.webp</image:loc>
-      <image:title>Hönsapp eller kalkylblad - vad passar bäst?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/guide-till-daglig-flockuppfoljning</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/guide-till-daglig-flockuppfoljning" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/guide-till-daglig-flockuppfoljning" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/85a345d160c572108726e42f.webp</image:loc>
-      <image:title>Guide till daglig flockuppföljning</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/verktyg-for-smaskalig-honshallning</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/verktyg-for-smaskalig-honshallning" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/verktyg-for-smaskalig-honshallning" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/b2f211fa65db43a44e79ed3b.webp</image:loc>
-      <image:title>Verktyg för småskalig hönshållning som räcker</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/recension-av-app-for-honsagare</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/recension-av-app-for-honsagare" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/recension-av-app-for-honsagare" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/9bc3bd3de54f4d1fff4f2227.webp</image:loc>
-      <image:title>Recension av app för hönsägare</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/mata-flockens-foderforbrukning</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/mata-flockens-foderforbrukning" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/mata-flockens-foderforbrukning" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/0000264d290894ad4c437c53.webp</image:loc>
-      <image:title>Så lyckas du mäta flockens foderförbrukning</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/organisera-flocken-med-app</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/organisera-flocken-med-app" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/organisera-flocken-med-app" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/4ca50404e6b483299ce78b2c.webp</image:loc>
-      <image:title>Organisera flocken med app - så gör du</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/logga-aggproduktion-i-app</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/logga-aggproduktion-i-app" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/logga-aggproduktion-i-app" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/c233b1d11dba7f5541338d8e.webp</image:loc>
-      <image:title>Logga äggproduktion i app - enklare koll</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/honshalsa-digital-uppfoljning</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/honshalsa-digital-uppfoljning" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/honshalsa-digital-uppfoljning" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/1e56af54380c823bd9473974.webp</image:loc>
-      <image:title>Hönshälsa digital uppföljning i praktiken</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/honshalsa-symptom</loc>
     <lastmod>2026-09-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -1622,18 +844,6 @@
     <image:image>
       <image:loc>https://honsgarden.se/blog-images/owned-archive/137f927cf89f8b50457796d7.webp</image:loc>
       <image:title>Hönshälsa symptom du bör reagera på</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/agglogg-app-battre-koll-honsgarden</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/agglogg-app-battre-koll-honsgarden" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/agglogg-app-battre-koll-honsgarden" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/5b17af67703124e7c3fe03d6.webp</image:loc>
-      <image:title>Ägglogg app för bättre koll i hönsgården</image:title>
     </image:image>
   </url>
   <url>
@@ -1649,56 +859,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/honsapp-for-nyborjare</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/honsapp-for-nyborjare" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/honsapp-for-nyborjare" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/5d5ef0e92675bf1ecf397d24.webp</image:loc>
-      <image:title>Hönsapp för nybörjare - så kommer du igång</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/hur-dokumenterar-man-sjuka-hons</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hur-dokumenterar-man-sjuka-hons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hur-dokumenterar-man-sjuka-hons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/438c59892835ff3744a15d44.webp</image:loc>
-      <image:title>Hur dokumenterar man sjuka höns rätt?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/folja-honsens-halsa-digitalt</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/folja-honsens-halsa-digitalt" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/folja-honsens-halsa-digitalt" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/bc78e6e8b6d82c927779deb8.webp</image:loc>
-      <image:title>Följa hönsens hälsa digitalt i vardagen</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/honshalsa-app-battre-koll-flocken</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/honshalsa-app-battre-koll-flocken" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/honshalsa-app-battre-koll-flocken" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/d0ef1ac829d9ad86932b80e0.webp</image:loc>
-      <image:title>Hönshälsa app för bättre koll i flocken</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/varfor-sjunker-aggproduktionen-plotsligt</loc>
-    <lastmod>2026-09-06</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/varfor-sjunker-aggproduktionen-plotsligt" />
@@ -1729,36 +891,12 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/guide-for-daglig-honsskotsel-hemma</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/guide-for-daglig-honsskotsel-hemma" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/guide-for-daglig-honsskotsel-hemma" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/c3e5f0dfca1adf27501d1cd4.webp</image:loc>
-      <image:title>Guide för daglig hönsskötsel hemma</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/hons-varper-inte</loc>
-    <lastmod>2026-04-20</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hons-varper-inte" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hons-varper-inte" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/registrera-agg-per-dag</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/registrera-agg-per-dag" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/registrera-agg-per-dag" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/3f788471b5cd507b1219ae8b.webp</image:loc>
-      <image:title>Registrera ägg per dag med bättre överblick</image:title>
-    </image:image>
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/regler-hons-sverige</loc>
@@ -1769,140 +907,12 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/regler-hons-sverige" />
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/gratis-honsapp-jamforelse</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/gratis-honsapp-jamforelse" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/gratis-honsapp-jamforelse" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/f99f859823935230a7af08c5.webp</image:loc>
-      <image:title>Gratis hönsapp jämförelse för hobbyflock</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/hur-haller-man-koll-pa-varpning</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hur-haller-man-koll-pa-varpning" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hur-haller-man-koll-pa-varpning" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/546d83e8806c9371eb450ed1.webp</image:loc>
-      <image:title>Hur håller man koll på värpning?</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/bast-honsras-sverige</loc>
-    <lastmod>2026-04-20</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/bast-honsras-sverige" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/bast-honsras-sverige" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/skaffa-hons-nyborjarguide</loc>
-    <lastmod>2026-04-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/skaffa-hons-nyborjarguide" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/skaffa-hons-nyborjarguide" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/vad-kostar-fodret-per-agg</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/vad-kostar-fodret-per-agg" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/vad-kostar-fodret-per-agg" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/c3494d4df2f407d67e3c1039.webp</image:loc>
-      <image:title>Vad kostar fodret per ägg?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/basta-appen-for-aggloggning</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/basta-appen-for-aggloggning" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/basta-appen-for-aggloggning" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/145ae885b4765715f44b551f.webp</image:loc>
-      <image:title>Bästa appen för äggloggning för hobbyhöns</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/aggproduktion-hons-app</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/aggproduktion-hons-app" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/aggproduktion-hons-app" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/7d1f7ed5bc4671c7e23fee11.webp</image:loc>
-      <image:title>Äggproduktion höns app för bättre överblick</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/anvanda-honsapp-utan-internet</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/anvanda-honsapp-utan-internet" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/anvanda-honsapp-utan-internet" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/1d5198706fd30865b913fbad.webp</image:loc>
-      <image:title>Använda hönsapp utan internet i vardagen</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/basta-appen-for-honshallning</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/basta-appen-for-honshallning" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/basta-appen-for-honshallning" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/d52c98fda15da8d6028bc120.webp</image:loc>
-      <image:title>Bästa appen för hönshållning 2026</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/halla-koll-pa-foderatgang</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/halla-koll-pa-foderatgang" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/halla-koll-pa-foderatgang" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/2ba7beda3121fbb6d0c60b5c.webp</image:loc>
-      <image:title>Så hålla koll på foderåtgång i hönsgården</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/enkelt-system-for-hobbyuppfodare</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/enkelt-system-for-hobbyuppfodare" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/enkelt-system-for-hobbyuppfodare" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/8d43c68129ee1bac64c7deed.webp</image:loc>
-      <image:title>Enkelt system för hobbyuppfödare</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/fa-overblick-over-honsflock</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/fa-overblick-over-honsflock" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/fa-overblick-over-honsflock" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/d1799315357ec8365201d476.webp</image:loc>
-      <image:title>Få överblick över hönsflocken enkelt</image:title>
-    </image:image>
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/dokumentera-sjukdom-hos-hons</loc>
@@ -1941,54 +951,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/hobbyhons-skotsel-schema</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hobbyhons-skotsel-schema" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hobbyhons-skotsel-schema" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/a1385bbbf7c1ed88f7d6f88b.webp</image:loc>
-      <image:title>Hobbyhöns skötsel schema som fungerar</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/verktyg-for-flockadministration</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/verktyg-for-flockadministration" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/verktyg-for-flockadministration" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/44986a4eaee485f44dec2ae8.webp</image:loc>
-      <image:title>Verktyg för flockadministration som fungerar</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/offline-app-for-stall</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/offline-app-for-stall" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/offline-app-for-stall" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/ef7fc8283a80b08d90e8d0ab.webp</image:loc>
-      <image:title>Offline app för stall som funkar på riktigt</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/digitalt-honsregister</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/digitalt-honsregister" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/digitalt-honsregister" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/e8b5e01fad2338d29b74a6f7.webp</image:loc>
-      <image:title>Digitalt hönsregister som sparar tid</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/berakna-foderkostnad-for-hons</loc>
     <lastmod>2026-09-06</lastmod>
     <changefreq>weekly</changefreq>
@@ -1998,42 +960,6 @@
     <image:image>
       <image:loc>https://honsgarden.se/blog-images/owned-archive/71cd7ed00b83d960ba203445.webp</image:loc>
       <image:title>Beräkna foderkostnad för höns enkelt</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/hur-foljer-man-honshalsa</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hur-foljer-man-honshalsa" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hur-foljer-man-honshalsa" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/f12eda401e669e7f9261ce47.webp</image:loc>
-      <image:title>Hur följer man hönshälsa i vardagen?</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/app-for-honsagare</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/app-for-honsagare" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/app-for-honsagare" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/d90218411e3a4fbf6333edb2.webp</image:loc>
-      <image:title>App för hönsägare som ger bättre koll</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/hur-loggar-man-aggproduktion</loc>
-    <lastmod>2026-09-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hur-loggar-man-aggproduktion" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hur-loggar-man-aggproduktion" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/owned-archive/bd26d41c54b29e957eff12d2.webp</image:loc>
-      <image:title>Hur loggar man äggproduktion enkelt?</image:title>
     </image:image>
   </url>
   <url>
@@ -2057,18 +983,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/kravproblem-hos-hons" />
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/packlista-vandring-sverige</loc>
-    <lastmod>2026-04-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/packlista-vandring-sverige" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/packlista-vandring-sverige" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/packlista-vandring.jpg</image:loc>
-      <image:title>Packlista för vandring i Sverige – allt du behöver för dagsturer och flerdagsvandringar</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/hur-manga-agg-lagger-en-hona</loc>
     <lastmod>2026-04-20</lastmod>
     <changefreq>weekly</changefreq>
@@ -2081,30 +995,6 @@
     </image:image>
   </url>
   <url>
-    <loc>https://honsgarden.se/blogg/svampplockning-sverige</loc>
-    <lastmod>2026-04-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/svampplockning-sverige" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/svampplockning-sverige" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/svampplockning.jpg</image:loc>
-      <image:title>Svampplockning i Sverige – guide till ätliga svampar och säker identifiering</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/brahma-hons</loc>
-    <lastmod>2026-04-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/brahma-hons" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/brahma-hons" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/brahma-hons.jpg</image:loc>
-      <image:title>Brahma höns – komplett rasguide om världens mest imponerande hönsras</image:title>
-    </image:image>
-  </url>
-  <url>
     <loc>https://honsgarden.se/blogg/hons-pa-vintern</loc>
     <lastmod>2026-04-20</lastmod>
     <changefreq>weekly</changefreq>
@@ -2114,18 +1004,6 @@
     <image:image>
       <image:loc>https://honsgarden.se/blog-images/hens-autumn.jpg</image:loc>
       <image:title>Höns på vintern – allt om skötsel, foder och värme under kalla månader</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/bygga-eldstad-tradgard</loc>
-    <lastmod>2026-04-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/bygga-eldstad-tradgard" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/bygga-eldstad-tradgard" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/bygga-eldstad.jpg</image:loc>
-      <image:title>Bygga eldstad i trädgården – från enkel eldkorg till murad grillplats</image:title>
     </image:image>
   </url>
   <url>
@@ -2150,18 +1028,6 @@
     <image:image>
       <image:loc>https://honsgarden.se/blog-images/hens-garden.jpg</image:loc>
       <image:title>Skaffa höns – komplett nybörjarguide för dig som vill börja med höns</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/kompostera-hemma</loc>
-    <lastmod>2026-04-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/kompostera-hemma" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/kompostera-hemma" />
-    <image:image>
-      <image:loc>https://honsgarden.se/blog-images/kompostera-hemma.jpg</image:loc>
-      <image:title>Kompostera hemma – förvandla matavfall till trädgårdens bästa gödning</image:title>
     </image:image>
   </url>
   <url>
@@ -2250,19 +1116,11 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/foder-till-hons-guide</loc>
-    <lastmod>2026-03-01</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/foder-till-hons-guide" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/foder-till-hons-guide" />
-  </url>
-  <url>
-    <loc>https://honsgarden.se/blogg/hobbyhons-nyborjarguide</loc>
-    <lastmod>2026-03-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/hobbyhons-nyborjarguide" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/hobbyhons-nyborjarguide" />
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/paduan-hons</loc>
@@ -2314,14 +1172,14 @@
   </url>
   <url>
     <loc>https://honsgarden.se/blogg/fjaderplockning-hons</loc>
-    <lastmod>2026-04-20</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/blogg/fjaderplockning-hons" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/blogg/fjaderplockning-hons" />
     <image:image>
       <image:loc>https://honsgarden.se/blog-images/fjaderplockning.jpg</image:loc>
-      <image:title>Fjäderplockning hos höns – orsaker, lösningar och hur du stoppar det</image:title>
+      <image:title>Fjäderplockning hos höns – varför de plockar fjädrar och vad du kan göra</image:title>
     </image:image>
   </url>
   <url>
@@ -2374,7 +1232,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/marknad/k/hons-till-salu</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/marknad/k/hons-till-salu" />
@@ -2382,7 +1240,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/marknad/k/klackagg</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/marknad/k/klackagg" />
@@ -2390,7 +1248,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/marknad/k/tillbehor</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/marknad/k/tillbehor" />
@@ -2398,7 +1256,7 @@
   </url>
   <url>
     <loc>https://honsgarden.se/marknad/k/honshus</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/marknad/k/honshus" />

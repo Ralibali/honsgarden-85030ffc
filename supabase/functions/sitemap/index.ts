@@ -1,3 +1,4 @@
+import { withoutConsolidatedPosts } from '../_shared/blogRoutes.mjs';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "https://esm.sh/@supabase/supabase-js@2/cors";
 
@@ -10,7 +11,7 @@ const BASE_URL = "https://honsgarden.se";
 
 const CATEGORIES = [
   "guide", "recension", "tips", "halsa",
-  "nyborjare", "raser", "tradgard", "hem", "friluftsliv",
+  "nyborjare", "raser", "tradgard", "hem", "utrustning", "foder",
 ];
 
 // Mirrors src/data/honsraserBreedProfiles.ts – drives /honsraser/:slug
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  const { data: posts } = await supabase
+  const { data: publishedPosts } = await supabase
     .from("blog_posts")
     .select("slug, updated_at, published_at, cover_image_url, feature_image_url, title, category, tags")
     .eq("is_published", true)
@@ -109,26 +110,10 @@ Deno.serve(async (req) => {
 
 
   // Static list of localities for /salja-agg/:ort (mirrors src/data/saljaAggOrter.ts)
-  const SALJA_AGG_ORTER = ["goteborg","malmo","lund","helsingborg","angelholm","bastad","kristianstad","ystad","simrishamn","trelleborg","eslov","hassleholm","landskrona","lomma","staffanstorp","laholm","halmstad","falkenberg","varberg","kungsbacka","molndal","partille","lerum","alingsas","kungalv","stenungsund","uddevalla","trollhattan","vanersborg","boras","ulricehamn","vargarda","skovde","mariestad","lidkoping","jonkoping","huskvarna","vetlanda","eksjo","nassjo","varnamo","vaxjo","alvesta","kalmar","nybro","oskarshamn","vastervik","visby","karlskrona","ronneby","karlshamn","linkoping","norrkoping","motala","mjolby","soderkoping","finspang","vadstena","stockholm","solna","sundbyberg","jarfalla","taby","vallentuna","osteraker","norrtalje","nacka","varmdo","tyreso","haninge","nynashamn","huddinge","botkyrka","sodertalje","nykvarn","uppsala","enkoping","knivsta","tierp","vasteras","koping","eskilstuna","strangnas","nykoping","katrineholm","orebro","kumla","lindesberg","karlskoga","karlstad","kristinehamn","arvika","forshaga","falun","borlange","leksand","mora","gavle","sandviken","soderhamn","hudiksvall","sundsvall","harnosand","ornskoldsvik","ostersund","umea","skelleftea","pitea","lulea","boden","kiruna"];
+  const SALJA_AGG_ORTER = ["goteborg","malmo","lund","helsingborg","angelholm","bastad","kristianstad","rydsgard","ystad","simrishamn","trelleborg","eslov","hassleholm","landskrona","lomma","staffanstorp","laholm","halmstad","falkenberg","varberg","kungsbacka","molndal","partille","lerum","alingsas","kungalv","stenungsund","uddevalla","trollhattan","vanersborg","boras","ulricehamn","vargarda","skovde","mariestad","lidkoping","jonkoping","huskvarna","vetlanda","eksjo","nassjo","varnamo","vaxjo","alvesta","kalmar","nybro","hogsby","oskarshamn","vastervik","visby","karlskrona","ronneby","karlshamn","ljungsbro","kisa","atvidaberg","boxholm","linkoping","norrkoping","motala","mjolby","soderkoping","finspang","vadstena","stockholm","solna","sundbyberg","jarfalla","taby","vallentuna","osteraker","norrtalje","nacka","varmdo","tyreso","haninge","nynashamn","huddinge","botkyrka","sodertalje","nykvarn","uppsala","enkoping","knivsta","tierp","vasteras","koping","eskilstuna","strangnas","nykoping","katrineholm","orebro","kumla","lindesberg","karlskoga","karlstad","kristinehamn","arvika","forshaga","falun","borlange","leksand","mora","gavle","sandviken","soderhamn","hudiksvall","sundsvall","harnosand","ornskoldsvik","ostersund","umea","skelleftea","pitea","lulea","boden","kiruna"];
 
 
-  // Indexhygiene (samma policy som src/lib/sitemapPolicy.mjs):
-  //  - taggar listas bara om de har minst TAG_MIN_POSTS publicerade artiklar
-  //  - kategorier läggs INTE till som taggar (de har egna /blogg/kategori/-sidor)
-  const TAG_MIN_POSTS = 2;
-  const tagCounts = new Map<string, number>();
-  if (posts) {
-    for (const post of posts) {
-      if (post.tags) {
-        for (const tag of post.tags) {
-          if (tag) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
-        }
-      }
-    }
-  }
-  const allTags = [...tagCounts.entries()]
-    .filter(([, count]) => count >= TAG_MIN_POSTS)
-    .map(([tag]) => tag);
+  const posts = withoutConsolidatedPosts(publishedPosts ?? []);
 
   // Likviditetsgrind för /salja-agg/:ort — matchar normalizeOrtKey i
   // sitemapPolicy.mjs (håll i sync). Orter utan aktivt utbud listas inte.
@@ -162,7 +147,6 @@ Deno.serve(async (req) => {
     { loc: "/foderkostnad-hons", priority: "0.7", changefreq: "monthly" },
     { loc: "/klackningskalender", priority: "0.7", changefreq: "monthly" },
     { loc: "/borja-med-hons", priority: "0.7", changefreq: "monthly" },
-    { loc: "/honsraser", priority: "0.9", changefreq: "monthly" },
     { loc: "/honsraser-lista", priority: "0.8", changefreq: "monthly" },
     // /dvarghons och /skansk-blommehona är borttagna: de 308:as till
     // /honsraser/<slug> (se nedan) och får inte stå i sitemap med annan canonical.
@@ -217,18 +201,6 @@ Deno.serve(async (req) => {
   }
 
   // Tag pages
-  for (const tag of allTags) {
-    const encoded = encodeURIComponent(tag);
-    xml += `  <url>
-    <loc>${BASE_URL}/blogg/tagg/${encoded}</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="sv" href="${BASE_URL}/blogg/tagg/${encoded}" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="${BASE_URL}/blogg/tagg/${encoded}" />
-  </url>
-`;
-  }
 
   // Locality pages /salja-agg/:ort — bara orter med aktivt utbud
   for (const ort of SALJA_AGG_ORTER) {

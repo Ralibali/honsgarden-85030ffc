@@ -8,7 +8,7 @@ import {
   rewriteConsolidatedBlogLinks,
   withoutConsolidatedPosts,
 } from '@/data/blogConsolidation.mjs';
-import { STATIC_PUBLIC_ROUTES, matchRoute } from '../routeInventory';
+import { matchRoute } from '../routeInventory';
 import { legacyBlogTarget } from '../legacyBlog';
 
 const root = process.cwd();
@@ -28,15 +28,15 @@ const publishedSlugs = [...readFileSync(join(root, 'public/sitemap.xml'), 'utf8'
   .filter((slug) => !slug.startsWith('kategori/') && !slug.startsWith('tagg/'));
 
 describe('blog consolidation map', () => {
-  it('only merges articles that exist, and never into another merged article', () => {
+  it('excludes redirect sources from the sitemap and links directly to published targets', () => {
     for (const [slug, target] of Object.entries(MAP)) {
-      expect(publishedSlugs, `${slug} is not a published article`).toContain(slug);
+      expect(publishedSlugs, `${slug} redirects`).not.toContain(slug);
       if (target.startsWith('/blogg/')) {
         const targetSlug = target.slice('/blogg/'.length);
         expect(publishedSlugs, `${slug} → ${target} points at a missing article`).toContain(targetSlug);
         expect(consolidatedBlogTarget(targetSlug), `${slug} → ${target} would chain`).toBeNull();
       } else {
-        expect(STATIC_PUBLIC_ROUTES, `${slug} → ${target} is not a public page`).toContain(target);
+        expect(['static', 'dynamic']).toContain(matchRoute(target).kind);
       }
     }
   });
@@ -71,8 +71,8 @@ describe('blog consolidation map', () => {
 
   it('redirects permanently at the edge, before the SPA route', () => {
     expect(CONSOLIDATED_BLOG_REDIRECTS).toHaveLength(sources.length);
-    expect(matchRoute('/blogg/app-eller-parm-for-hons')).toEqual({ kind: 'redirect', destination: '/blogg/mobilapp-vs-excel-for-hons', statusCode: 308 });
-    expect(matchRoute('/blogg/app-for-honsagare')).toEqual({ kind: 'redirect', destination: '/app-for-honsagare', statusCode: 308 });
+    expect(matchRoute('/blogg/app-eller-parm-for-hons')).toEqual({ kind: 'redirect', destination: '/blogg/mobilapp-vs-excel-for-hons', statusCode: 301 });
+    expect(matchRoute('/blogg/app-for-honsagare')).toEqual({ kind: 'redirect', destination: '/app-for-honsagare', statusCode: 301 });
     expect(matchRoute('/blogg/mobilapp-vs-excel-for-hons').kind).toBe('dynamic');
   });
 
@@ -101,7 +101,7 @@ describe('consolidation helpers', () => {
     ].join(' ');
     expect(rewriteConsolidatedBlogLinks(html)).toBe([
       '<a href="/blogg/mobilapp-vs-excel-for-hons">relativ</a>',
-      '<a class="x" href="/blogg/hur-startar-man-flockjournal">absolut</a>',
+      '<a class="x" href="/app-for-honsagare">absolut</a>',
       "<a href='/agglogg'>www</a>",
       '<a href="/blogg/kvalster-hons">behålls</a>',
       '<a href="https://example.com/blogg/app-eller-parm-for-hons">extern</a>',

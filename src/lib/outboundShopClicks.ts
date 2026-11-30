@@ -14,7 +14,7 @@ import {
 
 export const HQ_OUTBOUND_BLOG_PAGES = {
   'kopa-hons': '/blogg/kopa-hons',
-  'brahma-hons': '/blogg/brahma-hons',
+  'brahma': '/honsraser/brahma',
   'bygga-honshus': '/blogg/bygga-honshus',
   'vad-ater-hons': '/blogg/vad-ater-hons',
 } as const satisfies Record<string, AnalyticsOutboundPage>;

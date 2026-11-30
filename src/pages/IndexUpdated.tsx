@@ -1,3 +1,4 @@
+import { BRAND_DESCRIPTION } from '@/data/brandDescription.mjs';
 import PublicPricing from '@/components/PublicPricing';
 import { useLocation } from 'react-router-dom';
 import React, { lazy, Suspense, useEffect } from 'react';
@@ -127,11 +128,11 @@ export default function IndexUpdated() {
   }, [hash]);
   useSeo({
     title: 'Hönsgården – ägglogg, flock, Agdas äggbod och AI',
-    description: 'Hönsgården är en svensk app för hönsägare. Logga ägg, följ flocken, sälj ägg med Agdas äggbod, hantera kunder, få statistik, AI-råd, community och rapporter.',
+    description: BRAND_DESCRIPTION,
     path: '/',
     ogImage: 'https://honsgarden.se/blog-images/hens-garden.jpg',
     jsonLd: [
-      { '@type': 'SoftwareApplication', name: 'Hönsgården', applicationCategory: 'LifestyleApplication', operatingSystem: 'Web, iOS, Android', description: 'Svensk app för hönsägare med ägglogg, hönsprofiler, statistik, kalender, foderkostnad, ekonomi, Agdas äggbod, community, väderpåverkan, rapporter och AI-stöd.', offers: { '@type': 'Offer', price: '0', priceCurrency: 'SEK' } },
+      { '@type': 'SoftwareApplication', name: 'Hönsgården', applicationCategory: 'LifestyleApplication', operatingSystem: 'Web, iOS, Android', description: BRAND_DESCRIPTION, offers: { '@type': 'Offer', price: '0', priceCurrency: 'SEK' } },
       { '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
     ],
   });

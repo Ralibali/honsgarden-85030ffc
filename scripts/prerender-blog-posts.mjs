@@ -1,20 +1,19 @@
+import { BRAND_DESCRIPTION } from '../src/data/brandDescription.mjs';
 import { SEO_LANDING_PAGES } from '../src/data/seoLandingPages.mjs';
 import { renderSeoLandingBody } from '../src/lib/prerenderSeoLanding.mjs';
 import { DIGITAL_GUIDE_COVER_PATH, DIGITAL_GUIDE_SAMPLE_PATH, digitalGuideAudienceForArticle, renderDigitalGuidePlacement } from '../src/lib/digitalGuidePlacements.mjs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import sharp from 'sharp';
 import { REGULATION_GUIDES } from '../src/data/regulationGuides.mjs';
-import { BREED_PRERENDER_PROFILES as ALL_BREED_PRERENDER_PROFILES } from '../src/data/honsraserBreedProfiles.mjs';
-import { ROUTE_REDIRECTS } from '../src/lib/routeInventory.mjs';
+import { createServer } from 'vite';
 import { MARKETPLACE_CATEGORY_PAGES } from '../src/data/marketplaceCategories.mjs';
 import { renderBlogMarkdown, stripDuplicateTitleHeading, injectBreedFigures, heroForPost, isHtmlContent } from '../src/lib/blogMarkdown.mjs';
 import { rewriteNakedShopAffiliateHrefs } from '../src/lib/adtractionShopLinks.mjs';
-import { consolidatedBlogTarget, rewriteConsolidatedBlogLinks, withoutConsolidatedPosts } from '../src/data/blogConsolidation.mjs';
+import { RETIRED_TAG, consolidatedBlogTarget, rewriteConsolidatedBlogLinks, withoutConsolidatedPosts } from '../src/data/blogConsolidation.mjs';
 import { BLOG_CATEGORY_META, withBlogCategory } from '../src/data/blogCategories.mjs';
 import { injectContextualRegisterCta } from '../src/lib/contextualRegisterCtas.mjs';
-import { renderContextualShopPlacementHtml, shopPlacementForPath } from '../src/lib/contextualShopPlacements.mjs';
-import { extractBlogArticlePosts, indexableTags, isRobotsDisallowed, mergeBlogPosts, ortHasSupply, parseStarDisallows } from '../src/lib/sitemapPolicy.mjs';
+import { extractBlogArticlePosts, countPostsPerTag, isRobotsDisallowed, mergeBlogPosts, ortHasSupply, parseStarDisallows } from '../src/lib/sitemapPolicy.mjs';
 import {
   BLOG_INDEX_H1,
   categoriesWithPosts,
@@ -36,13 +35,11 @@ import {
   tagDisplayName,
 } from '../src/lib/prerenderBlogHub.mjs';
 import {
-  breedTopicH1,
   DEMO_DESCRIPTION,
   DEMO_DOCUMENT_TITLE,
   DEMO_TOPIC_H1,
   documentTitleForPath,
   injectTopicBody,
-  renderBreedTopicBody,
   renderDemoTopicBody,
   renderHomeTopicBody,
 } from '../src/lib/prerenderTopicPages.mjs';
@@ -92,7 +89,7 @@ function buildHeadGeneric({ title, description, path, ogImage, ogImageAlt, noind
   const url = `${BASE_URL}${path}`;
   const image = ogImage || DEFAULT_OG_IMAGE;
   const imageUrl = image.startsWith('http') ? image : `${BASE_URL}${image}`;
-  const robots = noindex ? NOINDEX_ROBOTS : DEFAULT_ROBOTS;
+  const robots = noindex === 'follow' ? 'noindex, follow' : noindex ? NOINDEX_ROBOTS : DEFAULT_ROBOTS;
   const jsonLdTag = jsonLd ? `\n<script type="application/ld+json" id="json-ld-prerendered">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '';
   // Only the default share image has known dimensions.
   const imageSize = image === DEFAULT_OG_IMAGE ? '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : '';
@@ -297,16 +294,16 @@ async function fetchPosts() {
 // Aktiva äggförsäljningsorter (likviditetsgrind för /salja-agg/:ort).
 // Returnerar null vid fel — då faller vi tillbaka på att inkludera alla orter
 // (fail-open, dvs. dagens beteende, så att ett trasigt läs stopp inga sidor).
-async function fetchActiveListingLocations() {
+async function fetchActiveListings() {
   const url = SUPABASE_URL || SITEMAP_SUPABASE_URL;
   const key = SUPABASE_KEY || SITEMAP_SUPABASE_KEY;
-  const params = new URLSearchParams({ select: 'location', is_active: 'eq.true', limit: '1000' });
+  const params = new URLSearchParams({ select: 'slug,title,location', is_active: 'eq.true', limit: '1000' });
   const response = await fetch(`${url}/rest/v1/public_egg_sale_listings?${params}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
   });
   if (!response.ok) throw new Error(`Kunde inte hämta aktiva ägglistor (${response.status})`);
   const rows = await response.json();
-  return rows.map((row) => row?.location).filter(Boolean);
+  return rows.filter(row => row.slug && row.location);
 }
 
 async function fetchPublishedPostsForSitemap() {
@@ -333,13 +330,13 @@ const PRODUCT_PAGES = [
 
 const STATIC_PAGES = [
   ...PRODUCT_PAGES,
-  { path: '/', route: '', title: 'Hönsgården – svensk app för hönsägare, ägglogg och hönskalender', description: 'Hönsgården är en svensk app för hobbyhönsägare. Logga ägg, följ flocken, räkna foderkostnad, skapa påminnelser och få koll på hönsgården i mobilen.', ogImage: '/og-image.jpg', priority: '1.0', changefreq: 'weekly' },
-  { path: '/app-for-honsagare', route: 'app-for-honsagare', title: 'App för hönsägare – håll koll på ägg, flock, foder och rutiner | Hönsgården', description: 'Hönsgården är en svensk app för hobbyhönsägare. Logga ägg, följ flocken, räkna foderkostnad och skapa vardagsrutiner direkt i mobilen.', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
+  { path: '/', route: '', title: 'Hönsgården – svensk app för hönsägare, ägglogg och hönskalender', description: BRAND_DESCRIPTION, ogImage: '/og-image.jpg', priority: '1.0', changefreq: 'weekly' },
+  { path: '/app-for-honsagare', route: 'app-for-honsagare', title: 'App för hönsägare – håll koll på ägg, flock, foder och rutiner | Hönsgården', description: BRAND_DESCRIPTION, ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
   { path: '/agglogg', route: 'agglogg', title: 'Ägglogg – logga ägg och följ värpningen över tid | Hönsgården', description: 'Digital ägglogg för hönsägare. Logga dagens ägg snabbt, se veckotrender, jämför perioder och förstå hur flocken värper.', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
   { path: '/honskalender', route: 'honskalender', title: 'Hönskalender – planera skötsel, rutiner och hönsåret | Hönsgården', description: 'Hönskalender för svenska hönsägare. Håll koll på rengöring, foder, vatten, kvalster, ruggning, kläckning och säsongsrutiner.', ogImage: '/blog-images/chicken-coop.jpg', priority: '0.85', changefreq: 'monthly' },
   { path: '/foderkostnad-hons', route: 'foderkostnad-hons', title: 'Foderkostnad för höns – räkna kostnad per ägg | Hönsgården', description: 'Räkna ut foderkostnad för höns och kostnad per ägg. Hönsgården hjälper dig följa inköp, förbrukning och lönsamhet.', ogImage: '/blog-images/feed-varieties.jpg', priority: '0.85', changefreq: 'monthly' },
   { path: '/klackningskalender', route: 'klackningskalender', title: 'Kläckningskalender för hönsägg – följ dag 1 till 21 | Hönsgården', description: 'Digital kläckningskalender för hönsägg. Håll koll på startdatum, lysning, vändning, luftfuktighet och beräknad kläckdag.', ogImage: '/blog-images/baby-chicks.jpg', priority: '0.85', changefreq: 'monthly' },
-  { path: '/om-oss', route: 'om-oss', title: 'Om Hönsgården – Vår vision för svenska hönsägare', description: 'Lär känna Hönsgården – byggt av och för svenska hobbyhönsägare. Vår vision, historia och varför vi finns.', ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
+  { path: '/om-oss', route: 'om-oss', title: 'Om Hönsgården – Vår vision för svenska hönsägare', description: BRAND_DESCRIPTION, ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
   // Same title/description as the runtime page (src/pages/Guides.tsx useSeo).
   { path: '/blogg', route: 'blogg', title: 'Blogg om höns – Guider, köpguider & tips | Hönsgården', description: 'Guider och praktiska tips om höns, hönshus, foder och vardagen med en hobbyflock. Läs, planera och samla din egen erfarenhet i Hönsgården.', ogImage: '/blog-images/hens-garden.jpg', ogImageAlt: 'Höns i en vacker trädgård – Hönsgårdens blogg', priority: '0.9', changefreq: 'daily' },
   { path: '/verktyg/aggkalkylator', route: 'verktyg/aggkalkylator', title: 'Äggkalkylator – Räkna äggproduktion & foderkostnad | Hönsgården', description: 'Räkna ut din äggproduktion, foderkostnad per ägg och vinst per höna. Gratis kalkylator för svenska hönsägare.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
@@ -352,27 +349,10 @@ const STATIC_PAGES = [
   { path: '/karta', route: 'karta', title: 'Hönskarta – hitta säljare av färska ägg nära dig | Hönsgården', description: 'Interaktiv karta över svenska hönsägare som säljer färska ägg. Hitta säljare i din närhet, se öppettider och boka direkt.', ogImage: '/og-image.jpg', priority: '0.85', changefreq: 'weekly' },
   { path: '/marknad', route: 'marknad', title: 'Marknad för höns, ägg och tillbehör | Hönsgården', description: 'Köp och sälj höns, tuppar, kläckägg och tillbehör mellan svenska hönsägare. Enkla annonser, direkt kontakt.', ogImage: '/og-image.jpg', priority: '0.85', changefreq: 'daily' },
   { path: '/salja-agg', route: 'salja-agg', title: 'Sälja ägg lokalt med Swish – gratis säljsida | Hönsgården', description: 'Sälja ägg från egna höns? Skapa en gratis säljsida med bokning och Swish-betalning på 2 minuter. Få stamkunder, hantera lager och äggförsäljning enkelt med Hönsgården.', ogImage: '/og-image.jpg', priority: '0.9', changefreq: 'weekly' },
-  { path: '/honsraser', route: 'honsraser', title: 'Hönsraser i Sverige – jämför lämpliga raser för hobbyn | Hönsgården', description: 'Guide till svenska och internationella hönsraser för hobbyn: värpning, temperament, storlek och vinterhärdighet.', ogImage: '/og-image.jpg', priority: '0.85', changefreq: 'monthly' },
-  { path: '/honsraser-lista', route: 'honsraser-lista', title: 'Lista över hönsraser – A till Ö | Hönsgården', description: 'Komplett lista över hönsraser med egenskaper, ursprung och tips. Hitta rätt ras för din flock.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
   // /dvarghons och /skansk-blommehona är sammanslagna till canonical-URL:erna
   // under /honsraser/ (gamla sökvägar 308:as på edge-nivå via routeInventory).
-  { path: '/honsraser/dvarghons', route: 'honsraser/dvarghons', title: 'Dvärghöns – raser, skötsel och tips för nybörjare | Hönsgården', description: 'Allt om dvärghöns: populära raser, plats- och foderkrav, temperament och vad du bör tänka på innan du skaffar dvärghöns.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
-  { path: '/honsraser/skansk-blommehona', route: 'honsraser/skansk-blommehona', title: 'Skånsk blommehöna – äggfärg, värpning och var du köper | Hönsgården', description: 'Skånsk blommehöna lägger ljust krämbeige ägg på 50–60 g, cirka 150–200 per år. Lugn svensk lantras för barnfamiljer – så köper och sköter du den.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
   { path: '/app', route: 'app', title: 'Öppna Hönsgården-appen – logga ägg och sköt flocken | Hönsgården', description: 'Logga in i Hönsgården-appen. Registrera ägg, hönor, foder och påminnelser. Fungerar direkt i webbläsaren och som PWA i mobilen.', ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
 ];
-
-async function loadOrter() {
-  try {
-    const src = await readFile('src/data/saljaAggOrter.ts', 'utf8');
-    const re = /\{\s*slug:\s*'([^']+)'\s*,\s*name:\s*'([^']+)'\s*,\s*lan:\s*'([^']+)'/g;
-    const out = [];
-    let m;
-    while ((m = re.exec(src))) out.push({ slug: m[1], name: m[2], lan: m[3] });
-    return out;
-  } catch {
-    return [];
-  }
-}
 
 let OG_BASE_BUFFER = null;
 async function getOgBaseBuffer() {
@@ -432,19 +412,23 @@ function renderOrtCta(ort) {
 </aside>`;
 }
 
-function buildOrtPage(template, ort, ogImagePath, { noindex = false } = {}) {
+function buildOrtPage(template, ort, ogImagePath, { noindex = false, nearby = [], sellers = [] } = {}) {
   const path = `/salja-agg/${ort.slug}`;
-  const title = `Köp färska ägg i ${ort.name} – hitta säljare nära dig | Hönsgården`;
-  const description = `Hitta lokala hönsägare i ${ort.name} (${ort.lan}) som säljer färska ägg direkt från gården. Bläddra i säljlistor, se priser och boka hämtning nära dig.`;
-  const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Köp färska ägg i ${ort.name}`, description, url: `${BASE_URL}${path}`, inLanguage: 'sv-SE', about: { '@type': 'Place', name: ort.name, address: { '@type': 'PostalAddress', addressLocality: ort.name, addressRegion: ort.lan, addressCountry: 'SE' } } };
+  const { title, description } = ort.meta;
+  const jsonLd = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Sälja ägg i ${ort.name}`, description, url: `${BASE_URL}${path}`, inLanguage: 'sv-SE', about: { '@type': 'Place', name: ort.name, address: { '@type': 'PostalAddress', addressLocality: ort.name, addressRegion: ort.lan, addressCountry: 'SE' } } };
   const withHead = injectHead(template, buildHeadGeneric({ title, description, path, ogImage: ogImagePath || '/og-image.jpg', ogImageAlt: `Färska ägg i ${ort.name} – karta över lokala äggsäljare`, noindex, jsonLd }));
-  return withHead.replace('<div id="root"></div>', `<div id="root">${renderOrtCta(ort)}</div>`);
+  const links = nearby.map(place => `<a href="/salja-agg/${escapeHtml(place.slug)}">${escapeHtml(place.name)}</a>`).join(' · ');
+  const offers = sellers.map(row => `<li><a href="/s/${encodeURIComponent(row.slug)}">${escapeHtml(row.title)}</a></li>`).join('');
+  return injectTopicBody(withHead, `<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24">
+    <h1>Sälja ägg i ${escapeHtml(ort.name)} – gratis säljsida på 2 minuter</h1><p>${escapeHtml(ort.localNote || description)}</p>
+    ${offers ? '<section><h2>Ägg att boka i ' + escapeHtml(ort.name) + '</h2><ul>' + offers + '</ul></section>' : ''}
+    ${renderOrtCta(ort)}${links ? '<nav aria-label="Närliggande orter">' + links + '</nav>' : ''}</main>`);
 }
 
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
-function buildStaticPage(template, page, { posts = [] } = {}) {
+function buildStaticPage(template, page, { posts = [], calculatorHtml = '' } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
   if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts);
@@ -464,17 +448,15 @@ function buildStaticPage(template, page, { posts = [] } = {}) {
   if (page.path === '/verktyg/flockplanerare' || page.path === '/verktyg/honshusritare') {
     return injectTopicBody(withHead, `<main id="main-content"><h1>${escapeHtml(page.title.split(' | ')[0])}</h1><p>${escapeHtml(page.description)}</p><p><a href="/honsraser/sussex">Om Sussex</a> · <a href="/honsraser/orpington">Om Orpington</a> · <a href="/verktyg/vad-kostar-hons">Räkna på startkostnaden</a></p></main>`);
   }
+  if (page.path === '/om-oss') {
+    return injectTopicBody(withHead, '<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24"><h1>Om Hönsgården</h1><p>' + escapeHtml(BRAND_DESCRIPTION) + '</p></main>');
+  }
   if (page.path === '/') {
     return injectTopicBody(withHead, renderHomeTopicBody());
   }
   if (landing) {
-    let body = renderSeoLandingBody(landing);
+    const body = renderSeoLandingBody(landing, page.path === '/foderkostnad-hons' ? calculatorHtml : '');
     return injectTopicBody(withHead, body);
-  }
-  const shopPlacement = shopPlacementForPath(page.path);
-  if (['/honsraser', '/honsraser-lista'].includes(page.path)) {
-    const audience = page.path.startsWith('/honsraser') ? 'breed' : 'beginner';
-    return injectTopicBody(withHead, renderDigitalGuidePlacement(audience) + (shopPlacement ? renderContextualShopPlacementHtml(shopPlacement) : ''));
   }
   return withHead;
 }
@@ -546,7 +528,7 @@ function buildTagPage(template, tag, posts = []) {
     posts: postsWithTag(posts, tag),
     breadcrumbs: [{ name: 'Hem', path: '/' }, { name: 'Blogg', path: '/blogg' }, { name: display, path }],
   });
-  const head = buildHeadGeneric({ title: `${display} – Artiklar om ${tag} | Hönsgården`, description: `Läs alla artiklar om ${tag}. Tips, guider och information från Hönsgården.`, path, ogImage: '/og-image.jpg', ogImageAlt: display, jsonLd });
+  const head = buildHeadGeneric({ title: `${display} – Artiklar om ${tag} | Hönsgården`, description: `Läs alla artiklar om ${tag}. Tips, guider och information från Hönsgården.`, path, ogImage: '/og-image.jpg', ogImageAlt: display, noindex: 'follow', jsonLd });
   return injectTopicBody(injectHead(template, head), renderTagBody({ tag, posts }));
 }
 
@@ -598,18 +580,31 @@ function buildRegulationGuidePage(template, guide) {
 }
 
 
-function buildBreedPage(template, breed) {
-  const path = `/honsraser/${breed.slug}`;
-  const url = `${BASE_URL}${path}`;
-  const h1 = breedTopicH1(breed);
-  const title = documentTitleForPath(path, `${breed.namn} – värpning, temperament & skötsel | Hönsgården`);
+async function loadPublicContent() {
+  const server = await createServer({
+    configFile: false, appType: 'custom', logLevel: 'error',
+    resolve: { alias: { '@': resolve('src') } }, esbuild: { jsx: 'automatic' },
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  try {
+    const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
+    const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
+    const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
+    return { orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })), breedGuides: renderBreedGuides(), calculatorHtml: renderFeedCalculator() };
+  } finally {
+    await server.close();
+  }
+}
+
+function buildBreedPage(template, { page, body, image }) {
+  const url = BASE_URL + page.path;
   const jsonLd = [
-    { '@context': 'https://schema.org', '@type': 'Article', headline: h1, description: breed.description, url, inLanguage: 'sv-SE', author: { '@type': 'Organization', name: 'Hönsgården' }, publisher: { '@type': 'Organization', name: 'Hönsgården' }, mainEntityOfPage: { '@type': 'WebPage', '@id': url } },
-    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: breed.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
-    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [ { '@type': 'ListItem', position: 1, name: 'Hem', item: BASE_URL }, { '@type': 'ListItem', position: 2, name: 'Hönsraser', item: `${BASE_URL}/honsraser` }, { '@type': 'ListItem', position: 3, name: breed.namn, item: url } ] },
+    { '@context': 'https://schema.org', '@type': 'Article', headline: page.h1, description: page.description, url, inLanguage: 'sv-SE', author: ORGANIZATION_REF, publisher: ORGANIZATION_REF },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: page.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
-  const withHead = injectHead(template, buildHeadGeneric({ title, description: breed.description, path, ogImage: '/blog-images/hens-garden.jpg', ogImageAlt: `${breed.namn} – hönsras`, ogType: 'article', jsonLd }));
-  return injectTopicBody(withHead, renderBreedTopicBody(breed, h1));
+  const head = buildHeadGeneric({ title: page.title, description: page.description, path: page.path, ogImage: image?.src, ogImageAlt: page.photoAlt ?? page.h1, ogType: 'article', jsonLd });
+  return injectTopicBody(injectHead(template, head), body);
 }
 
 function renderMarketplaceCategoryBody(page) {
@@ -661,11 +656,7 @@ function ownPostImageUrl(post) {
 // suppliedOrtSlugs: null = okänd likviditet (inkludera alla), Set = bara orter med aktivt utbud.
 // lastmod skrivs bara när ett verkligt ändringsdatum finns (artiklar, hubbar,
 // regelguider). Ett bygg-datum på varje URL lär Google att ignorera lastmod.
-// Rassidor som 308:as (t.ex. brahma → bloggen) ska varken prerenderas eller ligga i sitemapen.
-const REDIRECTED_SOURCES = new Set(ROUTE_REDIRECTS.map((r) => r.source));
-const BREED_PRERENDER_PROFILES = ALL_BREED_PRERENDER_PROFILES.filter((b) => !REDIRECTED_SOURCES.has(`/honsraser/${b.slug}`));
-
-function buildSitemap(posts, tags, orter = [], regulationGuides = [], breeds = [], marketplaceCategories = [], disallows = [], suppliedOrtSlugs = null) {
+function buildSitemap(posts, orter = [], regulationGuides = [], breeds = [], marketplaceCategories = [], disallows = [], suppliedOrtSlugs = null) {
   const urls = [];
   const push = (loc, opts = {}) => {
     if (isRobotsDisallowed(loc, disallows)) return;
@@ -675,7 +666,6 @@ function buildSitemap(posts, tags, orter = [], regulationGuides = [], breeds = [
   STATIC_PAGES.forEach((page) => push(`${BASE_URL}${page.path}`, { changefreq: page.changefreq, priority: page.priority, lastmod: page.path === '/blogg' ? lastModifiedDate(posts) : '' }));
   // Bara kategorier med artiklar; tomma kategorier prerenderas med noindex.
   categoriesWithPosts(posts, CATEGORY_META).forEach(({ slug }) => push(`${BASE_URL}/blogg/kategori/${slug}`, { changefreq: 'weekly', priority: '0.7', lastmod: lastModifiedDate(postsInCategory(posts, slug)) }));
-  tags.forEach((tag) => push(`${BASE_URL}/blogg/tagg/${encodeURIComponent(tag)}`, { changefreq: 'weekly', priority: '0.6', lastmod: lastModifiedDate(postsWithTag(posts, tag)) }));
   posts.forEach((post) => push(`${BASE_URL}/blogg/${post.slug}`, { lastmod: lastModifiedDate([post]), changefreq: 'weekly', priority: '0.8', image: ownPostImageUrl(post) }));
   orter.forEach((ort) => {
     // Likviditetsgrind: orter utan aktivt utbud listas inte i sitemap och
@@ -685,7 +675,7 @@ function buildSitemap(posts, tags, orter = [], regulationGuides = [], breeds = [
     push(`${BASE_URL}/salja-agg/${ort.slug}`, { changefreq: 'weekly', priority: '0.75' });
   });
   regulationGuides.forEach((g) => push(`${BASE_URL}/guider/${g.slug}`, { lastmod: g.updated, changefreq: 'monthly', priority: '0.85' }));
-  breeds.forEach((b) => push(`${BASE_URL}/honsraser/${b.slug}`, { changefreq: 'monthly', priority: '0.8' }));
+  breeds.forEach(({ page }) => push(BASE_URL + page.path, { changefreq: 'monthly', priority: '0.8' }));
   marketplaceCategories.forEach((p) => push(`${BASE_URL}/marknad/k/${p.slug}`, { changefreq: 'daily', priority: '0.8' }));
 
   const body = urls.map((u) => [
@@ -732,8 +722,8 @@ async function main() {
   let posts = [];
   // Sammanslagna artiklar (blogConsolidation.mjs): bara redirect-stubbar.
   let consolidatedPosts = [];
-  let orter = [];
-  let activeListingLocations = null; // null = okänd likviditet → fail-open
+  const { orter, breedGuides, calculatorHtml } = await loadPublicContent();
+  let activeListings = null; // null = okänd likviditet → fail-open
   const regulationSlugs = new Set(REGULATION_GUIDES.map((g) => g.slug));
 
   await runStep('fetch-posts', async () => {
@@ -742,11 +732,8 @@ async function main() {
     consolidatedPosts = fetched.filter((post) => consolidatedBlogTarget(post.slug));
   });
   if (!posts.length) throw new Error('Refusing to publish a build without native blog articles');
-  await runStep('load-orter', async () => {
-    orter = await loadOrter();
-  });
   await runStep('fetch-ort-supply', async () => {
-    activeListingLocations = await fetchActiveListingLocations();
+    activeListings = await fetchActiveListings();
   });
 
   // Reviewed editorial guides keep their individually reviewed shop links.
@@ -756,8 +743,9 @@ async function main() {
     reviewedSlugs = await loadReviewedEditorialSlugs();
   });
 
+
   await runStep('static-pages', async () => {
-    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts }));
+    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml }));
     await writeRoute('terms', buildTermsPage(pageTemplate));
   });
 
@@ -765,10 +753,7 @@ async function main() {
     for (const [slug, meta] of Object.entries(CATEGORY_META)) await writeRoute(`blogg/kategori/${slug}`, buildCategoryPage(pageTemplate, slug, meta, posts));
   });
 
-  // Indexhygiene: bara taggar med minst TAG_MIN_POSTS artiklar prerenderas
-  // och listas i sitemap. Tunna taggar (0–1 artikel) nås fortfarande via
-  // SPA-routen men får noindex av BlogTag.tsx i runtime.
-  const tags = indexableTags(posts);
+  const tags = [...countPostsPerTag(posts).keys()].filter(tag => tag !== RETIRED_TAG);
   await runStep('tag-pages', async () => {
     for (const tag of tags) await writeRoute(`blogg/tagg/${encodeURIComponent(tag)}`, buildTagPage(pageTemplate, tag, posts));
   });
@@ -798,6 +783,7 @@ async function main() {
     }
   });
 
+  const activeListingLocations = activeListings?.map(row => row.location);
   const suppliedOrtSlugs = Array.isArray(activeListingLocations)
     ? new Set(orter.filter((ort) => ortHasSupply(ort.slug, activeListingLocations)).map((ort) => ort.slug))
     : null;
@@ -806,15 +792,14 @@ async function main() {
     for (const ort of orter) {
       const ogPath = await generateOrtOgImage(ort);
       const noSupply = suppliedOrtSlugs ? !suppliedOrtSlugs.has(ort.slug) : false;
-      await writeRoute(`salja-agg/${ort.slug}`, buildOrtPage(pageTemplate, ort, ogPath, { noindex: noSupply }));
+      await writeRoute(`salja-agg/${ort.slug}`, buildOrtPage(pageTemplate, ort, ogPath, { noindex: noSupply, nearby: orter.filter(place => ort.narliggande?.includes(place.slug)), sellers: activeListings?.filter(row => ortHasSupply(ort.slug, [row.location])) }));
     }
   });
 
-  await runStep('breed-pages', async () => {
-    for (const breed of BREED_PRERENDER_PROFILES) {
-      await writeRoute(`honsraser/${breed.slug}`, buildBreedPage(pageTemplate, breed));
-    }
-  });
+
+  for (const guide of breedGuides) {
+    await writeRoute(guide.page.path.slice(1), buildBreedPage(pageTemplate, guide));
+  }
 
   await runStep('marketplace-category-pages', async () => {
     for (const page of MARKETPLACE_CATEGORY_PAGES) {
@@ -847,13 +832,13 @@ async function main() {
     }
     await writeFile(
       join('dist', 'sitemap.xml'),
-      buildSitemap(sitemapPosts, tags, orter, REGULATION_GUIDES, BREED_PRERENDER_PROFILES, MARKETPLACE_CATEGORY_PAGES, disallows, suppliedOrtSlugs),
+      buildSitemap(sitemapPosts, orter, REGULATION_GUIDES, breedGuides, MARKETPLACE_CATEGORY_PAGES, disallows, suppliedOrtSlugs),
       'utf8',
     );
   });
 
   const ortSummary = suppliedOrtSlugs ? `${suppliedOrtSlugs.size}/${orter.length} med utbud` : `${orter.length} (likviditet okänd)`;
-  console.log(`✅ Prerender klar: ${STATIC_PAGES.length} statiska + ${Object.keys(CATEGORY_META).length} kategori- + ${tags.length} tagg- (≥2 artiklar) + ${posts.length} artikel- (+ ${consolidatedPosts.length} sammanslagna → redirect) + ${ortSummary} ort- + ${REGULATION_GUIDES.length} regelguide- + ${BREED_PRERENDER_PROFILES.length} rassidor + ${MARKETPLACE_CATEGORY_PAGES.length} marknadskategorier.`);
+  console.log(`✅ Prerender klar: ${STATIC_PAGES.length} statiska + ${Object.keys(CATEGORY_META).length} kategori- + ${tags.length} tagg- (noindex) + ${posts.length} artikel- (+ ${consolidatedPosts.length} sammanslagna → redirect) + ${ortSummary} ort- + ${REGULATION_GUIDES.length} regelguide- + ${breedGuides.length} rassidor + ${MARKETPLACE_CATEGORY_PAGES.length} marknadskategorier.`);
 
 
 
