@@ -194,7 +194,9 @@ describe('GuideArticle wires Outbound Clicked without mounting the strip', () =>
     expect(article).not.toContain('AffiliateProductStrip');
     expect(flags).toMatch(/export const AFFILIATE_ENABLED = true/);
     expect(article).toContain('const showAds = useShowAds();');
-    expect(article).not.toContain('<AffiliateBannerRotator');
+    // Every article ad unit sits behind showAds, so Plus customers see none of them.
+    expect(article).toContain('{showAds && <AffiliateBannerRotator slug={post.slug} />}');
+    expect(article).toContain('{showAds && allowsAutomaticProductPlacements(post.slug) && <AffiliateProductBox');
     expect(article).toContain('{showAds && allowsAutomaticProductPlacements(post.slug) && <RecommendedProducts');
   });
 });
