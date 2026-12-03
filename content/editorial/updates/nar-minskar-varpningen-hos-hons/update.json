@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "nar-minskar-varpningen-hos-hons",
+  "previous_sha256": "9427c58b8e8eea1d160ea02cfeaacf1f8994a75546189850c65d5a857631c959",
+  "exported_at": "2026-12-02T22:33:08Z",
+  "export_run": "https://github.com/Ralibali/honsgarden-85030ffc/actions/runs/46985945577",
+  "reason": "Search Console 2026-11-02–2026-11-29 (webb, via ChatSEO-kopplingen, uttag 2026-12-02): 1 427 visningar, 22 klick, CTR 1,54 %, position 6,1. 83 % av visningarna saknar synlig sökfråga. De synliga frågorna gäller vintervärpning och hur länge en höna värper, till exempel \"värper höns på vintern\" (37 visningar, 0 klick, position 4,2) och \"hur länge värper en höna\" (30 visningar, position 6,6). Titeln frågade i stället när värpningen minskar under året, och texten saknade korta svar och källor. Ny titel med korta svar först, källor från Oregon State, University of Arizona, University of Wisconsin, Penn State, University of Florida och Jordbruksverket, och länkar till de närliggande artiklarna hons-varper-inte, hur-manga-agg-lagger-en-hona och hons-pa-vintern så att de inte konkurrerar om samma frågor. Den tidigare produktmeningen utan länk blir en länk till /agglogg. Påståendet om att loggning fungerar utan täckning är borttaget eftersom det inte är kontrollerat.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-03T00:53:27Z",
+  "source_urls": [
+    "https://extension.oregonstate.edu/catalog/pnw-565-why-did-my-chickens-stop-laying",
+    "https://extension.arizona.edu/publication/nine-common-reasons-your-hens-arent-laying",
+    "https://livestock.extension.wisc.edu/articles/life-cycle-of-a-laying-hen",
+    "https://ask.ifas.ufl.edu/publication/PS029",
+    "https://extension.psu.edu/artificial-lighting-for-winter-egg-production",
+    "https://jordbruksverket.se/download/18.1a432b6b19d1dd0ed442ed4/1774597254597/2024-008.pdf"
+  ],
+  "previous": {
+    "title": "När minskar värpningen hos höns under året?",
+    "meta_title": "När minskar värpningen hos höns under året?",
+    "meta_description": "När minskar värpningen hos höns? Lär dig skilja normal säsongsvariation från varningssignaler och följ flockens äggproduktion på ett enkelt sätt.",
+    "excerpt": "När minskar värpningen hos höns? Lär dig skilja normal säsongsvariation från varningssignaler och följ flockens äggproduktion på ett enkelt sätt.",
+    "tags": []
+  },
+  "next": {
+    "title": "Värper höns på vintern? När och varför värpningen minskar",
+    "meta_title": "Värper höns på vintern? När och varför värpningen minskar",
+    "meta_description": "Ofta färre ägg och ibland inga alls. Så påverkar korta dagar, ruggning och ålder värpningen, hur länge en höna värper och när du bör reagera.",
+    "excerpt": "Höns värper oftast mindre på vintern. Korta svar om ljus, ruggning och ålder, hur länge en höna värper, när äggen kommer tillbaka och när en minskning är en varningssignal.",
+    "tags": [
+      "värpning",
+      "vinter",
+      "ruggning",
+      "belysning",
+      "ruvlust",
+      "ägglogg"
+    ]
+  },
+  "reviewed_by": "Claude (separat faktagranskning av varje påstående mot de sex källorna, 2026-12-03)"
+}
