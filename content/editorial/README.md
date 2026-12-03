@@ -51,7 +51,14 @@ En publicerad artikel uppdateras i `content/editorial/updates/<slug>/`:
 2. Skriv den nya texten i `next.html` och fyll i `update.json` (skäl, källor, nya metafält). Behåll titel och slug om inte sökavsikten ändras.
 3. `npm run editorial:check` validerar alla uppdateringar: 900–2 400 ord, källor citerade i texten, inga påhittade tester eller erfarenheter, inga okontrollerade externa länkar.
 4. `node scripts/editorial-update.mjs sql <slug>` ger SQL som körs via den autentiserade Lovable-databasanslutningen. Den ändrar raden bara om texten fortfarande är `previous.html`; har artikeln ändrats sedan exporten avbryts den med ett konfliktfel, och en andra körning gör ingenting. Kontrollera att sista raden visar `applied = t`.
-5. Kontrollera den riktiga domänen som vid publicering. Mappen ligger kvar som historik.
+5. Bygg om produktionen. Artikelsidans HTML förrenderas när Vercel bygger (`scripts/prerender-blog-posts.mjs` läser databasen), så ett bygge som kördes före SQL:en serverar fortfarande den gamla texten. Klienten hämtar artikeln på nytt och visar den nya texten med JavaScript, men crawlers som läser HTML-svaret ser den gamla tills nästa bygge. Starta därför ett nytt produktionsbygge efter SQL:en: antingen genom att merga en PR efter SQL:en, med Redeploy på senaste produktionsdeployen i Vercel, eller med `trigger_rebuild` nedan om hemligheten `VERCEL_DEPLOY_HOOK_URL` finns.
+6. Kör arbetsflödet *Editorial live verification* med `update_slugs` = slug (kommaseparerat för flera). Det kontrollerar i ordning:
+   - databasraden: publicerad, titel och sha256 för `next.html` (stoppar direkt om SQL:en inte har körts),
+   - valfritt: startar produktionsbygget (`trigger_rebuild`),
+   - HTML-svaret på den riktiga domänen, med väntan på deployen: HTTP 200, en H1 lika med titeln, `<title>`, metabeskrivning, canonical, ingen noindex, robots.txt, sitemap, tre stycken som bara finns i den nya texten, hero-bild och alla interna länkar i texten,
+   - sidan i Chrome med JavaScript i 1440 och 390 px: H1, titel, de nya styckena, hero-bild, ingen horisontell scroll och inga sidfel. Skärmbilder sparas som artefakt.
+   Samma kontroll lokalt: `node scripts/editorial-update.mjs release <slug> > /tmp/release.json` och `node scripts/verify-editorial-live.mjs --release=/tmp/release.json --wait=900 --browser`.
+7. Mappen ligger kvar som historik.
 
 Uppdateringarna för `vattenautomat-hons`, `varmelampa-hons`, `varprede-hons`, `sittpinnar-hons` och `klacka-agg` kördes 2026-11-25 med den ordinarie hashskyddade SQL-vägen. Separata SELECT-frågor bekräftade samtliga innehållshashar. Se `publication-log-2026-11-25.md` för detaljer.
 
