@@ -48,6 +48,48 @@ describe('linkProductMentions', () => {
   });
 });
 
+describe('mentions that advise against the product', () => {
+  const varmeplatta = product({ id: 'vp', name: 'Värmeplatta för kycklingar', keywords: ['värmeplatta'], category: 'vaerme' });
+  const foderautomat = product({ id: 'fa', name: 'Foderautomat med lock 10 kg', keywords: ['foderautomat'], category: 'foder' });
+  const agglampa = product({ id: 'al', name: 'Ägglampa LED', keywords: ['ägglampa'], category: 'klackning' });
+  const all = [...catalog, varmeplatta, foderautomat, agglampa];
+
+  it.each([
+    '<p>Välj varmt ljus och inte en värmelampa.</p>',
+    '<p>Du behöver ingen värmelampa för vuxna höns.</p>',
+    '<p>Vuxna höns klarar sig utan värmelampa.</p>',
+    '<p>En värmelampa behövs inte för vuxna höns.</p>',
+    '<p>Undvik värmelampor i hönshuset.</p>',
+    '<p>Vi avråder från att köpa en värmelampa.</p>',
+    '<p>En värmelampa är en brandrisk i ett dammigt hönshus.</p>',
+    '<p>Välj varmt ljus och <strong>inte</strong> en värmelampa.</p>',
+  ])('adds no ad to %s', (html) => {
+    expect(linkProductMentions(html, all, ctx)).toBe(html);
+  });
+
+  it('links the alternative the text recommends, not the product it advises against', () => {
+    const html = '<p>Använd en värmeplatta i stället för en värmelampa.</p>';
+    // Without a matching värmeplatta the lamp is still not linked.
+    expect(linkProductMentions(html, catalog, ctx)).toBe(html);
+    const out = linkProductMentions(html, all, ctx);
+    expect(out).toContain('data-intext-product="vp"');
+    expect(out).not.toContain('data-intext-product="vl"');
+  });
+
+  it('links a later neutral mention after skipping a discouraged one', () => {
+    const html = '<p>Vuxna höns behöver ingen värmelampa.</p><p>Kycklingar behöver värme, till exempel en värmelampa med skyddsgaller.</p>';
+    const out = linkProductMentions(html, all, ctx);
+    expect(out.match(/<a /g)).toHaveLength(1);
+    expect(out.indexOf('<a ')).toBeGreaterThan(out.indexOf('Kycklingar'));
+  });
+
+  it('still links relevant neutral mentions', () => {
+    expect(linkProductMentions('<p>Välj en foderautomat med lock så slipper du råttor.</p>', all, ctx)).toContain('data-intext-product="fa"');
+    expect(linkProductMentions('<p>Om hönan inte ruvar kan en ägglampa visa om äggen är befruktade.</p>', all, ctx)).toContain('data-intext-product="al"');
+    expect(linkProductMentions('<p>Hönsen behöver inte värme, men en värmelampa hjälper kycklingarna.</p>', all, ctx)).toContain('data-intext-product="vl"');
+  });
+});
+
 describe('catalog safety', () => {
   it('names the merchant from the tracking link when the advertiser relation is hidden', () => {
     expect(advertiserFromTrackingUrl('https://do.p-lindberg.se/t/t?a=1954027468&cupa_sku=1')).toBe('p-lindberg');
