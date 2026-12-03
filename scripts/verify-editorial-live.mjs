@@ -59,7 +59,10 @@ async function verifyDatabase() {
 }
 
 async function request(path, redirect = 'follow') {
-  return fetch(new URL(path, baseUrl), {
+  // Absolute URLs on the release origin (prerendered hero images) follow --base-url too.
+  const target = new URL(path, origin);
+  const url = target.origin === new URL(origin).origin ? new URL(target.pathname + target.search, baseUrl) : target;
+  return fetch(url, {
     redirect,
     signal: AbortSignal.timeout(20000),
     headers: { 'user-agent': 'Honsgarden-Editorial-Verification/1.0', 'cache-control': 'no-cache' },
@@ -106,10 +109,14 @@ async function inspect() {
     const hero = doc.querySelector('article img');
     let heroStatus = null;
     if (hero?.getAttribute('src')) {
-      const image = await request(hero.getAttribute('src'));
-      heroStatus = image.status;
-      check(image.status === 200 && /^image\//.test(image.headers.get('content-type') || ''), path + ' broken hero image');
-      await image.arrayBuffer();
+      try {
+        const image = await request(hero.getAttribute('src'));
+        heroStatus = image.status;
+        check(image.status === 200 && /^image\//.test(image.headers.get('content-type') || ''), path + ' broken hero image');
+        await image.arrayBuffer();
+      } catch (error) {
+        check(false, path + ' hero image could not be fetched: ' + error.message);
+      }
     } else check(false, path + ' missing hero image');
     for (const link of article.cta_paths) {
       check([...doc.querySelectorAll('a[href]')].some((a) => new URL(a.getAttribute('href'), origin).pathname === new URL(link, origin).pathname), path + ' missing link ' + link);
