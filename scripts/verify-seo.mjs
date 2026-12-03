@@ -5,6 +5,7 @@ import {
   assertHomePageHtml,
   assertTopicPageHtml,
   extractH1Texts,
+  extractRootInnerHtml,
   extractTitle,
   escapeHtml,
 } from "../src/lib/prerenderTopicPages.mjs";
@@ -212,4 +213,33 @@ if (!food.includes('href="/foderkostnad-hons#kalkylator"') || !food.includes('Ka
 if (!readPage('/blogg/bast-honsras-sverige').includes('id="1-hedemora"')) throw new Error('Missing Hedemora jump link');
 if (sitemap.includes('/blogg/tagg/') || sitemap.includes('<loc>https://honsgarden.se/honsraser</loc>')) {
   throw new Error('Sitemap contains noncanonical pages');
+}
+
+// Before JavaScript runs: the home page menu and footer, and the tool pages as
+// React renders them (scripts/render-public-pages.tsx).
+const homeRoot = extractRootInnerHtml(readFileSync('dist/index.html', 'utf8'));
+if (!homeRoot.includes('aria-label="Huvudnavigation"') || !homeRoot.includes('data-landing-footer')) {
+  throw new Error('Startsidans HTML saknar meny eller sidfot');
+}
+for (const href of ['/blogg', '/priser', '/marknad', '/verktyg/aggkalkylator', '/agglogg', '/salja-agg', '/om-oss', '/integritet']) {
+  if (!homeRoot.includes(`href="${href}"`)) throw new Error(`Startsidans HTML saknar länken ${href}`);
+}
+const toolPages = [
+  ['/verktyg/aggkalkylator', 'Äggkalkylator'],
+  ['/verktyg/vad-kostar-hons', 'Vad kostar det att skaffa höns?'],
+  ['/verktyg/aggregler-vagvisare', 'Äggregler-vägvisaren'],
+  ['/verktyg/klackningskalkylator', 'Kläckningskalkylator'],
+];
+for (const [path, h1] of toolPages) {
+  const html = readPage(path);
+  const root = extractRootInnerHtml(html);
+  const words = root.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+  const h1s = extractH1Texts(html);
+  if (h1s.length !== 1 || h1s[0] !== h1 || !hasCanonical(html, path) || words < 120
+    || !/<main\b/.test(root) || !root.includes('aria-label="Huvudnavigation"')) {
+    throw new Error(`Verktygssidan ${path} saknar innehåll i HTML (H1: ${h1s.join(' | ') || 'ingen'}, ${words} ord)`);
+  }
+}
+for (const [path, root] of [['/', homeRoot], ...toolPages.map(([path]) => [path, extractRootInnerHtml(readPage(path))])]) {
+  if (/opacity:0|Honsgarden/.test(root)) throw new Error(`${path}: dold meny eller fel varumärke i HTML`);
 }
