@@ -110,7 +110,7 @@
     }
   ],
   "redirects": {
-    "/honsraser/brahma": "/blogg/brahma-hons",
+    "/blogg/brahma-hons": "/honsraser/brahma",
     "/borja-med-hons": "/blogg/skaffa-hons-nyborjare",
     "/blogg/hobbyhons-nyborjarguide": "/blogg/skaffa-hons-nyborjare",
     "/blogg/skaffa-hons-nyborjarguide": "/blogg/skaffa-hons-nyborjare"
