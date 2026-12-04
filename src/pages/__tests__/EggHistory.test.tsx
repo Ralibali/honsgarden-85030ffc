@@ -223,7 +223,7 @@ describe('egg book history flow', () => {
   it('keeps today’s add button on today even when history is filtered', async () => {
     mount();
     fireEvent.change(await screen.findByLabelText('Hitta en dag'), { target: { value: '2025-01-01' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Logga ägg', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: /^Logga ägg$/ }));
     const date = new Date();
     const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     expect(screen.getByLabelText('Datum', { exact: true })).toHaveValue(today);
