@@ -107,6 +107,32 @@
         "/blogg/hons-pa-vintern",
         "/blogg/honsvakt-checklista-overlamning"
       ]
+    },
+    {
+      "slug": "nar-minskar-varpningen-hos-hons",
+      "title": "Värper höns på vintern? När och varför värpningen minskar",
+      "meta_title": "Värper höns på vintern? När och varför värpningen minskar",
+      "meta_description": "Ofta färre ägg och ibland inga alls. Så påverkar korta dagar, ruggning och ålder värpningen, hur länge en höna värper och när du bör reagera.",
+      "sha256": "5476d1a56c637da3fc0d3932cb79dd9ab2822f408f68608033c6140c9fff5030",
+      "markers_html": [
+        "Höns värper oftast betydligt mindre på vintern än på sommaren, och en del hönor gör helt uppehåll. Den viktigaste orsaken är att dagarna blir korta. Ruggningen på hösten, hönornas ålder och ruvlust påverkar också. Här får du korta svar först. Sedan går vi igenom när en minskning är normal, när äggen brukar komma tillbaka och när du bör undersöka flocken närmare.",
+        "Extraljus är ett val och inget krav. Penn State konstaterar att vinterns lägre värpning och den naturliga ruggningen inte skadar hönorna, och att de börjar värpa igen på våren. Behöver hönshuset värme är det en annan fråga än ljus. Läs <a href=\"/blogg/varmelampa-hons\">guiden om värmelampa till höns</a> innan du sätter upp en.",
+        "<em>Källorna kontrollerades den 2 december 2026.</em>"
+      ],
+      "cta_paths": [
+        "/blogg/hons-pa-vintern",
+        "/blogg/hur-manga-agg-lagger-en-hona",
+        "/blogg/foder-till-hons-guide",
+        "/blogg/fjaderplockning-hons",
+        "/blogg/klacka-agg",
+        "/blogg/varmelampa-hons",
+        "/blogg/kvalster-hons",
+        "/blogg/fagelinfluensa-sverige-2026",
+        "/blogg/hons-varper-inte",
+        "/blogg/spara-varpning-per-hona",
+        "/login",
+        "/agglogg"
+      ]
     }
   ],
   "redirects": {
