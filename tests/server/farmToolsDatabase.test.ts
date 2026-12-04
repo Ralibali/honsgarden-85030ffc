@@ -237,23 +237,17 @@ it("posts receipts to feed, inventory and finance atomically, and reverses remov
 
 it("gates guide access, starts the calendar once and imports each handoff once", async () => {
   await user(owner);
-  await expect(
-    scalar("select start_farm_program('mina-forsta-hons',current_date)")
-  ).rejects.toThrow();
-  expect(
-    await scalar("select start_farm_program('klack-tillsammans',current_date)")
-  ).toBe(true);
-  expect(
-    await scalar("select start_farm_program('klack-tillsammans',current_date)")
-  ).toBe(false);
+  const startProgram = (slug: string) =>
+    scalar(`select start_farm_program($1,${stockholm})`, [slug]);
+  await expect(startProgram("mina-forsta-hons")).rejects.toThrow();
+  expect(await startProgram("klack-tillsammans")).toBe(true);
+  expect(await startProgram("klack-tillsammans")).toBe(false);
   expect(await scalar("select count(*)::int from reminders")).toBe(3);
   await expect(scalar("select farm_growth_totals()")).rejects.toThrow();
   await db.query(
     "insert into digital_orders values('mina-forsta-hons','OWNER@example.test','paid',null,true)"
   );
-  expect(
-    await scalar("select start_farm_program('mina-forsta-hons',current_date)")
-  ).toBe(true);
+  expect(await startProgram("mina-forsta-hons")).toBe(true);
   await scalar("select set_config('test.admin','yes',false)");
   expect(await scalar("select farm_growth_totals()")).toMatchObject({
     accounts: 2,
