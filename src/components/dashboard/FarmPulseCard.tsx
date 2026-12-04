@@ -104,7 +104,7 @@ export default function FarmPulseCard({ items, reminders, seasonKey }: Props) {
     <section className="today-v3__journal" aria-labelledby="farm-pulse-heading">
       <div className="today-v3__section-heading">
         <div>
-          <p className="today-v3__eyebrow">{urgentCount > 0 ? 'Behöver dig idag' : 'Bra att veta'}</p>
+          {urgentCount > 0 && <p className="today-v3__eyebrow">Behöver dig idag</p>}
           <h2 id="farm-pulse-heading">Gårdens läge</h2>
         </div>
       </div>

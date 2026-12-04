@@ -1,22 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Card, CardContent } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import {
-  Check,
-  ArrowRight,
-  X,
-  Users,
-  Bird,
-  Egg,
-  Wheat,
-  Sparkles,
-  ChevronDown,
-  ChevronUp,
-  RotateCcw,
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { trackEvent } from '@/lib/analytics';
@@ -36,52 +21,23 @@ interface Props {
   feedRecordsCount: number;
 }
 
-const STEP_META: Record<AuroraStepKey, { label: string; description: string; cta: string; icon: React.ElementType; href: string }> = {
-  flock: {
-    label: 'Ge hönsgården en plats',
-    description: 'Skapa en flock, till exempel “Hönshuset”. Då får allt som händer en tydlig hemvist.',
-    cta: 'Skapa flock',
-    icon: Users,
-    href: '/app/hens?create=flock',
-  },
-  hens: {
-    label: 'Presentera dina hönor',
-    description: 'Ett namn räcker. Bilder, ras och mer kan du fylla i när du känner för det.',
-    cta: 'Lägg till höna',
-    icon: Bird,
-    href: '/app/hens?create=hen',
-  },
-  egg: {
-    label: 'Logga första ägget',
-    description: 'Här börjar Hönsgården lära känna rytmen i din flock. Det tar bara några sekunder.',
-    cta: 'Logga ägg',
-    icon: Egg,
-    href: '/app/eggs',
-  },
-  feed: {
-    label: 'Låt ekonomin bli begriplig',
-    description: 'Lägg in ett foderinköp så kan Hönsgården börja räkna på ungefärlig kostnad per ägg.',
-    cta: 'Lägg in foder',
-    icon: Wheat,
-    href: '/app/feed',
-  },
-  insights: {
-    label: 'Låt mönstren växa fram',
-    description: 'Efter flera äggregistreringar kan du börja se hur värpningen förändras över tid.',
-    cta: 'Se insikter',
-    icon: Sparkles,
-    href: '/app/statistics',
-  },
+const STEP_META: Record<AuroraStepKey, { label: string; href: string }> = {
+  flock: { label: 'Skapa flock', href: '/app/hens?create=flock' },
+  hens: { label: 'Lägg till höna', href: '/app/hens?create=hen' },
+  egg: { label: 'Logga första ägget', href: '/app/eggs?log=1' },
+  feed: { label: 'Registrera ett foderinköp', href: '/app/feed' },
+  insights: { label: 'Följ värpningen i statistiken', href: '/app/statistics' },
 };
 
 export default function OnboardingChecklistCard({ hensCount, eggsCount, feedRecordsCount }: Props) {
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const listId = useId();
   const [dismissed, setDismissed] = useState(() => isAuroraDismissed(user?.id));
   const [showJourney, setShowJourney] = useState(false);
 
   useEffect(() => {
     setDismissed(isAuroraDismissed(user?.id));
+    setShowJourney(false);
   }, [user?.id]);
 
   const { data: flocks = [], isSuccess: flocksLoaded } = useQuery({
@@ -101,12 +57,8 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
     [flocks.length, hensCount, eggsCount, feedRecordsCount],
   );
 
-  const steps = useMemo(
-    () => state.steps.map((s) => ({ ...s, ...STEP_META[s.key] })),
-    [state],
-  );
-  const { doneCount, allDone, progress } = state;
-  const nextStep = steps.find((s) => !s.done) ?? null;
+  const { doneCount, allDone, steps, nextStepKey } = state;
+  const nextStep = nextStepKey && STEP_META[nextStepKey];
 
   // Analytics: viewed en gång per användare, steg/klart deduplicerat per användare.
   useEffect(() => {
@@ -136,144 +88,80 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
         onClick={() => {
           setAuroraDismissed(user?.id, false);
           setDismissed(false);
+          setShowJourney(true);
         }}
-        className="first-week-journey__toggle"
-        aria-label="Visa kom-igång-guiden igen"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-muted-foreground underline underline-offset-4"
       >
-        <RotateCcw className="h-4 w-4" />
-        <span>Visa kom-igång</span>
+        Visa introduktionen
       </button>
     );
   }
 
-  const handleDismiss = () => {
-    setAuroraDismissed(user?.id, true);
-    setDismissed(true);
-  };
+  if (!flocksLoaded) return null;
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-        className="first-week-journey"
-      >
-        <Card className="first-week-journey__card overflow-hidden">
-          <CardContent className="p-0">
-            <div className="first-week-journey__top p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="first-week-journey__eyebrow">
-                    <span aria-hidden="true">🌱</span>
-                    Din första tid i Hönsgården
-                  </p>
-                  <h2 className="font-serif text-xl sm:text-2xl text-foreground leading-tight mt-1.5">
-                    {allDone ? 'Nu känner Hönsgården din flock' : 'En liten sak i taget räcker'}
-                  </h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed mt-1.5 max-w-xl">
-                    {allDone
-                      ? 'Grunden är på plats. Nu blir Hönsgården bättre ju mer vardag du låter den följa.'
-                      : 'Du behöver inte ställa in allt på en gång. Gör nästa lilla steg när det passar – resten kan vänta.'}
-                  </p>
-                </div>
-                <button
-                  aria-label="Dölj introduktionen"
-                  className="first-week-journey__dismiss"
-                  onClick={handleDismiss}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+    <section className="border-y border-border text-foreground">
+      <div className="flex items-center gap-2">
+        <h2 className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setShowJourney(!showJourney)}
+            aria-expanded={showJourney}
+            aria-controls={listId}
+            className="flex min-h-12 w-full items-center gap-2 py-2 text-left text-base"
+          >
+            <span className="flex-1">{allDone ? 'Introduktion klar' : 'Kom igång'}</span>
+            <span className="font-sans text-sm tabular-nums text-muted-foreground">{doneCount} av {steps.length}</span>
+            <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 ${showJourney ? 'rotate-180' : ''}`} />
+          </button>
+        </h2>
+        {(!allDone || showJourney) && (
+          <button
+            type="button"
+            aria-label="Dölj introduktionen"
+            className="grid h-11 w-11 shrink-0 place-items-center text-muted-foreground"
+            onClick={() => {
+              setAuroraDismissed(user?.id, true);
+              setDismissed(true);
+            }}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
-              <div className="flex items-center gap-3 mt-4">
-                <Progress value={progress} className="h-1.5 flex-1" />
-                <span className="text-[11px] font-medium text-muted-foreground tabular-nums shrink-0">
-                  {doneCount} av {steps.length}
-                </span>
-              </div>
-            </div>
-
-            {nextStep && (
-              <div className="first-week-journey__next mx-3 mb-3 sm:mx-4 sm:mb-4 p-4 sm:p-5">
-                <div className="flex items-start gap-3.5">
-                  <span className="first-week-journey__next-icon">
-                    <nextStep.icon className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] uppercase tracking-[0.15em] font-semibold text-primary/80">Nästa naturliga steg</p>
-                    <h3 className="font-serif text-lg text-foreground mt-1">{nextStep.label}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed mt-1">{nextStep.description}</p>
-                    <button
-                      type="button"
-                      onClick={() => navigate(nextStep.href)}
-                      className="first-week-journey__cta mt-3"
-                    >
-                      {nextStep.cta}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="px-4 pb-4">
-              <button
-                type="button"
-                onClick={() => setShowJourney((value) => !value)}
-                className="first-week-journey__toggle"
-                aria-expanded={showJourney}
-              >
-                <span>{showJourney ? 'Dölj resan' : 'Se hela resan'}</span>
-                {showJourney ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              </button>
-
-              <AnimatePresence initial={false}>
-                {showJourney && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="overflow-hidden"
-                  >
-                    <ul className="first-week-journey__steps pt-3">
-                      {steps.map((step) => {
-                        const Icon = step.icon;
-                        return (
-                          <li key={step.key}>
-                            <button
-                              type="button"
-                              onClick={() => !step.done && navigate(step.href)}
-                              disabled={step.done}
-                              className="first-week-journey__step"
-                            >
-                              <span className={`first-week-journey__step-icon ${step.done ? 'is-done' : ''}`}>
-                                {step.done ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className={`block text-sm ${step.done ? 'text-muted-foreground' : 'text-foreground font-medium'}`}>
-                                  {step.label}
-                                </span>
-                              </span>
-                              {step.done ? (
-                                <span className="text-[11px] text-primary/70">klart</span>
-                              ) : (
-                                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/60" />
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
-    </AnimatePresence>
+      {!showJourney && nextStep && (
+        <div className="pb-2">
+          <Link to={nextStep.href} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
+            {nextStep.label} <ChevronRight size={15} aria-hidden="true" />
+          </Link>
+          {nextStepKey === 'insights' && (
+            <p className="pb-1 text-sm text-muted-foreground">{eggsCount} av 7 äggregistreringar gjorda.</p>
+          )}
+        </div>
+      )}
+      <div id={listId} hidden={!showJourney}>
+        {showJourney && (
+          <ul className="divide-y divide-border border-t border-border text-sm">
+            {steps.map(({ key, done }) => {
+              const { label, href } = STEP_META[key];
+              return (
+                <li key={key}>
+                  {done ? (
+                    <span className="flex min-h-11 items-center gap-2 py-2 text-muted-foreground">
+                      <Check size={15} aria-hidden="true" /><span className="sr-only">Klart. </span>{label}
+                    </span>
+                  ) : (
+                    <Link to={href} className="flex min-h-11 items-center justify-between gap-2 py-2 font-medium hover:underline">
+                      {label} <ChevronRight size={15} aria-hidden="true" />
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

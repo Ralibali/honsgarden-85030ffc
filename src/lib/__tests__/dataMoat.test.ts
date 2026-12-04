@@ -169,26 +169,23 @@ describe('premium insights', () => {
     expect(insights.some((i) => i.id === 'best_layer_week')).toBe(false);
   });
 
-  it('detects flock trend direction in both directions and stays silent on ties', () => {
-    const up: InsightEgg[] = [
-      ...Array.from({ length: 6 }, (_, i) => egg(daysAgo(i + 1), 'h1')),
-      ...Array.from({ length: 3 }, (_, i) => egg(daysAgo(i + 8), 'h1')),
-    ];
-    const upTrend = buildPremiumInsights(up, [henA], [], TODAY).find((i) => i.id === 'flock_trend');
-    expect(upTrend?.body).toContain('fler ägg');
+  const twoWeeks = (current: number, previous: number) =>
+    Array.from({ length: 14 }, (_, ago) => egg(daysAgo(ago), 'h1', ago < 7 ? current : previous));
+  const trend = (rows: InsightEgg[]) => buildPremiumInsights(rows, [henA], [], TODAY).find((i) => i.id === 'flock_trend');
 
-    const down: InsightEgg[] = [
-      ...Array.from({ length: 2 }, (_, i) => egg(daysAgo(i + 1), 'h1')),
-      ...Array.from({ length: 7 }, (_, i) => egg(daysAgo(i + 8), 'h1')),
-    ];
-    const downTrend = buildPremiumInsights(down, [henA], [], TODAY).find((i) => i.id === 'flock_trend');
-    expect(downTrend?.body).toContain('färre ägg');
+  it('compares complete rolling weeks, including a recorded week with no eggs', () => {
+    expect(trend(twoWeeks(1, 0))?.body).toContain('7 fler ägg');
+    expect(trend(twoWeeks(0, 2))?.body).toContain('14 färre ägg');
+    expect(trend(twoWeeks(1, 1))).toBeUndefined();
+  });
 
-    const tie: InsightEgg[] = [
-      ...Array.from({ length: 4 }, (_, i) => egg(daysAgo(i + 1), 'h1')),
-      ...Array.from({ length: 4 }, (_, i) => egg(daysAgo(i + 8), 'h1')),
-    ];
-    expect(buildPremiumInsights(tie, [henA], [], TODAY).some((i) => i.id === 'flock_trend')).toBe(false);
+  it.each([0, 6, 7, 13])('requires a registration on day %i in the comparison', (missing) => {
+    const incomplete = twoWeeks(1, 2).filter((row) => row.date !== daysAgo(missing));
+    incomplete.push(egg(daysAgo(2), 'h2'), egg(daysAgo(14), 'h1'), egg(daysAgo(-1), 'h1'));
+    expect(trend(incomplete)).toBeUndefined();
+
+    incomplete.push(egg(daysAgo(missing), 'h1', 0));
+    expect(trend(incomplete)?.title).toBe('Flocken minskar');
   });
 
   it('flags a best-ever week only with enough history and only when actually best', () => {

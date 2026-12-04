@@ -2,7 +2,7 @@ import { invalidateEggQueries } from '@/lib/eggQueryCache';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Minus, Egg, Loader2, ChevronRight, Check, Moon } from 'lucide-react';
+import { Plus, Minus, Loader2, ChevronRight, Check } from 'lucide-react';
 import { api } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import { hapticTap, hapticSuccess } from '@/lib/haptics';
@@ -195,7 +195,7 @@ export default function QuickEggLogCard({
         void invalidateEggQueries(queryClient);
       }
       hapticSuccess();
-      toast({ title: 'Äggfri dag registrerad 🌙', description: 'Dagen räknas i din streak – det är helt normalt med uppehåll.' });
+      toast({ title: 'Äggfri dag registrerad' });
     },
     onError: (err: Error) => toast({ title: 'Fel', description: err.message, variant: 'destructive' }),
     onSettled: () => setBusy(false),
@@ -234,79 +234,75 @@ export default function QuickEggLogCard({
     <Card className="egg-counter-v3 overflow-hidden">
       <CardContent className="p-0">
         <div className="egg-counter-v3__top">
-          <div>
-            <p className="egg-counter-v3__eyebrow">Dagens ägg</p>
-            <p className="egg-counter-v3__hint">
-              {layingHens.length > 0 ? 'Tryck på hönan som värpt, eller på plus' : 'Tryck när du hämtar ett ägg'}
-            </p>
-          </div>
+          <h2 className="egg-counter-v3__title">Dagens ägg</h2>
           <a href="/app/eggs" className="egg-counter-v3__details">
             Historik <ChevronRight className="h-3.5 w-3.5" />
           </a>
         </div>
 
         <div className="egg-counter-v3__controls">
-          <Button
-            variant="outline"
-            size="icon"
-            className="egg-counter-v3__button egg-counter-v3__button--minus"
-            onClick={handleRemove}
-            disabled={disableMinus}
-            aria-label="Ta bort ett ägg"
-          >
-            {busy && removeOne.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Minus className="h-6 w-6" />}
-          </Button>
-          <div className="egg-counter-v3__count" aria-live="polite">
-            <span className="egg-counter-v3__eggmark" aria-hidden="true"><Egg className="h-4 w-4" /></span>
-            <strong key={taps} className={taps > 0 ? 'is-popping' : undefined}>{count}</strong>
-            <span>ägg</span>
+          <div className="egg-counter-v3__total">
+            <div className="egg-counter-v3__count" aria-live="polite" aria-atomic="true">
+              <strong>{count}</strong>
+              <span>ägg</span>
+            </div>
+            <div className="egg-carton" data-testid="egg-carton" aria-hidden="true">
+              <div className="egg-carton__tray" style={{ gridTemplateColumns: `repeat(${CARTON_ROW}, 1fr)` }}>
+                {Array.from({ length: slots }, (_, index) => (
+                  <span key={index} className={`egg-carton__slot ${index < count ? 'is-filled' : ''}`} />
+                ))}
+              </div>
+              {overflow > 0 && <span className="egg-carton__more">+{overflow}</span>}
+            </div>
           </div>
-          <Button
-            size="icon"
-            className="egg-counter-v3__button egg-counter-v3__button--plus"
-            onClick={() => logEgg()}
-            aria-label="Lägg till ett ägg"
-          >
-            <Plus className="h-7 w-7" />
-          </Button>
-        </div>
-
-        <div className="egg-carton" data-testid="egg-carton" aria-hidden="true">
-          <div className="egg-carton__tray" style={{ gridTemplateColumns: `repeat(${CARTON_ROW}, minmax(0, 1fr))` }}>
-            {Array.from({ length: slots }, (_, index) => (
-              <span
-                key={`${index}-${index < count ? 'full' : 'empty'}`}
-                className={`egg-carton__slot ${index < count ? 'is-filled' : ''}`}
-              />
-            ))}
+          <div className="egg-counter-v3__actions">
+            <Button
+              variant="outline"
+              size="icon"
+              className="egg-counter-v3__button"
+              onClick={handleRemove}
+              disabled={disableMinus}
+              aria-label="Ta bort ett ägg"
+            >
+              {busy && removeOne.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Minus aria-hidden="true" />}
+            </Button>
+            <Button
+              className="egg-counter-v3__button egg-counter-v3__button--plus"
+              onClick={() => logEgg()}
+              aria-label="Lägg till ett ägg"
+            >
+              <Plus aria-hidden="true" /> Lägg till
+            </Button>
           </div>
-          {overflow > 0 && <span className="egg-carton__more">+{overflow}</span>}
         </div>
 
         {layingHens.length > 0 && (
-          <ul className="egg-flock" aria-label="Logga ägg per höna">
-            {layingHens.map((hen) => {
-              const laid = (todayByHen[hen.id] ?? 0) + (pendingByHen[hen.id] ?? 0) + (landingByHen[hen.id] ?? 0);
-              return (
-                <li key={hen.id}>
-                  <button
-                    type="button"
-                    className={`egg-flock__hen ${laid > 0 ? 'has-laid' : ''}`}
-                    onClick={() => logEgg(hen.id)}
-                    aria-label={`Logga ett ägg från ${hen.name}${laid > 0 ? `, ${laid} i dag` : ''}`}
-                  >
-                    <span className="egg-flock__avatar">
-                      {hen.image_url
-                        ? <img src={hen.image_url} alt="" loading="lazy" />
-                        : <span aria-hidden="true">🐔</span>}
-                      {laid > 0 && <span key={laid} className="egg-flock__badge">{laid}</span>}
-                    </span>
-                    <span className="egg-flock__name">{hen.name}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="egg-counter-v3__flock">
+            <h3 className="egg-flock__heading">Logga per höna</h3>
+            <ul className="egg-flock" aria-label="Logga per höna">
+              {layingHens.map((hen) => {
+                const laid = (todayByHen[hen.id] ?? 0) + (pendingByHen[hen.id] ?? 0) + (landingByHen[hen.id] ?? 0);
+                return (
+                  <li key={hen.id}>
+                    <button
+                      type="button"
+                      className="egg-flock__hen"
+                      onClick={() => logEgg(hen.id)}
+                      aria-label={`Logga ett ägg från ${hen.name}${laid > 0 ? `, ${laid} i dag` : ''}`}
+                    >
+                      <span className="egg-flock__avatar" aria-hidden="true">
+                        {hen.image_url
+                          ? <img src={hen.image_url} alt="" loading="lazy" />
+                          : hen.name.trim().slice(0, 1).toLocaleUpperCase('sv')}
+                      </span>
+                      <span className="egg-flock__name">{hen.name}</span>
+                      {laid > 0 && <span className="egg-flock__count">{laid}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
 
         {showSummary && count > 0 && (
@@ -317,12 +313,12 @@ export default function QuickEggLogCard({
         )}
 
         {count === 0 && loggedToday ? (
-          <p className="flex min-h-11 items-center justify-center gap-1.5 px-4 pb-3 text-center text-sm text-muted-foreground" data-testid="zero-day-logged">
+          <p className="egg-counter-v3__summary" role="status" data-testid="zero-day-logged">
             <Check className="h-4 w-4 text-success" aria-hidden="true" />
-            Äggfri dag registrerad – streaken lever.
+            Äggfri dag registrerad.
           </p>
         ) : null}
-        <div className="flex min-h-11 flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 pb-3 text-sm font-medium">
+        <div className="egg-counter-v3__links">
           {allowZeroDay && count === 0 && !loggedToday && (
             <button
               type="button"
@@ -330,7 +326,7 @@ export default function QuickEggLogCard({
               disabled={busy}
               className="inline-flex min-h-11 items-center gap-1.5 text-muted-foreground underline underline-offset-4 disabled:opacity-60"
             >
-              {busy && logZero.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+              {busy && logZero.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
               Inga ägg idag
             </button>
           )}

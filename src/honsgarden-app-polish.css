@@ -93,15 +93,6 @@
   overflow-y: auto; border-radius: 24px !important;
   padding-bottom: 12px;
 }
-.hg-mobile-menu .hg-more-sheet__header { padding: 22px 20px 18px; }
-.hg-mobile-menu .hg-more-sheet__close { width: 44px; height: 44px; flex-shrink: 0; }
-.hg-mobile-menu .hg-more-row { min-height: 52px; }
-.hg-mobile-menu .hg-more-group__heading p { display: none; }
-.hg-mobile-menu .hg-more-quick__item { position: relative; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; }
-.hg-mobile-menu .hg-more-quick__item > span:nth-child(2) { width: 100%; }
-.hg-mobile-menu .hg-more-quick__item strong { font-family: 'HG Inter', Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.4; }
-.hg-mobile-menu .hg-more-quick__item small { font-size: 12px; line-height: 1.5; }
-.hg-mobile-menu .hg-more-quick__item .hg-more-plus { position: absolute; top: 14px; right: 12px; }
 .honsgarden-view [role='dialog'] { color: hsl(var(--foreground)); }
 .honsgarden-view input[type='date'] { color-scheme: light; }
 .dark.honsgarden-view input[type='date'] { color-scheme: dark; }
@@ -112,36 +103,6 @@
 .honsgarden-app-shell[data-app-section='flock'] #main-content [role='combobox'] {
   background: hsl(var(--background)) !important; color: hsl(var(--foreground)); border-color: hsl(var(--border)) !important;
 }
-
-/* One calm farm image, with enough room for names and large text. */
-.honsgarden-app-shell .today-v3 .today-v3__hero.hg-today-hero {
-  min-height: 196px !important;
-  padding: 24px !important;
-  border-radius: 22px !important;
-  box-shadow: none !important;
-  align-items: flex-start;
-  text-align: left;
-}
-.honsgarden-app-shell .today-v3__hero-copy { width: 100%; max-width: none; }
-.honsgarden-app-shell .today-v3 .today-v3__hero h1 {
-  font-family: 'HG Young Serif', 'Young Serif', Georgia, serif !important;
-  font-size: clamp(1.9rem, 7.5vw, 2.65rem) !important;
-  line-height: 1.08 !important;
-  text-wrap: pretty !important;
-}
-.honsgarden-app-shell .today-v3__hero-status { font-size: 13px; line-height: 1.5; max-width: none; }
-.honsgarden-app-shell .today-v3__hero-stars,
-.honsgarden-app-shell .today-v3__hero-meteor { display: none; }
-.honsgarden-app-shell .egg-counter-v3 {
-  border: 1px solid hsl(var(--border)) !important;
-  border-radius: 22px !important;
-  background: hsl(var(--card)) !important;
-  box-shadow: 0 4px 18px rgb(30 50 35 / .035) !important;
-}
-.honsgarden-app-shell .egg-counter-v3::after { display: none; }
-.honsgarden-app-shell .egg-counter-v3 .egg-counter-v3__button { box-shadow: none; border-radius: 16px; }
-.honsgarden-app-shell .today-v3__journal-lines { border-bottom: 1px solid hsl(var(--border)); }
-.honsgarden-app-shell .today-v3__line-copy small { font-size: 13px; line-height: 1.45; }
 
 /* Plus: offer and price come before secondary account actions. */
 .premium-page { color: hsl(var(--foreground)); }

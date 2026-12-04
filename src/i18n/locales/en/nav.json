@@ -1,5 +1,5 @@
 {
-  "dashboard": "Dashboard",
+  "dashboard": "Today",
   "diary": "Diary",
   "log_eggs": "Log eggs",
   "tasks": "Tasks",
@@ -17,10 +17,10 @@
   "overview": "Overview",
   "statistics": "Statistics",
   "reports": "Reports",
-  "agda_ai": "Agda AI",
+  "agda_ai": "Ask Agda",
   "news": "News",
   "community": "Community",
-  "premium": "Premium",
+  "premium": "Honsgarden Plus",
   "settings": "Settings",
   "admin": "Admin",
   "sign_out": "Sign out",
@@ -33,14 +33,24 @@
   },
   "sidebar": {
     "user_fallback": "User",
-    "tagline": "Your farm assistant",
     "hide_group": "Hide {{label}}",
     "show_group": "Show {{label}} ({{count}} items)",
     "hidden_count": "{{count}} hidden items",
     "theme_light": "Switch to light theme",
     "theme_dark": "Switch to dark theme",
     "theme_light_short": "Light theme",
-    "theme_dark_short": "Dark theme"
+    "theme_dark_short": "Dark theme",
+    "toggle": "Toggle sidebar"
   },
-  "butik": "Shop"
+  "butik": "Shop",
+  "plus_link": "{{label}}, Plus",
+  "mobile": {
+    "shortcuts": "Shortcuts",
+    "eggs": "Eggs",
+    "flock": "Flock",
+    "more": "More",
+    "main_nav": "Main menu",
+    "open_menu": "Show more pages",
+    "menu_title": "More in Honsgarden"
+  }
 }

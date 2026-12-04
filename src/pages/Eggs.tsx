@@ -7,7 +7,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { localCalendarDate, todayLocal } from '@/lib/datetime';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Download, Egg as EggIcon, LayoutGrid, List, Plus, Sparkles } from 'lucide-react';
+import { Download, Egg as EggIcon, Plus, X } from 'lucide-react';
 import { downloadCSV, downloadPDF } from '@/lib/exportUtils';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type EggLog } from '@/lib/api';
@@ -286,20 +286,21 @@ export default function Eggs() {
   return (
     <div className="eggbook-v10 max-w-4xl mx-auto animate-fade-in">
       <header className="eggbook-v10__header">
-        <div className="eggbook-v10__heading">
-          <span className="eggbook-v10__mark" aria-hidden="true">🥚</span>
-          <div>
-            <h1>Äggboken</h1>
-          </div>
-        </div>
-        <Button disabled={createMutation.isPending} onClick={() => showForm ? setShowForm(false) : openComposer()} className="eggbook-v10__log-button gap-2 active:scale-95 transition-transform">
-          <Plus className="h-4 w-4" />
+        <h1>Äggboken</h1>
+        <Button
+          aria-expanded={showForm}
+          aria-controls={showForm ? 'eggbook-composer' : undefined}
+          disabled={createMutation.isPending}
+          onClick={() => showForm ? setShowForm(false) : openComposer()}
+          className="eggbook-v10__log-button"
+        >
+          {showForm ? <X size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
           {showForm ? 'Stäng' : 'Logga ägg'}
         </Button>
       </header>
 
       {showForm && (
-        <div className="eggbook-v10__composer">
+        <div id="eggbook-composer">
           <EggForm
             activeHens={activeHens}
             flocks={flocks}
@@ -325,73 +326,28 @@ export default function Eggs() {
         </div>
       ) : eggs.length > 0 ? (
         <>
-          <section className="eggbook-v10__today" aria-labelledby="eggbook-today-heading">
-            <div className="eggbook-v10__today-copy">
-              <p className="eggbook-v10__eyebrow">Dagens skörd</p>
-              <div className="eggbook-v10__today-number">
-                <strong>{loggedDates.has(todayStr) ? todayEggs : '—'}</strong>
-                <span>ägg</span>
-              </div>
-              <p id="eggbook-today-heading">{todayComparison}</p>
-            </div>
-            <button type="button" className="eggbook-v10__today-action" onClick={() => openComposer()}>
-              <Plus className="h-5 w-5" />
-              Lägg till
-            </button>
-          </section>
-
-          <section className="eggbook-v10__rhythm" aria-labelledby="eggbook-rhythm-heading">
-            <div className="eggbook-v10__rhythm-intro">
-              <span className="eggbook-v10__spark" aria-hidden="true"><Sparkles className="h-4 w-4" /></span>
-              <div>
-                <h2 id="eggbook-rhythm-heading">{weekStory}</h2>
-                {recentDays > 0 && (
-                  <p>{recentDays} av 7 dagar ifyllda · {dailyAverage.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} ägg per registrerad dag.</p>
-                )}
-              </div>
-            </div>
-
-            <div className="eggbook-v10__numbers" aria-label="Sammanfattning">
-              <div>
-                <strong>{loggedDates.has(todayStr) ? todayEggs : '—'}</strong>
-                <span>idag</span>
-              </div>
-              <div>
-                <strong>{weekEggs}</strong>
-                <span>7 dagar</span>
-              </div>
-              <div>
-                <strong>{monthEggs}</strong>
-                <span>{formatMonthLabel()}</span>
-              </div>
-            </div>
+          <section aria-label="Registrerade ägg">
+            <dl className="eggbook-v10__numbers">
+              <div><dt>Ägg idag</dt><dd>{loggedDates.has(todayStr) ? todayEggs : <><span aria-hidden="true">–</span><span className="sr-only">Ingen registrering</span></>}</dd></div>
+              <div><dt>Senaste 7 dagarna</dt><dd>{weekEggs}</dd></div>
+              <div><dt>{formatMonthLabel()}</dt><dd>{monthEggs}</dd></div>
+            </dl>
+            <details className="eggbook-v10__comparison">
+              <summary>Jämför dagar</summary>
+              <p>{todayComparison}</p>
+              <p>{weekStory}</p>
+              {recentDays > 0 && (
+                <p>{recentDays} av 7 dagar registrerade · {dailyAverage.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} ägg per registrerad dag.</p>
+              )}
+            </details>
           </section>
 
           <section className="eggbook-v10__history" aria-labelledby="eggbook-history-heading">
             <div className="eggbook-v10__history-header">
-              <div className="eggbook-v10__history-title">
-                <BookOpen className="h-5 w-5" aria-hidden="true" />
-                <div>
-                  <h2 id="eggbook-history-heading">Historik</h2>
-                </div>
-              </div>
-              <div className="eggbook-v10__view-switch" aria-label="Välj visning">
-                <button
-                  onClick={() => setViewMode('grouped')}
-                  className={viewMode === 'grouped' ? 'is-active' : ''}
-                  aria-label="Grupperad vy"
-                  aria-pressed={viewMode === 'grouped'}
-                >
-                  <LayoutGrid className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={viewMode === 'list' ? 'is-active' : ''}
-                  aria-label="Listvy"
-                  aria-pressed={viewMode === 'list'}
-                >
-                  <List className="h-4 w-4" />
-                </button>
+              <h2 id="eggbook-history-heading">Historik</h2>
+              <div className="eggbook-v10__view-switch" role="group" aria-label="Välj visning">
+                <button onClick={() => setViewMode('grouped')} aria-pressed={viewMode === 'grouped'}>Per dag</button>
+                <button onClick={() => setViewMode('list')} aria-pressed={viewMode === 'list'}>Lista</button>
               </div>
             </div>
 
@@ -429,7 +385,7 @@ export default function Eggs() {
           </section>
 
           <details className="eggbook-v10__export">
-            <summary><Download className="h-4 w-4" /> Spara eller exportera äggboken</summary>
+            <summary><Download className="h-4 w-4" /> Exportera äggboken</summary>
             <div>
               <Button variant="outline" size="sm" onClick={() => downloadCSV(exportRows(), `agglogg-${todayStr}`)}>
                 CSV

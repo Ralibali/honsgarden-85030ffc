@@ -1,379 +1,169 @@
-/* Hönsgården v8 — tactile daily egg counter. */
-
+/* Dagens ägg */
 .egg-counter-v3 {
-  position: relative;
-  overflow: hidden;
-  border: 0 !important;
-  border-radius: 28px !important;
-  background:
-    radial-gradient(circle at 84% 10%, rgba(255,255,255,.74), transparent 28%),
-    linear-gradient(135deg, #fffdf7 0%, #f4edde 100%) !important;
-  box-shadow: 0 16px 44px rgba(59, 59, 43, .08) !important;
+  --counter-inset: clamp(1rem, 4vw, 1.5rem);
+  border-radius: 16px;
+  border-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+  background: hsl(var(--card));
+  box-shadow: none;
 }
 
-.egg-counter-v3::after {
-  content: '';
-  position: absolute;
-  width: 120px;
-  height: 120px;
-  right: -58px;
-  bottom: -70px;
-  border-radius: 50%;
-  background: rgba(188, 164, 102, .10);
-  pointer-events: none;
-}
-
-.egg-counter-v3__top {
+.egg-counter-v3__top,
+.egg-counter-v3__controls {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px 0;
+  column-gap: 12px;
+  padding-inline: var(--counter-inset);
 }
 
-.egg-counter-v3__eyebrow {
-  margin: 0;
-  color: #315d3f;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.08rem;
-  font-weight: 700;
-  letter-spacing: -.025em;
-}
-
-.egg-counter-v3__hint {
-  margin: 2px 0 0;
-  color: #847b6d;
-  font-size: .7rem;
-  line-height: 1.35;
+.egg-counter-v3__top { padding-top: 8px; }
+.egg-counter-v3__title {
+  font-family: 'HG Young Serif', 'Young Serif', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.25;
 }
 
 .egg-counter-v3__details {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 5px 0 5px 8px;
-  color: #687867;
-  font-size: .69rem;
-  font-weight: 700;
-  background: transparent;
-  border: 0;
+  min-height: 44px;
+  color: hsl(var(--primary));
+  font-size: .875rem;
+  font-weight: 600;
 }
+.egg-counter-v3__details:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .egg-counter-v3__controls {
-  display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 72px;
-  align-items: center;
-  gap: 13px;
-  padding: 14px 18px 19px;
+  row-gap: 12px;
+  padding-block: 6px 18px;
 }
-
-.egg-counter-v3 .egg-counter-v3__button {
-  width: 100% !important;
-  height: 62px !important;
-  min-width: 0 !important;
-  border-radius: 20px !important;
-  transition: transform .14s ease, box-shadow .14s ease, background-color .14s ease !important;
-}
-
-.egg-counter-v3 .egg-counter-v3__button:active:not(:disabled) {
-  transform: scale(.94);
-}
-
-.egg-counter-v3 .egg-counter-v3__button--minus {
-  color: #526356 !important;
-  border: 1px solid rgba(71, 82, 67, .14) !important;
-  background: rgba(255,255,255,.42) !important;
-  box-shadow: none !important;
-}
-
-.egg-counter-v3 .egg-counter-v3__button--plus {
-  color: #fffaf0 !important;
-  border: 0 !important;
-  background: #315d3f !important;
-  box-shadow: 0 12px 24px rgba(48, 92, 62, .19) !important;
-}
-
+.egg-counter-v3__total { display: grid; gap: 6px; }
 .egg-counter-v3__count {
-  position: relative;
   display: flex;
-  min-width: 0;
   align-items: baseline;
-  justify-content: center;
   gap: 7px;
-  color: #253d2e;
-  font-variant-numeric: tabular-nums;
+  color: hsl(var(--muted-foreground));
 }
-
 .egg-counter-v3__count strong {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(3.15rem, 11vw, 4.6rem);
-  font-weight: 500;
-  line-height: .78;
-  letter-spacing: -.065em;
+  color: hsl(var(--foreground));
+  font-family: 'HG Young Serif', 'Young Serif', Georgia, serif;
+  font-size: clamp(2.5rem, 8vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
+.egg-counter-v3__actions { display: flex; gap: 8px; margin-inline-start: auto; }
+.egg-counter-v3__button { min-width: 44px; min-height: 48px; border-radius: 10px; }
+.egg-counter-v3__button--plus { gap: 3px; padding-inline: 18px; }
+.egg-counter-v3__button:hover { box-shadow: none; }
+.egg-counter-v3__button--plus:hover { background-color: hsl(var(--primary) / .92); }
+.egg-counter-v3__button:active:not(:disabled) { transform: translateY(1px); }
 
-.egg-counter-v3__count > span:last-child {
-  color: #777064;
-  font-size: .78rem;
-  font-weight: 600;
-}
-
-.egg-counter-v3__eggmark {
-  position: absolute;
-  left: calc(50% - 58px);
-  top: -5px;
-  display: grid;
-  width: 25px;
-  height: 25px;
-  place-items: center;
-  color: #987d43;
-  opacity: .42;
-  transform: rotate(-11deg);
-}
-
-.egg-counter-v3.is-celebrating .egg-counter-v3__count strong {
-  animation: egg-counter-pop .62s cubic-bezier(.18,.8,.22,1);
-}
-
-.egg-counter-v3.is-celebrating .egg-counter-v3__eggmark {
-  animation: egg-counter-egg .68s cubic-bezier(.18,.8,.22,1);
-}
-
-.dark .egg-counter-v3 {
-  background:
-    radial-gradient(circle at 84% 10%, rgba(255,255,255,.035), transparent 28%),
-    linear-gradient(135deg, #202d24 0%, #1b261e 100%) !important;
-  box-shadow: 0 16px 44px rgba(0,0,0,.16) !important;
-}
-
-.dark .egg-counter-v3__eyebrow,
-.dark .egg-counter-v3__count {
-  color: #eee7d8;
-}
-
-.dark .egg-counter-v3__hint,
-.dark .egg-counter-v3__count > span:last-child,
-.dark .egg-counter-v3__details {
-  color: #aaa18f;
-}
-
-.dark .egg-counter-v3 .egg-counter-v3__button--minus {
-  color: #c7c0b1 !important;
-  border-color: rgba(255,255,255,.09) !important;
-  background: rgba(255,255,255,.035) !important;
-}
-
-@media (max-width: 420px) {
-  .egg-counter-v3 {
-    border-radius: 24px !important;
-  }
-
-  .egg-counter-v3__top {
-    padding: 16px 16px 0;
-  }
-
-  .egg-counter-v3__controls {
-    grid-template-columns: 58px minmax(0, 1fr) 68px;
-    gap: 10px;
-    padding: 13px 15px 17px;
-  }
-
-  .egg-counter-v3 .egg-counter-v3__button {
-    height: 58px !important;
-    border-radius: 18px !important;
-  }
-
-  .egg-counter-v3__count strong {
-    font-size: clamp(3rem, 14vw, 4rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .egg-counter-v3 *,
-  .egg-counter-v3::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-@keyframes egg-counter-pop {
-  0% { transform: scale(1); }
-  36% { transform: scale(1.13); }
-  70% { transform: scale(.98); }
-  100% { transform: scale(1); }
-}
-
-@keyframes egg-counter-egg {
-  0% { opacity: .42; transform: translateY(0) rotate(-11deg) scale(1); }
-  35% { opacity: .9; transform: translateY(-9px) rotate(9deg) scale(1.18); }
-  100% { opacity: .42; transform: translateY(0) rotate(-11deg) scale(1); }
-}
-
-/* Äggkartongen: ett fack per ägg, så att varje tryck syns direkt. */
-.egg-counter-v3__count strong.is-popping {
-  display: inline-block;
-  animation: egg-counter-pop .32s cubic-bezier(.18,.8,.22,1);
-}
-
-.egg-carton {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 20px 16px;
-}
-
-.egg-carton__tray {
-  display: grid;
-  flex: 1;
-  gap: 7px;
-  padding: 9px;
-  border-radius: 18px;
-  background: rgba(120, 98, 58, .10);
-  box-shadow: inset 0 1px 2px rgba(59, 59, 43, .10);
-}
-
+.egg-carton { display: flex; align-items: center; gap: 6px; }
+.egg-carton__tray { display: grid; gap: 3px; }
 .egg-carton__slot {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: rgba(120, 98, 58, .12);
-  box-shadow: inset 0 2px 3px rgba(59, 59, 43, .12);
+  width: 9px;
+  height: 12px;
+  border: 1px solid hsl(var(--muted-foreground) / .55);
+  border-radius: 52% 52% 48% 48% / 62% 62% 40% 40%;
 }
-
 .egg-carton__slot.is-filled {
-  border-radius: 50% 50% 50% 50% / 60% 60% 42% 42%;
-  background: radial-gradient(circle at 34% 28%, #fffdf6 0%, #f3e2c1 46%, #d9bd8b 100%);
-  box-shadow: 0 3px 6px rgba(92, 70, 30, .22);
-  animation: egg-carton-drop .34s cubic-bezier(.2,.9,.25,1.25);
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary));
 }
-
 .egg-carton__more {
-  color: #6b5a34;
-  font-size: .85rem;
-  font-weight: 700;
+  color: hsl(var(--muted-foreground));
+  font-size: .8rem;
   font-variant-numeric: tabular-nums;
 }
 
-/* Flocken: tryck på hönan som värpt. */
+.egg-counter-v3__flock {
+  border-top: 1px solid hsl(var(--border));
+  padding: 12px var(--counter-inset) 8px;
+}
+.egg-flock__heading {
+  margin-bottom: 4px;
+  color: hsl(var(--foreground));
+  font-size: 1rem;
+  font-weight: 400;
+}
 .egg-flock {
   display: flex;
-  gap: 4px;
-  margin: 0;
-  padding: 0 14px 12px;
-  list-style: none;
+  align-items: start;
+  gap: 6px;
+  margin: 0 -4px;
+  padding: 4px;
   overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+  list-style: none;
+  scrollbar-width: thin;
 }
-
-.egg-flock::-webkit-scrollbar { display: none; }
-
+.egg-flock > li { flex: none; max-width: 100%; }
 .egg-flock__hen {
-  display: flex;
-  width: 68px;
-  min-height: 44px;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 2px;
-  border: 0;
-  border-radius: 16px;
-  background: transparent;
-  color: #3d4a3f;
-  cursor: pointer;
-  transition: transform .12s ease, background-color .12s ease;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  text-align: start;
 }
-
-.egg-flock__hen:active { transform: scale(.92); background: rgba(49, 93, 63, .08); }
-.egg-flock__hen:focus-visible { outline: 2px solid #315d3f; outline-offset: 2px; }
+.egg-flock__hen:hover,
+.egg-flock__hen:active { background: hsl(var(--muted)); }
 
 .egg-flock__avatar {
-  position: relative;
   display: grid;
-  width: 50px;
-  height: 50px;
+  flex: none;
   place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .7);
-  box-shadow: 0 0 0 2px rgba(71, 82, 67, .14);
-  font-size: 1.5rem;
-}
-
-.egg-flock__avatar img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.egg-flock__hen.has-laid .egg-flock__avatar { box-shadow: 0 0 0 2.5px #315d3f; }
-
-.egg-flock__badge {
-  position: absolute;
-  right: -5px;
-  top: -5px;
-  display: grid;
-  min-width: 21px;
-  height: 21px;
-  padding: 0 5px;
-  place-items: center;
-  border-radius: 999px;
-  background: #315d3f;
-  color: #fffaf0;
-  font-size: .72rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  animation: egg-carton-drop .3s cubic-bezier(.2,.9,.25,1.25);
-}
-
-.egg-flock__name {
-  max-width: 100%;
+  width: 28px;
+  height: 28px;
   overflow: hidden;
-  font-size: .74rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border-radius: 50%;
+  background: hsl(var(--muted));
+  color: hsl(var(--primary));
+  font-family: 'HG Young Serif', 'Young Serif', Georgia, serif;
 }
-
+.egg-flock__avatar img { width: 100%; height: 100%; object-fit: cover; }
+.egg-flock__name {
+  max-width: 15ch;
+  font-size: .875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.egg-flock__count {
+  align-self: center;
+  color: hsl(var(--primary));
+  font-size: .8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
 .egg-counter-v3__summary {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin: 0 18px 10px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: rgba(49, 93, 63, .09);
-  color: #254a32;
-  font-size: .9rem;
-  font-weight: 600;
-  text-align: center;
-  animation: egg-summary-in .3s ease-out;
+  gap: 8px;
+  margin: 0 var(--counter-inset);
+  padding-block: 8px;
+  color: hsl(var(--primary));
+  font-size: .875rem;
 }
-
-.dark .egg-carton__tray { background: rgba(255, 244, 214, .07); }
-.dark .egg-carton__slot:not(.is-filled) { background: rgba(255, 244, 214, .08); }
-.dark .egg-carton__more,
-.dark .egg-flock__hen { color: #e6dcc6; }
-.dark .egg-flock__avatar { background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 2px rgba(255, 244, 214, .16); }
-.dark .egg-flock__hen.has-laid .egg-flock__avatar { box-shadow: 0 0 0 2.5px #7fb58f; }
-.dark .egg-flock__badge { background: #7fb58f; color: #14241a; }
-.dark .egg-counter-v3__summary { background: rgba(127, 181, 143, .14); color: #cfe6d5; }
-
-@keyframes egg-carton-drop {
-  0% { transform: translateY(-14px) scale(.6); opacity: 0; }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
+.egg-counter-v3__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 20px;
+  border-top: 1px solid hsl(var(--border));
+  padding: 2px var(--counter-inset);
+  font-size: .875rem;
+  font-weight: 500;
 }
-
-@keyframes egg-summary-in {
-  0% { transform: translateY(6px); opacity: 0; }
-  100% { transform: translateY(0); opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .egg-carton *,
-  .egg-flock *,
-  .egg-counter-v3__summary {
-    animation: none !important;
-    transition: none !important;
-  }
+.egg-counter-v3 :is(button, a):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
 }

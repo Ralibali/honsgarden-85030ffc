@@ -115,7 +115,7 @@ describe('egg book history flow', () => {
       expect(within(blueEggs).getByText('1 med enbart synlig bloom')).toBeVisible();
     };
     await checkBreakdown();
-    fireEvent.click(screen.getByRole('button', { name: 'Listvy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lista' }));
     await checkBreakdown();
   });
 
@@ -198,7 +198,7 @@ describe('egg book history flow', () => {
     rows.push({ ...original, id: 'old', date: '2025-01-01' });
     mount();
     await waitFor(() => expect(screen.getAllByRole('button', { name: /Ändra registreringen/ })).toHaveLength(116));
-    fireEvent.click(screen.getByRole('button', { name: 'Listvy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lista' }));
     expect(screen.getAllByRole('button', { name: /Ändra registreringen/ })).toHaveLength(116);
     fireEvent.change(screen.getByLabelText('Hitta en dag'), { target: { value: '2025-01-01' } });
     expect(screen.getAllByRole('button', { name: /Ändra registreringen/ })).toHaveLength(1);
@@ -223,7 +223,7 @@ describe('egg book history flow', () => {
   it('keeps today’s add button on today even when history is filtered', async () => {
     mount();
     fireEvent.change(await screen.findByLabelText('Hitta en dag'), { target: { value: '2025-01-01' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Lägg till$/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Logga ägg', exact: true }));
     const date = new Date();
     const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     expect(screen.getByLabelText('Datum', { exact: true })).toHaveValue(today);
@@ -233,7 +233,7 @@ describe('egg book history flow', () => {
     rows = [{ ...original, id: 'pending-test' }];
     mount();
     expect(await screen.findByRole('button', { name: /Ändra registreringen/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Listvy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lista' }));
     expect(screen.getByRole('button', { name: /Ändra registreringen/ })).toBeDisabled();
   });
 });
