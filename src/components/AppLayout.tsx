@@ -1,8 +1,6 @@
 import { getAppContext } from '@/lib/appPages';
 import { usePageTitle } from '@/hooks/usePageTitle';
-import { Suspense, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { brandName } from '@/lib/brand';
+import React, { Suspense, useEffect } from 'react';
 // Appens stilar laddas med appen – publika sidor slipper dem (se styles/app-shell.css).
 import '@/styles/app-shell.css';
 import { Outlet, useLocation } from 'react-router-dom';
@@ -14,7 +12,7 @@ import { QuickEggFAB } from './QuickEggFAB';
 import CommandPalette from './CommandPalette';
 import AppComingSoonDialog from './AppComingSoonDialog';
 import { SuspenseFallback } from './SuspenseFallback';
-import { Search } from 'lucide-react';
+import { Menu, Search, Feather } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 import { usePwaInstallTracking } from '@/hooks/usePwaInstallTracking';
 import { useAchievementRewards } from '@/hooks/useAchievementRewards';
@@ -27,7 +25,6 @@ function AppLayoutContent() {
   usePwaInstallTracking();
   useAchievementRewards();
   const location = useLocation();
-  const { t } = useTranslation('nav');
   const appContext = getAppContext(location.pathname);
   usePageTitle(appContext.label);
 
@@ -58,8 +55,16 @@ function AppLayoutContent() {
         <div className="flex-1 flex flex-col min-h-dvh overflow-x-hidden">
           <header className="hidden md:flex items-center justify-between border-b border-border/60 px-5 bg-background/60 backdrop-blur-xl sticky top-0 z-30 pt-safe-top min-h-12">
             <div className="flex items-center gap-3">
-              <SidebarTrigger aria-label={t('sidebar.toggle')} className="h-10 w-10 text-muted-foreground hover:text-foreground" />
-              <span className="border-l border-border pl-4 text-sm font-medium text-foreground">{appContext.label}</span>
+              <SidebarTrigger aria-label="Visa eller dölj sidomenyn" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Menu className="h-5 w-5" />
+              </SidebarTrigger>
+              <div className="app-desktop-context flex items-center gap-2.5 leading-none">
+                <span className="app-context-emoji" aria-hidden="true">{appContext.emoji}</span>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Hönsgården <span aria-hidden="true">/ </span></span>
+                  <strong className="block mt-1 text-sm font-medium text-foreground">{appContext.label}</strong>
+                </div>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -67,20 +72,23 @@ function AppLayoutContent() {
                 className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/50 hover:bg-muted border border-border rounded-lg px-3 py-1.5 transition-colors"
               >
                 <Search className="h-3.5 w-3.5" />
-                <span>{t('common:search')}</span>
-                <kbd className="ml-2 bg-background border border-border rounded px-1.5 py-0.5 text-[10px] font-mono">{navigator.platform.includes('Mac') ? '⌘K' : 'Ctrl K'}</kbd>
+                <span>Sök...</span>
+                <kbd className="ml-2 bg-background border border-border rounded px-1.5 py-0.5 text-[10px] font-mono">⌘K</kbd>
               </button>
               <NotificationBell />
             </div>
           </header>
 
           <header className="app-mobile-header flex md:hidden items-center justify-between sticky top-0 z-30">
-            <span className="truncate font-serif text-xl font-medium tracking-tight text-foreground">{brandName()}</span>
+            <div className="flex items-center gap-2 min-w-0" aria-label="Hönsgården">
+              <span className="app-brand-mark" aria-hidden="true"><Feather className="h-4 w-4" /></span>
+              <strong className="font-serif text-[17px] font-medium tracking-[-0.02em] text-foreground truncate">Hönsgården</strong>
+            </div>
             <div className="flex items-center gap-0.5">
               <button
                 onClick={() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true }))}
                 className="app-header-action text-muted-foreground hover:text-foreground rounded-full hover:bg-muted/40"
-                aria-label={t('common:search')}
+                aria-label="Sök"
               >
                 <Search className="h-5 w-5" />
               </button>

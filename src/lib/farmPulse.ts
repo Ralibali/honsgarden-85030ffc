@@ -189,7 +189,7 @@ function hatchingItems(hatchings: PulseHatching[], todayIso: string): PulseItem[
 
 interface WindowStats { loggedDays: number; eggs: number }
 
-export function eggWindowStats(byDay: Map<string, number>, todayIso: string, fromDaysAgo: number, toDaysAgo: number): WindowStats {
+function windowStats(byDay: Map<string, number>, todayIso: string, fromDaysAgo: number, toDaysAgo: number): WindowStats {
   let loggedDays = 0;
   let eggs = 0;
   for (let ago = fromDaysAgo; ago <= toDaysAgo; ago += 1) {
@@ -219,8 +219,8 @@ export function eggsByDay(eggs: PulseEgg[], todayIso: string): Map<string, numbe
  */
 export function productionChange(eggs: PulseEgg[], todayIso: string): { changePct: number; recentPerDay: number; baselinePerDay: number } | null {
   const byDay = eggsByDay(eggs, todayIso);
-  const recent = eggWindowStats(byDay, todayIso, 1, 7);
-  const baseline = eggWindowStats(byDay, todayIso, 8, 28);
+  const recent = windowStats(byDay, todayIso, 1, 7);
+  const baseline = windowStats(byDay, todayIso, 8, 28);
   if (recent.loggedDays < 4 || baseline.loggedDays < 12) return null;
   const recentPerDay = recent.eggs / recent.loggedDays;
   const baselinePerDay = baseline.eggs / baseline.loggedDays;

@@ -1,131 +1,242 @@
-import { Home, Egg, Bird, MoreHorizontal, BookOpen, Moon, Sun, X } from 'lucide-react';
+import {
+  Home,
+  Egg,
+  Bird,
+  MoreHorizontal,
+  Package,
+  Syringe,
+  Coins,
+  Settings,
+  Shield,
+  Bot,
+  ClipboardCheck,
+  CalendarDays,
+  ReceiptText,
+  Users,
+  Newspaper,
+  CloudSun,
+  Stethoscope,
+  Heart,
+  Boxes,
+  FileText,
+  Tag,
+  Sun,
+  Moon,
+  PieChart,
+  ShoppingBag,
+  Sparkles,
+  X,
+  ArrowRight,
+  BookOpen,
+} from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useState, useEffect } from 'react';
-import { matchPath, useLocation } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useAuth } from '@/hooks/useAuth';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { useTheme } from '@/hooks/useTheme';
 import { supabase } from '@/integrations/supabase/client';
-import { navigationGroups } from './appNavigation';
 
-const tabs = [
-  { labelKey: 'dashboard', url: '/app', icon: Home },
-  { labelKey: 'mobile.eggs', url: '/app/eggs', icon: Egg },
-  { labelKey: 'diary', url: '/app/dagbok', icon: BookOpen },
-  { labelKey: 'mobile.flock', url: '/app/hens', icon: Bird },
+const primaryItems = [
+  { title: 'Idag', url: '/app', icon: Home },
+  { title: 'Ägg', url: '/app/eggs', icon: Egg },
+  { title: 'Dagbok', url: '/app/dagbok', icon: BookOpen },
+  { title: 'Flock', url: '/app/hens', icon: Bird },
+  { title: 'Mer', url: '#more', icon: MoreHorizontal },
 ];
 
-const shortcutKeys = new Set(['tasks', 'health_log', 'statistics', 'agda_ai']);
+const quickItems = [
+  { title: 'Gården', subtitle: 'Sysslor och rutiner', url: '/app/tasks', icon: ClipboardCheck },
+  { title: 'Agda', subtitle: 'Fråga om flocken', url: '/app/agda', icon: Bot, premium: true },
+  { title: 'Insikter', subtitle: 'Förstå värpningen', url: '/app/statistics', icon: Sparkles, premium: true },
+  { title: 'Hälsa', subtitle: 'Din hälsojournal', url: '/app/halsa', icon: Stethoscope },
+];
+
 const moreGroups = [
-  { labelKey: 'mobile.shortcuts', items: navigationGroups.flatMap(group => group.items.filter(item => shortcutKeys.has(item.titleKey))) },
-  ...navigationGroups.map(group => ({
-    ...group,
-    items: group.items.filter(item => !shortcutKeys.has(item.titleKey) && !tabs.some(tab => tab.url === item.url)),
-  })),
+  {
+    label: 'Vardagen på gården',
+    description: 'Sånt du använder när något händer.',
+    items: [
+      { title: 'Foder', url: '/app/feed', icon: Package, premium: true },
+      { title: 'Påminnelser', url: '/app/reminders', icon: Syringe },
+      { title: 'Kalender', url: '/app/calendar', icon: CalendarDays },
+      { title: 'Väder & råd', url: '/app/weather', icon: CloudSun, premium: true },
+      { title: 'Avel & kläckning', url: '/app/avel', icon: Heart, premium: true },
+    ],
+  },
+  {
+    label: 'Sälja & hålla ordning',
+    description: 'För äggboden, ekonomin och lagret.',
+    items: [
+      { title: 'Äggboden', url: '/app/egg-sales', icon: ReceiptText, premium: true },
+      { title: 'Ekonomi', url: '/app/finance', icon: Coins, premium: true },
+      { title: 'Lager', url: '/app/lager', icon: Boxes, premium: true },
+      { title: 'Marknad', url: '/app/marknad/mina', icon: Tag },
+    ],
+  },
+  {
+    label: 'När du vill fördjupa dig',
+    description: 'Historik, rapporter och längre perspektiv.',
+    items: [
+      { title: 'Översikt', url: '/app/overview', icon: PieChart },
+      { title: 'Rapporter', url: '/app/rapporter', icon: FileText, premium: true },
+      { title: 'Nyheter', url: '/app/news', icon: Newspaper },
+      { title: 'Community', url: '/app/community', icon: Users },
+    ],
+  },
+  {
+    label: 'Din Hönsgården',
+    description: 'Konto, Plus och hur appen känns.',
+    items: [
+      { title: 'Hönsgården Plus', url: '/app/premium', icon: Sparkles },
+      { title: 'Inställningar', url: '/app/settings', icon: Settings },
+    ],
+  },
 ];
 
 export function MobileNav() {
-  const isMobile = useIsMobile();
-  return isMobile ? <MobileMenu /> : null;
-}
-
-function MobileMenu() {
   const [showMore, setShowMore] = useState(false);
   const { pathname } = useLocation();
-  const moreActive = !tabs.some(tab => matchPath({ path: tab.url, end: tab.url === '/app' }, pathname));
-  const { t } = useTranslation('nav');
+  const moreActive = !primaryItems.some((item) => item.url === '/app' ? pathname === '/app' : pathname.startsWith(item.url));
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
-  const [adminUserId, setAdminUserId] = useState<string | null>(null);
-  const isAdmin = !!user?.id && adminUserId === user.id;
-  const isPremium = !!user?.is_premium;
+  const [isAdmin, setIsAdmin] = useState(false);
+  const isPremium = user?.subscription_status === 'premium';
 
   useEffect(() => {
     if (!user?.id) return;
-    const id = user.id;
-    let current = true;
-    supabase.rpc('has_role', { _user_id: id, _role: 'admin' }).then(({ data }) => {
-      if (current) setAdminUserId(data ? id : null);
+    supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' }).then(({ data }) => {
+      setIsAdmin(!!data);
     });
-    return () => { current = false; };
   }, [user?.id]);
 
   useEffect(() => { setShowMore(false); }, [pathname]);
 
+  const groups = isAdmin
+    ? [...moreGroups, {
+        label: 'Admin',
+        description: 'Verktyg för administration.',
+        items: [
+          { title: 'Butik', url: '/app/butik', icon: ShoppingBag },
+          { title: 'Admin', url: '/app/admin', icon: Shield },
+        ],
+      }]
+    : moreGroups;
+
   return (
     <Dialog.Root open={showMore} onOpenChange={setShowMore}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/35 md:hidden" />
-        <Dialog.Content
-          className="hg-mobile-menu overscroll-contain border border-border bg-background shadow-lg md:hidden"
-          aria-describedby={undefined}
-        >
-          <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-background px-5 py-2">
-            <Dialog.Title className="font-serif text-xl text-foreground">{t('mobile.menu_title')}</Dialog.Title>
-            <Dialog.Close className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted" aria-label={t('common:close')}>
-              <X aria-hidden="true" className="size-5" />
-            </Dialog.Close>
-          </header>
-          <div className="divide-y divide-border px-5">
-            {moreGroups.map(group => (
-              <section key={group.labelKey} className="py-3" aria-labelledby={group.labelKey}>
-                <h3 id={group.labelKey} className="mb-1 px-2 font-serif text-base text-muted-foreground">{t(group.labelKey)}</h3>
-                <ul className={group.labelKey === 'mobile.shortcuts' ? 'grid grid-cols-2 gap-x-3' : undefined}>
-                  {group.items.filter(item => !item.adminOnly || isAdmin).map(item => (
-                    <li key={item.url}>
+        <Dialog.Overlay className="hg-more-overlay__backdrop fixed inset-0 z-[70] md:hidden" />
+        <Dialog.Content className="hg-more-sheet hg-mobile-menu md:hidden">
+
+            <header className="hg-more-sheet__header">
+              <div>
+                <p className="hg-more-sheet__eyebrow">Din digitala hönsgård</p>
+                <Dialog.Title className="font-serif text-2xl text-foreground leading-tight mt-1">Mer i Hönsgården</Dialog.Title>
+                <Dialog.Description className="text-sm text-muted-foreground mt-1">Verktyg, insikter och ditt konto.</Dialog.Description>
+              </div>
+              <button
+                type="button"
+                className="hg-more-sheet__close"
+                onClick={() => setShowMore(false)}
+                aria-label="Stäng menyn"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </header>
+
+            <div className="hg-more-quick grid grid-cols-2 gap-2">
+              {quickItems.map((item) => (
+                <NavLink
+                  key={item.url}
+                  to={item.url}
+                  className="hg-more-quick__item"
+                  activeClassName="is-active"
+                  onClick={() => setShowMore(false)}
+                >
+                  <span className="hg-more-quick__icon"><item.icon className="h-4 w-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <strong>{item.title}</strong>
+                    <small>{item.subtitle}</small>
+                  </span>
+                  {'premium' in item && item.premium && !isPremium && <span className="hg-more-plus">Plus</span>}
+                </NavLink>
+              ))}
+            </div>
+
+            <div className="hg-more-groups">
+              {groups.map((group) => (
+                <section key={group.label} className="hg-more-group">
+                  <div className="hg-more-group__heading">
+                    <div>
+                      <h3>{group.label}</h3>
+                      <p>{group.description}</p>
+                    </div>
+                  </div>
+                  <div className="hg-more-group__items">
+                    {group.items.map((item) => (
                       <NavLink
+                        key={item.url}
                         to={item.url}
+                        className="hg-more-row"
+                        activeClassName="is-active"
                         onClick={() => setShowMore(false)}
-                        className="flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-2 text-sm text-foreground hover:bg-muted"
-                        activeClassName="bg-muted font-semibold text-primary"
                       >
-                        {t(item.titleKey)}
-                        {item.premium && !isPremium && <span className="text-xs font-normal text-muted-foreground">Plus</span>}
+                        <span className="hg-more-row__icon"><item.icon className="h-4 w-4" /></span>
+                        <span className="flex-1 min-w-0 text-sm font-medium text-foreground">{item.title}</span>
+                        {'premium' in item && item.premium && !isPremium && <span className="hg-more-plus">Plus</span>}
+                        <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/55" />
                       </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-            <button
-              type="button"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="flex min-h-11 w-full items-center gap-3 px-2 py-3 text-sm text-foreground hover:bg-muted"
-            >
-              {theme === 'dark' ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}
-              {t(theme === 'dark' ? 'sidebar.theme_light' : 'sidebar.theme_dark')}
-            </button>
-          </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+
+            <div className="hg-more-theme">
+              <button
+                type="button"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                className="hg-more-theme__button"
+              >
+                <span className="hg-more-row__icon">
+                  {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </span>
+                <span className="flex-1 text-left">
+                  <strong className="block text-sm text-foreground">{theme === 'dark' ? 'Ljust utseende' : 'Mörkt utseende'}</strong>
+                  <small className="text-[11px] text-muted-foreground">Byt hur Hönsgården känns på skärmen</small>
+                </span>
+              </button>
+            </div>
         </Dialog.Content>
       </Dialog.Portal>
 
-      <nav className="hg-bottom-nav fixed bottom-0 left-0 right-0 z-50 md:hidden pb-safe-bottom" aria-label={t('mobile.main_nav')}>
+      <nav className="hg-bottom-nav fixed bottom-0 left-0 right-0 z-50 md:hidden pb-safe-bottom" aria-label="Huvudmeny">
         <div className="flex items-center justify-around h-16 px-1">
-          {tabs.map(item => (
-            <NavLink
-              key={item.url}
-              to={item.url}
-              end={item.url === '/app'}
-              className="hg-bottom-nav__item"
-              activeClassName="is-active"
-              onClick={() => setShowMore(false)}
-            >
-              <span className="hg-bottom-nav__icon"><item.icon aria-hidden="true" className="size-5" /></span>
-              <span>{t(item.labelKey)}</span>
-            </NavLink>
+          {primaryItems.map((item) => (
+            item.url === '#more' ? (
+              <Dialog.Trigger asChild key="more"><button
+                type="button"
+                className={`hg-bottom-nav__item ${showMore || moreActive ? 'is-active' : ''}`}
+                aria-label="Visa fler delar av Hönsgården"
+              >
+                <span className="hg-bottom-nav__icon"><item.icon className="h-5 w-5" /></span>
+                <span>{item.title}</span>
+              </button></Dialog.Trigger>
+            ) : (
+              <NavLink
+                key={item.url}
+                to={item.url}
+                end={item.url === '/app'}
+                className="hg-bottom-nav__item"
+                activeClassName="is-active"
+                onClick={() => setShowMore(false)}
+              >
+                <span className="hg-bottom-nav__icon"><item.icon className="h-5 w-5" /></span>
+                <span>{item.title}</span>
+              </NavLink>
+            )
           ))}
-          <Dialog.Trigger asChild>
-            <button
-              type="button"
-              className={`hg-bottom-nav__item ${showMore || moreActive ? 'is-active' : ''}`}
-              aria-label={t('mobile.open_menu')}
-            >
-              <span className="hg-bottom-nav__icon"><MoreHorizontal aria-hidden="true" className="size-5" /></span>
-              <span>{t('mobile.more')}</span>
-            </button>
-          </Dialog.Trigger>
         </div>
       </nav>
     </Dialog.Root>

@@ -8,8 +8,6 @@
  * betalväggar introduceras.
  */
 
-import { eggsByDay, eggWindowStats } from '@/lib/farmPulse';
-
 export interface PremiumInsight {
   id: 'best_layer_week' | 'flock_trend' | 'best_week_ever' | 'cost_per_egg';
   title: string;
@@ -102,19 +100,18 @@ export function buildPremiumInsights(
     }
   }
 
-  // Jämför bara två hela sjudagarsperioder. Äggfria dagar är registreringar.
-  const datedCounts = eggs.filter((row): row is { date: string; count: number } =>
-    typeof row.date === 'string' && typeof row.count === 'number',
-  );
-  const dailyTotals = eggsByDay(datedCounts, todayIso);
-  const recent = eggWindowStats(dailyTotals, todayIso, 0, 6);
-  const previous = eggWindowStats(dailyTotals, todayIso, 7, 13);
-  if (recent.loggedDays === 7 && previous.loggedDays === 7 && recent.eggs !== previous.eggs) {
-    const delta = recent.eggs - previous.eggs;
+  // --- Flocktrend vecka mot vecka ---
+  const thisWeek = sumInWindow(eggs, todayIso, 0, 6);
+  const lastWeek = sumInWindow(eggs, todayIso, 7, 13);
+  if (lastWeek > 0 && thisWeek !== lastWeek) {
+    const delta = thisWeek - lastWeek;
     insights.push({
       id: 'flock_trend',
       title: delta > 0 ? 'Flocken ökar' : 'Flocken minskar',
-      body: `${recent.eggs} ägg de senaste sju dagarna – ${Math.abs(delta)} ${delta > 0 ? 'fler' : 'färre'} ägg än föregående sju dagar.`,
+      body:
+        delta > 0
+          ? `${thisWeek} ägg denna vecka – ${delta} fler ägg än förra veckan.`
+          : `${thisWeek} ägg denna vecka – ${Math.abs(delta)} färre ägg än förra veckan.`,
     });
   }
 

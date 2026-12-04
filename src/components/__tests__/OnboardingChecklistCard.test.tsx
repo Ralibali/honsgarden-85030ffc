@@ -4,6 +4,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import OnboardingChecklistCard from '../dashboard/OnboardingChecklistCard';
 
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async () => {
+  const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+  return { ...actual, useNavigate: () => mockNavigate };
+});
+
 vi.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'test-user-1' } }),
 }));
@@ -29,61 +35,54 @@ function renderCard(props: { hensCount: number; eggsCount: number; feedRecordsCo
 describe('OnboardingChecklistCard', () => {
   beforeEach(() => {
     localStorage.clear();
+    mockNavigate.mockReset();
     mockGetFlocks.mockReset();
     mockGetFlocks.mockResolvedValue([]);
   });
 
-  it('visar nästa steg för en ny gård och öppnar hela checklistan på begäran', async () => {
+  it('visar den lugna första-veckan-resan för en helt ny användare', async () => {
     renderCard({ hensCount: 0, eggsCount: 0, feedRecordsCount: 0 });
 
-    const toggle = await screen.findByRole('button', { name: 'Kom igång 0 av 5' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('link', { name: 'Skapa flock' })).toHaveAttribute('href', '/app/hens?create=flock');
-    expect(screen.queryByRole('link', { name: 'Lägg till höna' })).not.toBeInTheDocument();
+    expect(await screen.findByText('En liten sak i taget räcker')).toBeInTheDocument();
+    expect(screen.getByText('Ge hönsgården en plats')).toBeInTheDocument();
+    expect(screen.getByText('0 av 5')).toBeInTheDocument();
 
-    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Se hela resan' }));
 
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Lägg till höna' })).toHaveAttribute('href', '/app/hens?create=hen');
-    expect(screen.getByRole('link', { name: 'Logga första ägget' })).toHaveAttribute('href', '/app/eggs?log=1');
-    expect(screen.getByRole('link', { name: 'Registrera ett foderinköp' })).toHaveAttribute('href', '/app/feed');
-    expect(screen.getByRole('link', { name: 'Följ värpningen i statistiken' })).toHaveAttribute('href', '/app/statistics');
+    expect(screen.getByText('Presentera dina hönor')).toBeInTheDocument();
+    expect(screen.getByText('Logga första ägget')).toBeInTheDocument();
+    expect(screen.getByText('Låt ekonomin bli begriplig')).toBeInTheDocument();
+    expect(screen.getByText('Låt mönstren växa fram')).toBeInTheDocument();
   });
 
   it('räknar framsteg utifrån verklig data', async () => {
     mockGetFlocks.mockResolvedValue([{ id: 'f1', name: 'Hönshuset' }]);
     renderCard({ hensCount: 3, eggsCount: 2, feedRecordsCount: 0 });
 
-    expect(await screen.findByRole('button', { name: 'Kom igång 3 av 5' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Registrera ett foderinköp' })).toBeInTheDocument();
+    // Flock (mockad) + hönor + ägg = 3 klara steg; foder och insikter återstår.
+    expect(await screen.findByText('3 av 5')).toBeInTheDocument();
+    expect(screen.getByText('Låt ekonomin bli begriplig')).toBeInTheDocument();
   });
 
-  it('visar bara en öppningsbar rad när alla steg är klara', async () => {
-    mockGetFlocks.mockResolvedValue([{ id: 'f1', name: 'Hönshuset' }]);
-    renderCard({ hensCount: 1, eggsCount: 7, feedRecordsCount: 1 });
-
-    const toggle = await screen.findByRole('button', { name: 'Introduktion klar 5 av 5' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-
-    fireEvent.click(toggle);
-    expect(screen.getAllByRole('listitem')).toHaveLength(5);
-    expect(screen.getAllByText('Klart.')).toHaveLength(5);
-  });
-
-  it('kan döljas och återöppnas för samma användare', async () => {
-    const key = 'honsgarden-onboarding-checklist-dismissed-test-user-1';
-    const firstView = renderCard({ hensCount: 0, eggsCount: 0, feedRecordsCount: 0 });
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Dölj introduktionen' }));
-    expect(localStorage.getItem(key)).toBe('1');
-
-    firstView.unmount();
+  it('skickar flock-steget till hen-sidan med create=flock', async () => {
     renderCard({ hensCount: 0, eggsCount: 0, feedRecordsCount: 0 });
-    expect(screen.queryByRole('heading', { name: /Kom igång/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Visa introduktionen' }));
-    expect(localStorage.getItem(key)).toBeNull();
-    expect(await screen.findByRole('list')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Skapa flock' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/app/hens?create=flock');
+  });
+
+  it('skickar höna-steget till hen-sidan med create=hen', async () => {
+    mockGetFlocks.mockResolvedValue([{ id: 'f1', name: 'Hönshuset' }]);
+    renderCard({ hensCount: 0, eggsCount: 0, feedRecordsCount: 0 });
+    fireEvent.click(await screen.findByRole('button', { name: 'Lägg till höna' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/app/hens?create=hen');
+  });
+
+  it('kan återöppnas efter att användaren stängt den', async () => {
+    localStorage.setItem('honsgarden-onboarding-checklist-dismissed-test-user-1', '1');
+    renderCard({ hensCount: 0, eggsCount: 0, feedRecordsCount: 0 });
+    expect(screen.queryByText('En liten sak i taget räcker')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Visa kom-igång-guiden igen' }));
+    expect(localStorage.getItem('honsgarden-onboarding-checklist-dismissed-test-user-1')).toBeNull();
+    expect(await screen.findByText('En liten sak i taget räcker')).toBeInTheDocument();
   });
 });

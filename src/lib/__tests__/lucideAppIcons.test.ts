@@ -10,7 +10,6 @@ const APP_SHELL_FILES = [
   'pages/DashboardV3.tsx',
   'components/AppLayout.tsx',
   'components/AppSidebar.tsx',
-  'components/appNavigation.ts',
   'components/MobileNav.tsx',
   'components/NotificationBell.tsx',
   'components/QuickEggFAB.tsx',

@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Feather, LogOut, ChevronDown, Sun, Moon } from 'lucide-react';
-import { navigationGroups, type NavItem } from './appNavigation';
+import {
+  Home, Egg, Bird, Coins, BarChart3, Settings, LogOut, Package, Syringe,
+  ClipboardCheck, Crown, Shield, Feather, Bot, CalendarDays, Users,
+  ReceiptText, Newspaper, CloudSun, Stethoscope, Heart, Boxes, FileText, Tag,
+  ChevronDown, Sun, Moon, PieChart, ShoppingBag, BookOpen,
+} from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +26,63 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+
+type NavItem = { titleKey: string; url: string; icon: any; premium?: boolean; adminOnly?: boolean };
+type NavGroup = { labelKey: string; items: NavItem[] };
+
+const groups: NavGroup[] = [
+  {
+    labelKey: 'groups.daily',
+    items: [
+      { titleKey: 'dashboard', url: '/app', icon: Home },
+      { titleKey: 'log_eggs', url: '/app/eggs', icon: Egg },
+      { titleKey: 'diary', url: '/app/dagbok', icon: BookOpen },
+      { titleKey: 'tasks', url: '/app/tasks', icon: ClipboardCheck },
+      { titleKey: 'reminders', url: '/app/reminders', icon: Syringe },
+      { titleKey: 'calendar', url: '/app/calendar', icon: CalendarDays },
+    ],
+  },
+  {
+    labelKey: 'groups.flock',
+    items: [
+      { titleKey: 'hens', url: '/app/hens', icon: Bird },
+      { titleKey: 'health_log', url: '/app/halsa', icon: Stethoscope },
+      { titleKey: 'breeding', url: '/app/avel', icon: Heart, premium: true },
+      { titleKey: 'weather', url: '/app/weather', icon: CloudSun, premium: true },
+    ],
+  },
+  {
+    labelKey: 'groups.economy',
+    items: [
+      { titleKey: 'feed', url: '/app/feed', icon: Package, premium: true },
+      { titleKey: 'inventory', url: '/app/lager', icon: Boxes, premium: true },
+      { titleKey: 'finance', url: '/app/finance', icon: Coins, premium: true },
+      { titleKey: 'marketplace', url: '/app/marknad/mina', icon: Tag },
+      { titleKey: 'agda_shop', url: '/app/egg-sales', icon: ReceiptText, premium: true },
+    ],
+  },
+  {
+    labelKey: 'groups.insights',
+    items: [
+      { titleKey: 'overview', url: '/app/overview', icon: PieChart },
+      { titleKey: 'statistics', url: '/app/statistics', icon: BarChart3, premium: true },
+      { titleKey: 'reports', url: '/app/rapporter', icon: FileText, premium: true },
+      { titleKey: 'agda_ai', url: '/app/agda', icon: Bot, premium: true },
+      { titleKey: 'news', url: '/app/news', icon: Newspaper },
+    ],
+  },
+  {
+    labelKey: 'groups.other',
+    items: [
+      { titleKey: 'community', url: '/app/community', icon: Users },
+      { titleKey: 'premium', url: '/app/premium', icon: Crown },
+      { titleKey: 'settings', url: '/app/settings', icon: Settings },
+      { titleKey: 'butik', url: '/app/butik', icon: ShoppingBag, adminOnly: true },
+      { titleKey: 'admin', url: '/app/admin', icon: Shield, adminOnly: true },
+    ],
+  },
+];
+
 
 function groupKey(label: string) {
   return `sidebar_group_${label.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
@@ -73,18 +134,18 @@ function NavGroupCollapsible({
         <SidebarMenuItem key={item.titleKey}>
           <SidebarMenuButton asChild>
             <NavLink
-              aria-label={item.premium && !isPremium ? t('plus_link', { label: t(item.titleKey) }) : t(item.titleKey)}
+              aria-label={t(item.titleKey)}
               title={collapsed ? t(item.titleKey) : undefined}
               to={item.url}
               end={item.url === '/app'}
-              className="flex items-center gap-3 rounded-md px-3 text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
-              activeClassName="bg-primary/10 font-semibold text-primary"
+              className="flex items-center gap-3 px-5 py-2 mx-2 rounded-xl text-sidebar-foreground hover:text-foreground hover:bg-sidebar-accent/70 transition-all duration-200"
+              activeClassName="bg-primary/12 text-primary font-medium shadow-sm"
             >
               <item.icon className="h-[18px] w-[18px] shrink-0" />
               {!collapsed && (
-                <span className="flex min-w-0 flex-1 items-center justify-between gap-2 text-[13px]">
+                <span className="text-[13px] flex items-center gap-1.5">
                   {t(item.titleKey)}
-                  {item.premium && !isPremium && <small className="text-[11px] font-normal text-muted-foreground">Plus</small>}
+                  {item.premium && !isPremium && <Crown className="h-3 w-3 text-warning/60" />}
                 </span>
               )}
             </NavLink>
@@ -108,7 +169,7 @@ function NavGroupCollapsible({
         <CollapsibleTrigger asChild>
           <button
             type="button"
-            className="mt-2 flex min-h-8 w-full items-center justify-between gap-2 px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
+            className="w-full flex items-center justify-between gap-2 text-[10px] text-muted-foreground/70 uppercase tracking-[0.14em] px-5 mt-3 mb-1 font-medium hover:text-muted-foreground"
             aria-expanded={open}
             title={open ? t('sidebar.hide_group', { label }) : t('sidebar.show_group', { label, count: visible.length })}
           >
@@ -145,7 +206,7 @@ export function AppSidebar() {
   const { pathname } = useLocation();
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation('nav');
-  const isPremium = !!user?.is_premium;
+  const isPremium = user?.subscription_status === 'premium';
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -163,15 +224,19 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="hidden md:flex border-r border-sidebar-border bg-sidebar">
       <SidebarContent className="pt-5">
-        <div className={collapsed ? 'flex justify-center pb-3' : 'px-5 pb-3'}>
-          {collapsed ? (
-            <Feather className="h-5 w-5 text-primary" aria-label={brandName()} role="img" />
-          ) : (
-            <span className="font-serif text-xl leading-none text-foreground">{brandName()}</span>
+        <div className="px-5 pb-4 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+            <Feather className="h-5 w-5 text-primary" />
+          </div>
+          {!collapsed && (
+            <div>
+              <h1 className="font-serif text-lg text-foreground leading-none">{brandName()}</h1>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{t('sidebar.tagline')}</p>
+            </div>
           )}
         </div>
 
-        {navigationGroups.map((g) => {
+        {groups.map((g) => {
           const groupActive = g.items.some(
             (item) => item.url === pathname || (item.url !== '/app' && pathname.startsWith(item.url)),
           );
@@ -182,7 +247,7 @@ export function AppSidebar() {
               label={t(g.labelKey)}
               items={g.items}
               collapsed={collapsed}
-              isPremium={isPremium}
+              isPremium={!!isPremium}
               isAdmin={isAdmin}
               forceOpen={groupActive}
             />
@@ -190,7 +255,9 @@ export function AppSidebar() {
         })}
       </SidebarContent>
 
-      <SidebarFooter className="space-y-2 border-t border-sidebar-border p-4 group-data-[collapsible=icon]:p-1">
+
+
+      <SidebarFooter className="p-4 space-y-2 border-t border-sidebar-border">
         {!collapsed ? (
           <>
             <div className="flex items-center justify-between gap-2 px-1">

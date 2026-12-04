@@ -113,7 +113,7 @@ export default function AppComingSoonDialog() {
     const onSettings = window.location.pathname.startsWith('/app/settings');
     if (!standalone && !onSettings && !readScoped(userId, STORAGE_KEY) && canAutoShowInstall) {
       timer = setTimeout(() => {
-        const formOpen = document.querySelector('[role="dialog"], [role="alertdialog"], #eggbook-composer, form:focus-within')
+        const formOpen = document.querySelector('[role="dialog"], [role="alertdialog"], form:focus-within')
           || document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
         if (window.location.pathname.startsWith('/app/settings') || formOpen) return;
         setOpen(true);

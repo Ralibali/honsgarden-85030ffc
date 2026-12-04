@@ -22,11 +22,10 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-function renderDialog(composerOpen = false) {
+function renderDialog() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      {composerOpen && <div id="eggbook-composer"><button>Logga ägg</button></div>}
       <AppComingSoonDialog />
     </QueryClientProvider>,
   );
@@ -54,15 +53,6 @@ describe('AppComingSoonDialog – PWA-prompt under onboarding', () => {
     });
 
     expect(screen.queryByText(/kommer snart som app/i)).not.toBeInTheDocument();
-  });
-
-  it('låter äggformuläret vara öppet utan att avbryta med en installationsfråga', async () => {
-    mockGetHens.mockResolvedValue([{ id: 'hen-1' }]);
-    mockGetEggs.mockResolvedValue([{ id: 'egg-1' }]);
-    renderDialog(true);
-    await waitFor(() => expect(mockGetHens).toHaveBeenCalled());
-    await act(async () => { await vi.advanceTimersByTimeAsync(3500); });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('visas efter aktivering när hönor och ägg finns', async () => {
