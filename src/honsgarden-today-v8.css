@@ -332,10 +332,7 @@ html[data-local-daypart='night'] .today-v3__hero-meteor {
   padding: 22px 20px 20px;
   border: 1px solid rgba(142, 118, 58, .12);
   border-radius: 28px 12px 28px 28px;
-  background:
-    radial-gradient(circle at 92% 10%, rgba(255,255,255,.45), transparent 30%),
-    linear-gradient(135deg, #f2ead4 0%, #eee3c7 100%);
-  box-shadow: 0 13px 36px rgba(72, 64, 43, .065);
+  background: #f2ead4;
 }
 
 .today-v3__agda-mark {
@@ -366,16 +363,11 @@ html[data-local-daypart='night'] .today-v3__hero-meteor {
 .today-v3__agda-copy > button {
   margin-top: 9px;
   padding-left: 0;
-  color: #315d3f;
+  color: hsl(var(--primary));
 }
 
 .today-v3__agda-sparkle {
-  position: absolute;
-  top: 17px;
-  right: 17px;
-  width: 18px;
-  height: 18px;
-  color: rgba(126, 101, 45, .35);
+  display: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -483,7 +475,7 @@ html[data-local-daypart='night'] .today-v3__hero-meteor {
 
 .dark .today-v3__agda {
   border-color: rgba(214, 194, 139, .09);
-  background: linear-gradient(135deg, #293026 0%, #25291f 100%);
+  background: #293026;
 }
 
 /* --------------------------------------------------------------------------
