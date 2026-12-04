@@ -53,7 +53,7 @@ Publicerade rader exporterades med arbetsflödet *Affiliate coverage report* (k�
 
 ## Arbetsomgång 1: vinterartikeln
 
-Se ANDRINGSLOGG.md. Kort: `/blogg/nar-minskar-varpningen-hos-hons` får ny titel, korta svar och källor. Ändringen ligger som hashskyddad uppdatering i `content/editorial/updates/nar-minskar-varpningen-hos-hons/` och är **inte publicerad**.
+Se ANDRINGSLOGG.md. Kort: `/blogg/nar-minskar-varpningen-hos-hons` får ny titel, korta svar och källor. Ändringen ligger som hashskyddad uppdatering i `content/editorial/updates/nar-minskar-varpningen-hos-hons/` och **publicerades i databasen 2026-12-04**. Se ändringsloggen för de slutliga tilläggen.
 
 ## Prioriterade åtgärder
 
