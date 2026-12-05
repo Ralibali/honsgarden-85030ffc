@@ -122,7 +122,10 @@ describe('Packet 1 contextual shop placements', () => {
   it('wires GuideArticle, prerender, and the three React surfaces', () => {
     const article = readFileSync(join(process.cwd(), 'src/pages/GuideArticle.tsx'), 'utf8');
     const prerender = readFileSync(join(process.cwd(), 'scripts/prerender-blog-posts.mjs'), 'utf8');
-    expect(article).not.toContain('injectContextualShopPlacement');
+    // Blog articles carry the shop box, in-section product cards and the Bonden banner (not for Plus).
+    expect(article).toContain('if (showAds) raw = injectContextualShopPlacement(raw, slug);');
+    expect(article).toContain('<AffiliateProductBox');
+    expect(article).toContain('{showAds && <AffiliateBannerRotator slug={post.slug} />}');
     expect(article).toContain('<RecommendedProducts');
     // Outl1 (and every other program) click attribution goes through the shared host map.
     expect(article).toContain('shopMerchantFromHref(href)');

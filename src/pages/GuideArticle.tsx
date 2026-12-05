@@ -20,9 +20,12 @@ import { linkProductMentions } from '@/lib/inTextProductLinks';
 import type { SmartAffiliateProduct } from '@/lib/smartAffiliate';
 import { trackEvent } from '@/lib/analytics';
 import RecommendedProducts from '@/components/affiliate/RecommendedProducts';
+import { AffiliateProductBox } from '@/components/AffiliateProductBox';
+import { AffiliateBannerRotator } from '@/components/AffiliateBannerRotator';
 import { trackAffiliateClick } from '@/lib/affiliateTracking';
 import { renderBlogMarkdown, stripDuplicateTitleHeading, injectBreedFigures, heroForPost, slugifyHeading, isHtmlContent } from '@/lib/blogMarkdown';
 import { injectContextualRegisterCta } from '@/lib/contextualRegisterCtas';
+import { injectContextualShopPlacement } from '@/lib/contextualShopPlacements';
 import { rewriteNakedShopAffiliateHrefs, shopMerchantFromHref } from '@/lib/adtractionShopLinks';
 import { trackOutboundShopClick } from '@/lib/outboundShopClicks';
 import { documentTitleForPath } from '@/lib/prerenderTopicPages';
@@ -169,7 +172,7 @@ function renderContent(
 
   raw = injectContextualRegisterCta(raw, slug);
   // The "Annons" box is an ad unit; Plus customers do not see ads.
-
+  if (showAds) raw = injectContextualShopPlacement(raw, slug);
 
   if (typeof DOMParser !== 'undefined') {
     const doc = new DOMParser().parseFromString(raw, 'text/html');
@@ -622,6 +625,13 @@ function GuideArticlePage() {
           onContextMenuCapture={(e) => handleProseAffiliateClick(e, post.slug)}
         />
 
+        {/* Produktkort i artikelns avsnitt – matchas mot avsnittets text (ej Plus) */}
+        {showAds && allowsAutomaticProductPlacements(post.slug) && <AffiliateProductBox
+          slug={post.slug}
+          title={post.title}
+          content={`${post.excerpt || ''} ${renderedArticleHtml || ''}`}
+        />}
+
         {digitalGuideAudienceForArticle(post.slug) ? (
           <DigitalGuideCard audience={digitalGuideAudienceForArticle(post.slug)} placement="blog_article" />
         ) : null}
@@ -637,6 +647,7 @@ function GuideArticlePage() {
         />}
 
         {/* Roterande Bonden.se-banner – 25% av artiklarna får ingen, resten fördelas jämnt */}
+        {showAds && <AffiliateBannerRotator slug={post.slug} />}
 
 
         {/* Tags + Share */}
