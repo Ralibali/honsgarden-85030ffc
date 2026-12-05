@@ -155,6 +155,8 @@ export default function BulkPriceTiersPanel({ listings }: { listings: Listing[] 
         description: `${count} säljlist${count === 1 ? 'a' : 'or'} har fått de nya prisstegen.`,
       });
       qc.invalidateQueries({ queryKey: ['dashboard-listings'] });
+      qc.invalidateQueries({ queryKey: ['agda-pro-listings'] });
+      qc.invalidateQueries({ queryKey: ['public-egg-sale-listing-v3'] });
     },
     onError: (e: Error) =>
       toast({ title: 'Kunde inte uppdatera', description: e.message, variant: 'destructive' }),
@@ -261,6 +263,8 @@ export default function BulkPriceTiersPanel({ listings }: { listings: Listing[] 
     },
     onSuccess: ({ applied, unknown }) => {
       qc.invalidateQueries({ queryKey: ['dashboard-listings'] });
+      qc.invalidateQueries({ queryKey: ['agda-pro-listings'] });
+      qc.invalidateQueries({ queryKey: ['public-egg-sale-listing-v3'] });
       toast({
         title: `Importerat: ${applied} säljlist${applied === 1 ? 'a' : 'or'}`,
         description: unknown.length

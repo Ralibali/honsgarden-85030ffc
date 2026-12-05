@@ -1,6 +1,8 @@
 import BasketWithdrawalList from './BasketWithdrawalList';
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSellerBasket } from '@/hooks/useEggSaleSellerData';
+import type { SellerBasket } from '@/lib/eggSalesSeller';
 import {
   Field,
   FarmPanel,
@@ -18,31 +20,10 @@ type Listing = {
   is_active: boolean;
   listing_kind: string;
 };
-export interface Basket {
-  start_day: string;
-  opening_eggs: number;
-  household: number;
-  listing_id: string | null;
-  collected: number;
-  used: number;
-  manual: number;
-  reserved: number;
-  picked: number;
-  available: number;
-  withheld: number;
-  awaiting_review: number;
-}
+export type Basket = SellerBasket;
 
 export default function EggBasket({ listings }: { listings: Listing[] }) {
-  const q = useQuery({
-    queryKey: ["egg-basket"],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("my_egg_basket");
-      if (error) throw error;
-      return data as unknown as Basket | null;
-    },
-    refetchInterval: 30000,
-  });
+  const q = useSellerBasket();
   return (
     <FarmPanel title="Min äggkorg">
       {q.isError ? (

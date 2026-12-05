@@ -200,6 +200,10 @@ export type AnalyticsEventMap = {
   'Referral Signup': Record<string, never>;
   'Marketplace Listing Created': Record<string, never>;
   'Marketplace Contact Clicked': Record<string, never>;
+  'Egg Sale Shared': { method: 'native' | 'link' | 'text' | 'qr' };
+  'Egg Booking Started': Record<string, never>;
+  'Egg Booking Created': Record<string, never>;
+  'Egg Booking Failed': Record<string, never>;
   'Outbound Clicked': {
     program: AnalyticsOutboundProgram;
     page: AnalyticsOutboundPage;

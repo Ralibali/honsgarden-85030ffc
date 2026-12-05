@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import PlusFeatureGate from '@/components/PlusFeatureGate';
+import { useSellerListings } from '@/hooks/useEggSaleSellerData';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,8 +17,6 @@ import {
   type SaleSection, type SaleSectionType, type SaleTheme, type ThemeBackground, type ThemeHeader,
 } from '@/lib/eggSaleTheme';
 import { ArrowLeft, ArrowUp, ArrowDown, ExternalLink, Eye, Image as ImageIcon, Loader2, Palette, Plus, Save, Trash2, Upload, X } from 'lucide-react';
-
-type Listing = any;
 
 async function uploadImage(file: File, prefix = 'theme'): Promise<string> {
   if (file.size > 5 * 1024 * 1024) throw new Error('Bilden får vara max 5 MB.');
@@ -54,53 +53,41 @@ export default function EggSaleCustomize() {
 function Editor() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get('listing');
   const [theme, setTheme] = useState<SaleTheme>(DEFAULT_THEME);
   const [sections, setSections] = useState<SaleSection[]>([]);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
 
-  const { data: listings = [], isLoading } = useQuery<Listing[]>({
-    queryKey: ['agda-customize-listings'],
-    queryFn: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      const uid = u.user?.id;
-      if (!uid) throw new Error('Inte inloggad');
-      const { data, error } = await (supabase as any)
-        .from('public_egg_sale_listings')
-        .select('*')
-        .eq('user_id', uid)
-        .order('updated_at', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    },
-  });
-
-  // Välj första listan automatiskt
-  useEffect(() => {
-    if (!selectedId && listings.length > 0) setSelectedId(listings[0].id);
-  }, [listings, selectedId]);
-
-  const current = useMemo(() => listings.find((l) => l.id === selectedId) || null, [listings, selectedId]);
+  const { data: listings = [], isLoading, isError, refetch } = useSellerListings();
+  const current = useMemo(() => listings.find((l) => l.id === selectedId) || listings[0] || null, [listings, selectedId]);
+  const initializedListing = useRef<string | null>(null);
 
   // Ladda tema/sektioner när listing byts
   useEffect(() => {
-    if (!current) return;
+    if (!current || initializedListing.current === current.id) return;
+    initializedListing.current = current.id;
     setTheme(normalizeTheme(current.theme));
     setSections(normalizeSections(current.sections));
-  }, [current?.id]);
+  }, [current]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!current) throw new Error('Ingen säljsida vald');
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError || auth.user?.id !== current.user_id) throw new Error('Logga in igen för att spara säljsidan.');
       const { error } = await (supabase as any)
         .from('public_egg_sale_listings')
         .update({ theme, sections })
-        .eq('id', current.id);
+        .eq('id', current.id)
+        .eq('user_id', auth.user.id)
+        .select('id')
+        .single();
       if (error) throw error;
     },
     onSuccess: () => {
       toast({ title: 'Sparat ✨', description: 'Din säljsida är uppdaterad.' });
-      qc.invalidateQueries({ queryKey: ['agda-customize-listings'] });
+      qc.invalidateQueries({ queryKey: ['agda-pro-listings'] });
     },
     onError: (e: any) => toast({ title: 'Kunde inte spara', description: e.message, variant: 'destructive' }),
   });
@@ -130,6 +117,7 @@ function Editor() {
   };
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  if (isError && !listings.length) return <Card><CardContent className="space-y-3 p-6"><p role="alert">Säljsidorna kunde inte hämtas.</p><Button variant="outline" onClick={() => void refetch()}>Försök igen</Button></CardContent></Card>;
 
   if (listings.length === 0) {
     return (
@@ -146,6 +134,7 @@ function Editor() {
 
   return (
     <div className="max-w-5xl mx-auto pb-12 space-y-4">
+      {isError && <p role="alert" className="text-sm text-destructive">Säljsidorna kunde inte uppdateras. Dina ändringar finns kvar. <button className="underline" onClick={() => void refetch()}>Försök igen</button></p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <Button variant="ghost" size="sm" className="gap-1 mb-1" onClick={() => navigate('/app/egg-sales')}><ArrowLeft className="h-4 w-4" /> Tillbaka</Button>
@@ -158,7 +147,7 @@ function Editor() {
               <Eye className="h-4 w-4" /> Förhandsgranska
             </Button>
           )}
-          <Button className="gap-2" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !current}>
+          <Button className="gap-2" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || Boolean(uploadingKey) || !current}>
             {saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             Spara
           </Button>
@@ -168,7 +157,7 @@ function Editor() {
       {listings.length > 1 && (
         <Card><CardContent className="p-3 flex flex-wrap gap-2">
           {listings.map((l) => (
-            <Button key={l.id} size="sm" variant={l.id === selectedId ? 'default' : 'outline'} onClick={() => setSelectedId(l.id)}>{l.title || 'Säljsida'}</Button>
+            <Button key={l.id} size="sm" className="min-h-11" aria-pressed={l.id === current?.id} disabled={Boolean(uploadingKey) || saveMutation.isPending} variant={l.id === current?.id ? 'default' : 'outline'} onClick={() => setParams(previous => { const next = new URLSearchParams(previous); next.set('listing', l.id); return next; })}>{l.title || 'Säljsida'}</Button>
           ))}
         </CardContent></Card>
       )}
@@ -227,12 +216,12 @@ function Editor() {
           {/* Texter */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>Egen rubrik (valfritt)</Label>
-              <Input value={theme.headline || ''} onChange={(e) => setTheme((t) => ({ ...t, headline: e.target.value }))} placeholder={current?.title || 'Färska ägg till salu'} />
+              <Label htmlFor="sale-headline">Egen rubrik (valfritt)</Label>
+              <Input id="sale-headline" value={theme.headline || ''} onChange={(e) => setTheme((t) => ({ ...t, headline: e.target.value }))} placeholder={current?.title || 'Färska ägg till salu'} />
             </div>
             <div className="space-y-2">
-              <Label>Tagline (valfritt)</Label>
-              <Input value={theme.tagline || ''} onChange={(e) => setTheme((t) => ({ ...t, tagline: e.target.value }))} placeholder={current?.description?.slice(0, 60) || 'Färska ägg från lokal hönsgård'} />
+              <Label htmlFor="sale-tagline">Tagline (valfritt)</Label>
+              <Input id="sale-tagline" value={theme.tagline || ''} onChange={(e) => setTheme((t) => ({ ...t, tagline: e.target.value }))} placeholder={current?.description?.slice(0, 60) || 'Färska ägg från lokal hönsgård'} />
             </div>
           </div>
 

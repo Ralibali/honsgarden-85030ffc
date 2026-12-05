@@ -50,7 +50,7 @@ beforeAll(async () => {
   await db.exec(
     `create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;
  create table profiles(user_id uuid,email text,display_name text);
- create table public_egg_sale_listings(id uuid primary key,user_id uuid not null,is_active boolean default true,sold_out_manually boolean default false,packs_available integer,price_per_pack numeric,price_tiers jsonb,eggs_per_pack integer default 12,slug text,title text,location text,pickup_info text,latitude numeric,longitude numeric,swish_number text,swish_name text,swish_message text);
+ create table public_egg_sale_listings(id uuid primary key,user_id uuid not null,is_active boolean default true,sold_out_manually boolean default false,packs_available integer,price_per_pack numeric,price_tiers jsonb,eggs_per_pack integer default 12,slug text,title text,location text,pickup_info text,latitude numeric,longitude numeric,swish_number text,swish_name text,swish_message text,expires_at timestamptz);
  create table egg_sale_pickup_slots(id uuid primary key,listing_id uuid,seller_user_id uuid,starts_at timestamptz,ends_at timestamptz,label text,max_bookings integer,current_bookings integer default 0,is_active boolean default true);
  create table public_egg_sale_bookings(id uuid primary key default gen_random_uuid(),listing_id uuid not null references public_egg_sale_listings(id),seller_user_id uuid,customer_name text,customer_phone text,customer_email text,customer_message text,packs integer,status text default 'reserved',payment_status text default 'unpaid',pickup_slot_id uuid,pickup_person_name text,pickup_person_phone text,created_at timestamptz default now(),updated_at timestamptz default now(),confirmed_at timestamptz,paid_at timestamptz,packed_at timestamptz,picked_up_at timestamptz,cancelled_at timestamptz,no_show_at timestamptz,refunded_at timestamptz);
  alter table public_egg_sale_bookings enable row level security;grant all on public_egg_sale_bookings to anon,authenticated;create policy seller_read on public_egg_sale_bookings for select using(seller_user_id=auth.uid());
@@ -78,6 +78,7 @@ beforeAll(async () => {
     f.endsWith("_atomic_egg_orders.sql")
   )!;
   await db.exec(await readFile(new URL(migration, dir), "utf8"));
+  await db.exec(await readFile(new URL("20261205184500_expired_egg_sale_booking_guard.sql", dir), "utf8"));
 }, 30000);
 afterAll(() => db?.close());
 it("books anonymously without exposing other customers, fixes tier price and handles retry once", async () => {
@@ -185,4 +186,69 @@ it("uses immutable totals and does not offer backwards or repeated payment actio
     cancel: false,
   });
   expect(allowedOrderActions("picked_up", "paid").pay).toBe(false);
+});
+
+async function expiryListing(expiry: string | null) {
+  await role("postgres");
+  const id = crypto.randomUUID();
+  const slot = crypto.randomUUID();
+  await db.query("insert into public_egg_sale_listings(id,user_id,packs_available,price_per_pack,expires_at) values($1,$2,3,60,$3)", [id, seller, expiry]);
+  await db.query("insert into egg_sale_pickup_slots(id,listing_id,starts_at,ends_at,max_bookings) values($1,$2,now()+interval '1 day',now()+interval '25 hours',3)", [slot, id]);
+  return { id, slot };
+}
+
+async function reservationState(id: string) {
+  await role("postgres");
+  return (await db.query(`select l.packs_available,
+    (select coalesce(sum(b.packs),0)::integer from public_egg_sale_bookings b where b.listing_id=l.id and b.status<>'cancelled') reserved,
+    (select current_bookings from egg_sale_pickup_slots where listing_id=l.id) slot_bookings,
+    (select count(*)::integer from egg_sale_booking_tokens t join public_egg_sale_bookings b on b.id=t.booking_id where b.listing_id=l.id) tokens
+    from public_egg_sale_listings l where l.id=$1`, [id])).rows[0];
+}
+
+it.each(["rpc", "legacy insert"])("blocks an expired listing through %s without reserving stock or a slot", async path => {
+  const target = await expiryListing("2000-01-01T00:00:00Z");
+  const before = await reservationState(target.id);
+  if (path === "rpc") {
+    await role("anon");
+    await expect(order(crypto.randomUUID(), 1, 60, target.id, target.slot)).rejects.toThrow("Säljsidan har gått ut.");
+  } else {
+    // Reproduce deployments that retain the legacy INSERT permission. The
+    // trigger must protect this path independently of RPC access or RLS grants.
+    await db.exec("grant insert on public_egg_sale_bookings to anon; create policy legacy_fixture_insert on public_egg_sale_bookings for insert to anon with check(true)");
+    try {
+      await role("anon");
+      await expect(db.query("insert into public_egg_sale_bookings(listing_id,seller_user_id,customer_name,packs,pickup_slot_id) values($1,$2,'Testkund',1,$3)", [target.id, seller, target.slot])).rejects.toThrow("Säljsidan har gått ut.");
+    } finally {
+      await role("postgres");
+      await db.exec("revoke insert on public_egg_sale_bookings from anon; drop policy legacy_fixture_insert on public_egg_sale_bookings");
+    }
+  }
+  expect(await reservationState(target.id)).toEqual(before);
+  expect(before).toEqual({ packs_available: 3, reserved: 0, slot_bookings: 0, tokens: 0 });
+});
+
+it.each([null, "2099-01-01T00:00:00Z"])("keeps active listings with expiry %s bookable", async expiry => {
+  const target = await expiryListing(expiry);
+  await role("anon");
+  const receipt = await order(crypto.randomUUID(), 1, 60, target.id, target.slot);
+  expect(receipt.total_price_sek).toBe(60);
+  expect(receipt.token).toBeTruthy();
+  expect(await reservationState(target.id)).toEqual({ packs_available: 3, reserved: 1, slot_bookings: 1, tokens: 1 });
+});
+
+it("keeps an accepted order receipt retryable after expiry while rejecting a new booking", async () => {
+  const target = await expiryListing(null);
+  const requestId = crypto.randomUUID();
+  await role("anon");
+  const first = await order(requestId, 1, 60, target.id, target.slot);
+  await role("postgres");
+  await db.query("update public_egg_sale_listings set expires_at=now()-interval '1 second' where id=$1", [target.id]);
+  const before = await reservationState(target.id);
+  await role("anon");
+  const retry = await order(requestId, 1, 60, target.id, target.slot);
+  expect(retry.id).toBe(first.id);
+  expect(retry.duplicate).toBe(true);
+  await expect(order(crypto.randomUUID(), 1, 60, target.id, target.slot)).rejects.toThrow("Säljsidan har gått ut.");
+  expect(await reservationState(target.id)).toEqual(before);
 });

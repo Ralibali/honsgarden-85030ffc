@@ -47,7 +47,7 @@ export function stripGenericBrandH1(html = ''): string {
 
 export function injectTopicBody(html: string, bodyHtml: string): string {
   return stripGenericBrandH1(
-    String(html).replace('<div id="root"></div>', `<div id="root">${bodyHtml}</div>`),
+    String(html).replace('<div id="root"></div>', () => `<div id="root">${bodyHtml}</div>`),
   );
 }
 

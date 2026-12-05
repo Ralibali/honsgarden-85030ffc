@@ -1,4 +1,5 @@
 import { bookingTotal } from '@/lib/eggSalePricing';
+import { canChangeEggPickup, isEggPaymentDue } from '@/lib/eggOrderStatus';
 import { Helmet } from 'react-helmet-async';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -92,6 +93,7 @@ const STATUS_LABELS: Record<string, { label: string; tone: 'success' | 'warning'
   picked_up: { label: 'Hämtad', tone: 'success' },
   cancelled: { label: 'Avbokad', tone: 'destructive' },
   no_show: { label: 'Ej hämtad', tone: 'warning' },
+  refunded: { label: 'Återbetald', tone: 'neutral' },
 };
 
 const TONE_CLASS: Record<string, string> = {
@@ -212,6 +214,13 @@ function SectionRow({ label, value, mono }: { label: string; value: React.ReactN
   );
 }
 
+function OrderPage({ children, className }: { children: React.ReactNode; className: string }) {
+  return <main className={className}>
+    <Helmet><meta name="robots" content="noindex,nofollow" /><meta name="referrer" content="no-referrer" /></Helmet>
+    {children}
+  </main>;
+}
+
 export default function OrderPortal() {
   const { token } = useParams<{ token: string }>();
   const { toast } = useToast();
@@ -256,7 +265,7 @@ export default function OrderPortal() {
   const total = useMemo(() => {
     if (!booking) return 0;
     return bookingTotal(booking,listing);
-  }, [booking, listing?.price_per_pack]);
+  }, [booking, listing]);
 
   const swishUrl = useMemo(() => {
     if (!booking || !listing?.swish_number) return null;
@@ -278,9 +287,9 @@ export default function OrderPortal() {
   }, [swishUrl]);
 
   const isCancelled = booking?.status === 'cancelled';
-  const isPickedUp = booking?.status === 'picked_up';
-  const canCancel = booking && !isCancelled && !isPickedUp;
+  const canCancel = booking && canChangeEggPickup(booking);
   const canReschedule = canCancel;
+  const canPay = booking && isEggPaymentDue(booking);
 
   const handleCopy = async (text: string, what: string) => {
     try {
@@ -351,7 +360,7 @@ export default function OrderPortal() {
     if (!res.ok) {
       const msg =
         res.reason === 'already_cancelled' ? 'Bokningen var redan avbokad.'
-          : res.reason === 'not_cancellable' ? 'Bokningen är redan hämtad.'
+          : res.reason === 'not_cancellable' ? 'Bokningen är avslutad och kan inte avbokas.'
           : 'Något gick fel.';
       toast({ title: 'Avbokning misslyckades', description: msg, variant: 'destructive' });
       return;
@@ -368,25 +377,26 @@ export default function OrderPortal() {
 
   if (loading) {
     return (
-      <main className="min-h-dvh bg-background flex items-center justify-center px-4">
-        <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
-      </main>
+      <OrderPage className="min-h-dvh bg-background flex items-center justify-center px-4">
+        <Loader2 role="status" aria-label="Hämtar beställningen" className="h-7 w-7 animate-spin text-muted-foreground" />
+      </OrderPage>
     );
   }
 
   if (err || !order || !order.ok || !booking || !listing) {
     return (
-      <main className="min-h-dvh bg-background px-4 py-12 flex items-center justify-center">
+      <OrderPage className="min-h-dvh bg-background px-4 py-12 flex items-center justify-center">
         <Card className="max-w-md w-full">
           <CardContent className="p-6 text-center space-y-3">
             <XCircle className="h-10 w-10 mx-auto text-destructive" />
-            <h1 className="font-serif text-2xl">Ogiltig orderlänk</h1>
+            <h1 className="font-serif text-2xl">{err ? 'Beställningen kunde inte hämtas' : 'Ogiltig orderlänk'}</h1>
             <p className="text-sm text-muted-foreground">
               {err ?? 'Den här länken verkar inte stämma. Kontakta säljaren direkt om du har frågor om din beställning.'}
             </p>
+            {err && token && <Button variant="outline" onClick={() => void load()}>Försök igen</Button>}
           </CardContent>
         </Card>
-      </main>
+      </OrderPage>
     );
   }
 
@@ -396,7 +406,7 @@ export default function OrderPortal() {
   const buyAgainHref = listing.slug ? `/s/${listing.slug}` : null;
 
   return (
-    <main className="min-h-dvh bg-background px-4 py-6 sm:py-10">
+    <OrderPage className="min-h-dvh bg-background px-4 py-6 sm:py-10">
       <div className="max-w-2xl mx-auto space-y-4">
         {/* Header */}
         <header className="space-y-2 text-center sm:text-left">
@@ -435,7 +445,7 @@ export default function OrderPortal() {
               <div className="text-sm">
                 <p className="font-medium text-foreground">Bokningen är avbokad</p>
                 <p className="text-muted-foreground">
-                  Du behöver inte göra något mer. Vill du boka igen? {buyAgainHref && (
+                  {booking.payment_status === 'paid' ? 'Kontakta säljaren om återbetalning. ' : 'Vill du boka igen? '}{buyAgainHref && (
                     <Link to={buyAgainHref} className="text-primary underline">Gå till säljsidan</Link>
                   )}
                 </p>
@@ -449,7 +459,7 @@ export default function OrderPortal() {
           <CardContent className="p-5 sm:p-6 space-y-1">
             <div className="flex items-start justify-between gap-3 pb-2 mb-2 border-b border-border/40">
               <div>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Att betala</p>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{booking.payment_status === 'paid' ? 'Betalt' : booking.payment_status === 'refunded' ? 'Återbetalt' : canPay ? 'Att betala' : 'Beställningens summa'}</p>
                 <p className="font-serif text-3xl text-foreground">{total.toLocaleString('sv-SE',{maximumFractionDigits:2})} kr</p>
                 <p className="text-xs text-muted-foreground">
                   {booking.packs} × {booking.eggs_per_pack_snapshot??listing.eggs_per_pack}-pack · totalt {totalEggs} ägg
@@ -459,10 +469,9 @@ export default function OrderPortal() {
                 <Package className="h-5 w-5" />
               </div>
             </div>
-            <Helmet><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="no-referrer"/></Helmet>
             <SectionRow label="Pris per förpackning" value={booking.unit_price_sek!=null ? `${Number(booking.unit_price_sek).toLocaleString('sv-SE')} kr` : listing.price_per_pack ? `${Number(listing.price_per_pack).toLocaleString('sv-SE')} kr (dagens pris)` : '—'} />
             <SectionRow label="Antal förpackningar" value={String(booking.packs)} />
-            <SectionRow label="Ägg per förpackning" value={String(listing.eggs_per_pack)} />
+            <SectionRow label="Ägg per förpackning" value={String(booking.eggs_per_pack_snapshot ?? listing.eggs_per_pack)} />
             <SectionRow label="Totalt ägg" value={String(totalEggs)} />
             <SectionRow label="Bokat" value={fmtDateTime(booking.created_at)} />
             <SectionRow label="Referens" value={booking.reference} mono />
@@ -470,7 +479,7 @@ export default function OrderPortal() {
         </Card>
 
         {/* Swish */}
-        {!isCancelled && listing.swish_number && (
+        {canPay && listing.swish_number && (
           <Card>
             <CardContent className="p-5 sm:p-6 space-y-3">
               <div className="flex items-center gap-2">
@@ -669,8 +678,9 @@ export default function OrderPortal() {
                 {confirmCancel ? (
                   <div className="space-y-2">
                     <p className="text-sm text-foreground">
-                      Är du säker på att du vill avboka? Bokningen försvinner och säljaren får besked direkt.
+                      Vill du avboka beställningen? Säljaren får besked om avbokningen.
                     </p>
+                    {booking.payment_status === 'paid' && <p className="text-sm text-muted-foreground">Betalningen återbetalas inte automatiskt. Kontakta säljaren om återbetalning.</p>}
                     <div className="flex gap-2">
                       <Button variant="destructive" onClick={cancel} disabled={busy === 'cancel'}>
                         {busy === 'cancel' ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <XCircle className="h-4 w-4 mr-1.5" />}
@@ -686,7 +696,7 @@ export default function OrderPortal() {
                 )}
               </div>
             )}
-            {listing.swish_number && !isCancelled && !isPickedUp && (
+            {listing.swish_number && canPay && (
               <div className="pt-2 border-t border-border/40">
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                   <Phone className="h-3.5 w-3.5" />
@@ -710,6 +720,6 @@ export default function OrderPortal() {
           Spara denna länk – här ser du alltid din bokning. Ingen inloggning krävs.
         </p>
       </div>
-    </main>
+    </OrderPage>
   );
 }

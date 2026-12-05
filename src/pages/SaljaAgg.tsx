@@ -17,7 +17,6 @@ import {
   MapPin,
   Megaphone,
   TrendingUp,
-  Quote,
   Lock,
   Heart,
   Zap,
@@ -28,27 +27,7 @@ import { ORTER } from '@/data/saljaAggOrter';
 import { ContentSources } from '@/components/content/ContentSources';
 import { LastReviewed } from '@/components/content/ContentTrust';
 
-/** Myndighetskällor för regelpåståendena på sidan (swarm A – trust). */
-const SALJAGG_SOURCES = [
-  {
-    publisher: 'Livsmedelsverket',
-    label: 'Ägg – försäljning (små mängder, äggpackeri, direktförsäljning)',
-    href: 'https://www.livsmedelsverket.se/foretagande-regler-kontroll/regler-for-livsmedelsforetag/primarproduktion/forsaljning-av-honsagg/',
-  },
-  {
-    publisher: 'Jordbruksverket',
-    label: 'Registrera anläggning – platser med djur (fjäderfä)',
-    href: 'https://jordbruksverket.se/djur/lantbruksdjur/register-och-mark/registrera-anlaggning-med-djur',
-  },
-  {
-    publisher: 'Skatteverket',
-    label: 'Hobbyverksamhet – så beskattas överskottet',
-    href: 'https://skatteverket.se/privat/etjansterochblanketter/svarpavanligafragor/hobbyverksamhet.4.7b95a48d12c1b52b3f5800027236.html',
-  },
-];
-
-/** Datum då regelpåståendena på sidan senast verifierades mot källorna. */
-const SALJAGG_REVIEWED = '2026-08-30';
+import { EGG_SALE_REVIEWED, EGG_SALE_SOURCE, EGG_SALE_SOURCES } from '@/data/eggSaleContentSources';
 
 const LandingFooter = lazy(() => import('@/components/LandingFooter'));
 const StickyMobileCTA = lazy(() => import('@/components/StickyMobileCTA'));
@@ -63,15 +42,15 @@ const fadeUp = (delay = 0) => ({
 
 const heroBullets = [
   'Egen säljsida med bild, pris och hämtinfo',
-  'Köpare bokar direkt – notis till dig på studs',
-  'Swish rakt till dig – inga avgifter',
+  'Bokningar samlade i Agdas äggbod',
+  'Swish direkt mellan köpare och säljare',
 ];
 
 const stepGuide = [
   {
     icon: ShoppingBag,
-    title: '1. Skapa din säljsida på 2 minuter',
-    body: 'Lägg till bild, pris per förpackning, hämtadress och beskrivning. Du får en delbar länk – t.ex. honsgarden.se/dina-agg.',
+    title: '1. Skapa din säljsida',
+    body: 'Lägg till bild, pris per förpackning, hämtadress och beskrivning. Du får en delbar länk – t.ex. honsgarden.se/s/din-gard.',
   },
   {
     icon: Megaphone,
@@ -80,13 +59,13 @@ const stepGuide = [
   },
   {
     icon: CalendarClock,
-    title: '3. Köpare bokar – du får notis',
-    body: 'När någon bokar får du mejl direkt och en notis i appen med kundens namn, antal och kontaktuppgifter.',
+    title: '3. Ta emot bokningar',
+    body: 'I Agdas äggbod ser du köparens kontaktuppgifter, antal förpackningar och önskad hämtning. Följ upp bokningen där.',
   },
   {
     icon: CreditCard,
     title: '4. Hantera Swish, lager och kundlista',
-    body: 'Markera betalt, hämtat eller avbokat. Hönsgården räknar lagret automatiskt och spar din kundhistorik.',
+    body: 'Kontrollera att betalningen kommit in och markera bokningen som betald. Markera hämtat när äggen lämnats ut, eller avbryt en avbokad order.',
   },
 ];
 
@@ -102,53 +81,37 @@ const features = [
 const faq = [
   {
     q: 'Är det gratis att sälja ägg via Hönsgården?',
-    a: 'Ja. Du kan skapa säljsida, ta emot bokningar och hantera kunder helt gratis. Vi tar inga avgifter på din försäljning – Swish går direkt mellan dig och köparen.',
+    a: 'Du kan skapa en säljsida och ta emot bokningar gratis. Hönsgården tar ingen provision på äggförsäljningen. Köparen betalar direkt till dig; villkoren för ditt Swish-avtal bestäms av din bank.',
   },
   {
     q: 'Hur fungerar äggförsäljning med Swish?',
-    a: 'Köparen bokar antal kartor på din säljsida och betalar med Swish till dig direkt vid hämtning eller i förväg. Hönsgården hanterar bokningen, lagret och påminnelsen – inga mellanhänder och inga avgifter.',
+    a: 'Köparen bokar förpackningar på säljsidan och betalar till ditt Swish-nummer enligt er överenskommelse. Kontrollera i din bank eller Swish att pengarna kommit in innan du markerar bokningen som betald.',
   },
   {
-    q: 'Vad är "Agdas Bod"?',
-    a: 'Agdas Bod är vår säljmodul i Hönsgården-appen. Det är där du skapar din säljsida och ser bokningar och kunder.',
+    q: 'Vad är Agdas äggbod?',
+    a: 'Agdas äggbod är försäljningsdelen i Hönsgården. Där skapar du din säljsida, ändrar lager och följer bokningar, betalningar och hämtningar.',
   },
   {
     q: 'Behöver jag F-skatt eller företag för att sälja ägg?',
-    a: 'Nej, inte för enstaka försäljning av ägg från egna höns. Vid hobbyförsäljning beskattas bara överskottet – intäkter minus dina kostnader för hönsen. Det finns ingen fast beloppsgräns; läs Skatteverkets regler om hobbyverksamhet om försäljningen växer.',
+    a: 'Det beror på hur verksamheten bedrivs. Hobby och näringsverksamhet skiljs inte åt av en fast inkomstgräns; bland annat vinstsyfte, självständighet och varaktighet ingår i bedömningen. Ett överskott från hobbyverksamhet ska deklareras. Kontrollera med Skatteverket vad som gäller för din försäljning.',
+    sources: [EGG_SALE_SOURCE.tax],
   },
   {
-    q: 'Får jag verkligen sälja ägg från mina höns?',
-    a: 'Ja, du får sälja ägg direkt från gården till privatpersoner utan tillstånd. Platsen där du håller hönsen ska alltid registreras i Jordbruksverkets anläggningsregister – oavsett om du säljer eller inte. Har du fler än 50 värphöns ska äggproduktionen dessutom anmälas till länsstyrelsen. Vill du sälja hönsägg till butik eller restaurang måste äggen först sorteras och märkas på ett godkänt äggpackeri – godkännandet ansöks hos Livsmedelsverket, eller så säljer du via ett befintligt packeri.',
+    q: 'Vilka regler gäller när jag säljer ägg?',
+    a: 'Platsen där du håller hönsen ska registreras hos Jordbruksverket, även om du bara har några höns. Kontrollera separat om livsmedelsverksamheten ska registreras hos länsstyrelsen. Försäljningsväg och omfattning påverkar kraven på märkning och hantering. Hönsägg till butik eller restaurang ska som huvudregel gå via ett godkänt äggpackeri.',
+    sources: [EGG_SALE_SOURCE.registration, EGG_SALE_SOURCE.sales],
   },
   {
-    q: 'Vad är ett bra pris på hemmagjorda ägg 2026?',
-    a: 'Marknadspriset ligger oftast mellan 40 och 70 kr per karta (10–12 ägg) i Sverige. Frigående och unika rasägg kan tas ut högre. Hönsgården räknar din faktiska foderkostnad så du vet om du går plus.',
+    q: 'Hur sätter jag pris på ägg från egna höns?',
+    a: 'Räkna på egna kostnader för bland annat foder, strö och förpackningar. Ange hur många ägg som ingår och jämför verkliga erbjudanden med samma antal. En foderkalkyl visar en del av kostnaden, inte hela lönsamheten.',
   },
   {
-    q: 'Hur hittar jag köpare till mina ägg lokalt?',
-    a: 'De flesta hittar köpare via lokala Facebook-grupper, anslag i butiker, vägskyltar och word-of-mouth. Med Hönsgården får du en delbar länk att klistra in överallt – köparen bokar själv.',
+    q: 'Hur hittar jag köpare lokalt?',
+    a: 'Dela länken till säljsidan med grannar, på anslagstavlor eller i lokala grupper där annonser är tillåtna. Skriv vad som finns att boka och hur hämtning fungerar.',
   },
   {
     q: 'Vad händer om jag inte har ägg en vecka?',
-    a: 'Du kan markera din säljsida som "tillfälligt slut" eller pausa den. Kunder kan ställa sig på väntelista och få notis när du har ägg igen.',
-  },
-];
-
-const testimonials = [
-  {
-    name: 'Lena',
-    location: 'Värmland',
-    text: 'Innan satt jag och svarade på SMS hela tiden. Nu får kunderna boka själva och jag ser allt på ett ställe. Bästa förändringen för min hönsgård.',
-  },
-  {
-    name: 'Johan',
-    location: 'Småland',
-    text: 'Sålt ägg i 5 år men aldrig haft ordning. Nu vet jag vem som kommer hämta, hur många paket och om de betalt. Helt fantastiskt.',
-  },
-  {
-    name: 'Birgitta',
-    location: 'Uppland',
-    text: 'Mina stamkunder älskar att de kan boka själva på kvällen. Jag fick fyra nya kunder bara genom att lägga länken på Facebook.',
+    a: 'Uppdatera det tillgängliga lagret eller pausa annonsen. Gå igenom redan mottagna bokningar och kontakta berörda köpare om en överenskommen hämtning behöver ändras.',
   },
 ];
 
@@ -158,7 +121,7 @@ const jsonLd = [
     '@type': 'WebPage',
     name: 'Sälj ägg lokalt – skapa din egen säljsida med Hönsgården',
     description:
-      'Sälj ägg från egna höns med Swish-betalning, bokningssystem och kundlista. Skapa en gratis säljsida på 2 minuter.',
+      'Skapa en säljsida för ägg från egna höns. Visa pris, lager och hämtinfo, ta emot bokningar och följ betalning och hämtning i Agdas äggbod.',
     url: 'https://honsgarden.se/salja-agg',
     inLanguage: 'sv-SE',
   },
@@ -185,7 +148,7 @@ export default function SaljaAgg() {
   useSeo({
     title: 'Sälja ägg lokalt med Swish – gratis säljsida | Hönsgården',
     description:
-      'Sälja ägg från egna höns? Skapa en gratis säljsida med bokning och Swish-betalning på 2 minuter. Få stamkunder, hantera lager och äggförsäljning enkelt med Hönsgården.',
+      'Skapa en säljsida för ägg från egna höns. Visa pris, lager och hämtinfo, ta emot bokningar och följ betalning och hämtning i Agdas äggbod.',
     path: '/salja-agg',
     ogType: 'website',
     ogImage: 'https://honsgarden.se/og-image.jpg',
@@ -211,7 +174,7 @@ export default function SaljaAgg() {
                   Sälj ägg från dina höns – <span className="text-primary">utan krångel</span>
                 </h1>
                 <p className="text-base sm:text-lg text-muted-foreground mb-7 leading-relaxed max-w-lg">
-                  Gratis säljsida på 2 minuter. Köpare bokar själva, du får notis och Swishen går rakt till dig.
+                  Visa vad du har att sälja, ta emot bokningar och följ betalning och hämtning i Agdas äggbod.
                 </p>
 
 
@@ -239,7 +202,7 @@ export default function SaljaAgg() {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-4">
-                  Ingen avgift · Inget kreditkort · Du behåller 100% av vad du säljer
+                  Gratis säljsida · Ingen provision till Hönsgården
                 </p>
               </motion.div>
 
@@ -249,8 +212,8 @@ export default function SaljaAgg() {
                 <Card className="relative shadow-2xl border-border/40 rounded-3xl overflow-hidden">
                   <CardContent className="p-0">
                     <div className="bg-gradient-to-br from-primary/15 to-warning/15 p-6 border-b border-border/40">
-                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Mockup</p>
-                      <p className="font-serif text-xl text-foreground">Lenas Ekoägg</p>
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Exempel på säljsida</p>
+                      <p className="font-serif text-xl text-foreground">Exempelgårdens ägg</p>
                       <p className="text-xs text-muted-foreground">Värmland · 6 förpackningar i lager</p>
                     </div>
                     <div className="p-6 space-y-4">
@@ -266,8 +229,8 @@ export default function SaljaAgg() {
                         <span className="font-semibold text-foreground">Totalt</span>
                         <span className="font-serif text-2xl text-primary">90 kr</span>
                       </div>
-                      <Button className="w-full h-11 gap-2">
-                        Boka & betala med Swish
+                      <Button asChild className="w-full h-11 gap-2">
+                        <Link to="/s/bergs-agg">Öppna exempelsidan</Link>
                       </Button>
                     </div>
                   </CardContent>
@@ -277,15 +240,15 @@ export default function SaljaAgg() {
           </div>
         </section>
 
-        {/* SOCIAL PROOF / STATS */}
+        {/* SÄLJSIDANS FUNKTIONER */}
         <section className="py-10 sm:py-14 bg-muted/30 border-y border-border/40">
           <div className="container max-w-5xl mx-auto px-5 sm:px-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 text-center">
               {[
-                { value: '2 min', label: 'för att skapa säljsida' },
-                { value: '0 kr', label: 'i avgifter eller provision' },
-                { value: 'Swish', label: 'rakt till dig' },
-                { value: '100%', label: 'till hönsbonden' },
+                { value: 'Egen länk', label: 'att dela med köpare' },
+                { value: 'Bokningar', label: 'samlade på ett ställe' },
+                { value: 'Swish', label: 'direkt till dig' },
+                { value: 'Lager', label: 'som du kan följa' },
               ].map((s) => (
                 <div key={s.label}>
                   <p className="font-serif text-2xl sm:text-3xl text-primary mb-1">{s.value}</p>
@@ -302,10 +265,10 @@ export default function SaljaAgg() {
             <motion.div {...fadeUp()} className="text-center mb-12">
               <Badge className="mb-3 bg-warning/10 text-warning-foreground border-warning/20">Så funkar det</Badge>
               <h2 className="font-serif text-3xl sm:text-4xl text-foreground mb-3">
-                Från första ägget till stamkund – på en söndag
+                Från säljsida till hämtade ägg
               </h2>
               <p className="text-muted-foreground max-w-xl mx-auto">
-                Inga konstigheter. Du sätter upp en säljsida på 2 minuter och börjar ta emot bokningar samma dag.
+                Lägg upp ditt erbjudande och följ varje bokning från förfrågan till hämtning.
               </p>
             </motion.div>
 
@@ -327,60 +290,6 @@ export default function SaljaAgg() {
           </div>
         </section>
 
-        {/* KUNDCASE */}
-        <section className="py-16 sm:py-24 bg-muted/20 border-y border-border/40">
-          <div className="container max-w-6xl mx-auto px-5 sm:px-6">
-            <motion.div {...fadeUp()} className="text-center mb-12">
-              <Badge className="mb-3 bg-primary/10 text-primary border-primary/20">Riktiga hönsägare</Badge>
-              <h2 className="font-serif text-3xl sm:text-4xl text-foreground mb-3">
-                Så har andra fått igång sin äggförsäljning
-              </h2>
-              <p className="text-muted-foreground max-w-xl mx-auto">
-                Tre vanliga vardagsexempel från hönsgårdar runt om i Sverige – inga säljpitchar, bara
-                hur det faktiskt brukar gå.
-              </p>
-            </motion.div>
-
-            <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
-              {[
-                {
-                  name: 'Karin, 4 höns i Småland',
-                  result: 'Sålde slut på 12 kartor första helgen',
-                  story:
-                    '"Jag delade bara länken i bygdens Facebook-grupp på fredagen. På söndag kväll var det tomt i kylen och tre nya stamkunder bokade in nästa vecka."',
-                },
-                {
-                  name: 'Linda & Per, 14 höns i Skåne',
-                  result: 'Slipper sms-pinglandet helt',
-                  story:
-                    '"Förut fick vi 30 sms i veckan om vem som ville hämta när. Nu bokar de själva i kalendern och vi får bara notisen när det är dags att packa."',
-                },
-                {
-                  name: 'Marcus, 22 höns i Värmland',
-                  result: '+1 200 kr/mån utan extra jobb',
-                  story:
-                    '"Jag hade alltid överskott men ingen ork att maila runt. Nu går säljsidan av sig själv och Swish-betalningen ligger på kontot innan kunden ens hunnit hem."',
-                },
-              ].map((c, i) => (
-                <motion.div key={c.name} {...fadeUp(i * 0.07)}>
-                  <Card className="h-full border-border/50 rounded-2xl bg-background hover:shadow-md transition-shadow">
-                    <CardContent className="p-6 sm:p-7 flex flex-col h-full">
-                      <Quote className="h-7 w-7 text-primary/30 mb-3" />
-                      <p className="text-sm sm:text-[15px] text-foreground leading-relaxed mb-5 flex-1">
-                        {c.story}
-                      </p>
-                      <div className="pt-4 border-t border-border/40">
-                        <p className="text-xs text-primary font-medium mb-0.5">{c.result}</p>
-                        <p className="text-xs text-muted-foreground">{c.name}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* TROVÄRDIGHET */}
         <section className="py-14 sm:py-16">
           <div className="container max-w-5xl mx-auto px-5 sm:px-6">
@@ -390,9 +299,9 @@ export default function SaljaAgg() {
             >
               <div className="grid sm:grid-cols-3 gap-6 sm:gap-4 mb-8">
                 {[
-                  { value: '0 kr', label: 'Inga avgifter, inga provisioner' },
-                  { value: '2 min', label: 'Från registrering till första bokning' },
-                  { value: '100 %', label: 'Pengarna går direkt till din Swish' },
+                  { value: 'Gratis', label: 'Att skapa säljsida och ta emot bokningar' },
+                  { value: 'Du väljer', label: 'Pris, lager och tider för hämtning' },
+                  { value: 'Swish', label: 'Köparen betalar direkt till dig' },
                 ].map((s) => (
                   <div key={s.label} className="text-center">
                     <p className="font-serif text-3xl sm:text-4xl text-primary mb-1">{s.value}</p>
@@ -403,10 +312,10 @@ export default function SaljaAgg() {
 
               <div className="grid sm:grid-cols-2 gap-3 sm:gap-4 max-w-3xl mx-auto">
                 {[
-                  { icon: Lock, text: 'Vi säljer aldrig dina eller dina kunders uppgifter – GDPR-säkert.' },
-                  { icon: ShieldCheck, text: 'Ingen mellanhand. Du behåller hela försäljningen.' },
-                  { icon: Heart, text: 'Byggt i Sverige för svenska hönsgårdar. Support på svenska.' },
-                  { icon: Zap, text: 'Du kan avsluta eller pausa din säljsida när du vill, inga bindningar.' },
+                  { icon: Lock, text: 'Bokningarna samlas i ditt konto i Hönsgården.' },
+                  { icon: ShieldCheck, text: 'Hönsgården tar ingen provision på äggförsäljningen.' },
+                  { icon: Heart, text: 'Säljsida och bokningsinformation på svenska.' },
+                  { icon: Zap, text: 'Du kan pausa annonsen när du inte har ägg att sälja.' },
                 ].map((t) => (
                   <div key={t.text} className="flex items-start gap-3">
                     <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
@@ -445,34 +354,6 @@ export default function SaljaAgg() {
                       <f.icon className="h-7 w-7 text-primary mb-3" />
                       <h3 className="font-serif text-lg text-foreground mb-1.5">{f.title}</h3>
                       <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* TESTIMONIALS */}
-        <section className="py-16 sm:py-24">
-          <div className="container max-w-5xl mx-auto px-5 sm:px-6">
-            <motion.h2 {...fadeUp()} className="font-serif text-3xl sm:text-4xl text-foreground text-center mb-10">
-              Hönsbönder som redan säljer smartare
-            </motion.h2>
-            <div className="grid md:grid-cols-3 gap-5">
-              {testimonials.map((t, i) => (
-                <motion.div key={t.name} {...fadeUp(i * 0.05)}>
-                  <Card className="h-full border-border/50 rounded-2xl">
-                    <CardContent className="p-6">
-                      <div className="flex gap-0.5 mb-3">
-                        {Array.from({ length: 5 }).map((_, idx) => (
-                          <Star key={idx} className="h-4 w-4 text-warning fill-warning" />
-                        ))}
-                      </div>
-                      <p className="text-sm text-foreground leading-relaxed mb-4 italic">"{t.text}"</p>
-                      <p className="text-xs text-muted-foreground">
-                        <strong className="text-foreground">{t.name}</strong> · {t.location}
-                      </p>
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -527,40 +408,35 @@ export default function SaljaAgg() {
           </div>
         </section>
 
-        {/* SEO-RIK CONTENT */}
+        {/* VÄGLEDNING FÖR SÄLJAREN */}
         <section className="py-16 sm:py-20 bg-muted/30 border-y border-border/40">
           <div className="container max-w-3xl mx-auto px-5 sm:px-6 prose prose-stone max-w-none">
             <motion.div {...fadeUp()}>
               <h2 className="font-serif text-3xl text-foreground mb-5">
-                Sälja ägg lokalt – så blir hobbyn ett tillskott i kassan
+                Planera din äggförsäljning
               </h2>
               <p className="text-foreground/85 leading-relaxed mb-4">
-                Att sälja ägg från sina egna höns är ett av de enklaste sätten att få in lite extra pengar på en
-                hobby som ofta kostar mer än vad många tror. Med några hönor i bakgården eller på gården kan du
-                snabbt få ett överskott att erbjuda grannar, arbetskamrater eller en lokal Facebook-grupp.
-                Hönsgården är gjort för dig som vill göra det smidigt utan att behöva en webbutik, F-skatt eller
-                krångliga avtal.
+                Utgå från det överskott du faktiskt har och hur ofta du kan lämna ut ägg. Ange antal ägg
+                per förpackning, pris och hämtinformation på säljsidan. Hönsgården samlar bokningarna;
+                du ansvarar för produktionen, försäljningen och att uppgifterna stämmer.
               </p>
-              <h3 className="font-serif text-2xl text-foreground mt-8 mb-3">Vad får man sälja?</h3>
+              <h3 className="font-serif text-2xl text-foreground mt-8 mb-3">Registrering och försäljningsväg</h3>
               <p className="text-foreground/85 leading-relaxed mb-4">
-                Som privatperson får du sälja ägg direkt från gården till slutkonsument utan tillstånd. Det
-                kallas <em>primärproduktion till konsument</em> och är fullt lagligt så länge du säljer från
-                produktionsplatsen och inte distribuerar via butik. Vill du sälja hönsägg till en lokal handlare
-                eller restaurang måste äggen först sorteras och märkas på ett godkänt äggpackeri (godkännandet
-                ansöks hos Livsmedelsverket, alternativt säljer du via ett befintligt packeri) – men för
-                försäljning direkt till privatpersoner räcker det med några praktiska rutiner kring renhet,
-                märkning av bäst-före-datum och ett ställe att förvara äggen svalt.
+                Registrera platsen där du håller hönsen hos Jordbruksverket. Ta också reda på om din
+                livsmedelsverksamhet ska registreras hos länsstyrelsen och vilka krav på hygien,
+                dokumentation och märkning som gäller. Direktförsäljning till konsument och försäljning
+                till butik eller restaurang följer olika regler. Se myndighetslänkarna under vanliga frågor
+                innan du väljer försäljningsväg.
               </p>
               <h3 className="font-serif text-2xl text-foreground mt-8 mb-3">Pris på ägg från egna höns</h3>
               <p className="text-foreground/85 leading-relaxed mb-4">
-                Marknadspriset för hemmagjorda ägg ligger ofta mellan <strong>40 och 70 kr per förpackning</strong>{' '}
-                (10–12 ägg) i Sverige, beroende på om de är ekologiska, frigående och hur efterfrågan ser ut i
-                ditt område. Hönsgården hjälper dig sätta ett pris baserat på faktisk foderkostnad – så vet du om
-                du går plus minus noll eller faktiskt tjänar något.
+                Räkna på dina kostnader för foder, strö, förpackningar och annat som hör till försäljningen.
+                Jämför erbjudanden med samma antal ägg och var tydlig med innehållet i din förpackning.
+                Spara underlag för intäkter och utgifter; även överskott från hobbyverksamhet ska deklareras.
               </p>
               <h3 className="font-serif text-2xl text-foreground mt-8 mb-3">Marknadsföring – var hittar man köpare?</h3>
               <p className="text-foreground/85 leading-relaxed mb-4">
-                De flesta som börjar sälja ägg lokalt hittar sina första kunder via:
+                Du kan dela säljsidan på platser där lokal annonsering är tillåten, till exempel:
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-foreground/85 mb-4">
                 <li>Lokala Facebook-grupper ("Sälja & köpa i [orten]")</li>
@@ -569,8 +445,7 @@ export default function SaljaAgg() {
                 <li>Word of mouth från grannar och stamkunder</li>
               </ul>
               <p className="text-foreground/85 leading-relaxed">
-                Med Hönsgårdens säljsida får du en delbar länk att använda överallt – istället för att svara på
-                SMS dygnet runt sköter köparen bokningen själv.
+                Länka till säljsidan så att köparen kan läsa aktuell hämtinformation och skicka sin bokning.
               </p>
             </motion.div>
           </div>
@@ -589,14 +464,21 @@ export default function SaljaAgg() {
                     <CardContent className="p-5 sm:p-6">
                       <h3 className="font-serif text-lg text-foreground mb-2">{f.q}</h3>
                       <p className="text-sm text-muted-foreground leading-relaxed">{f.a}</p>
+                      {f.sources && <ul className="mt-3 space-y-1 text-sm">
+                        {f.sources.map((source) => <li key={source.href}>
+                          <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+                            {source.publisher}: {source.label}
+                          </a>
+                        </li>)}
+                      </ul>}
                     </CardContent>
                   </Card>
                 </motion.div>
               ))}
             </div>
             <div className="mt-8 space-y-3">
-              <ContentSources sources={SALJAGG_SOURCES} heading="Källor och myndighetsinformation" />
-              <LastReviewed date={SALJAGG_REVIEWED} />
+              <ContentSources sources={EGG_SALE_SOURCES} heading="Källor och myndighetsinformation" />
+              <LastReviewed date={EGG_SALE_REVIEWED} />
             </div>
           </div>
         </section>
@@ -613,8 +495,7 @@ export default function SaljaAgg() {
                 Redo att sälja dina första ägg?
               </h2>
               <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto mb-6 leading-relaxed">
-                Skapa konto, lägg upp din säljsida och dela länken. Hela uppstarten tar mindre tid än att
-                samla in dagens ägg.
+                Skapa ett konto och lägg till pris, lager och hämtinformation. Dela sedan länken med dina köpare.
               </p>
               <Button
                 asChild
@@ -626,7 +507,7 @@ export default function SaljaAgg() {
                 </a>
               </Button>
               <p className="text-xs text-muted-foreground mt-4">
-                100% gratis · Inga avgifter på din försäljning · Swish direkt till dig
+                Gratis säljsida · Ingen provision till Hönsgården · Swish direkt till dig
               </p>
             </motion.div>
           </div>

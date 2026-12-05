@@ -228,18 +228,22 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   return (
     <div className="today-v3" aria-labelledby="today-heading">
       <header className="today-v3__welcome">
-        <div>
-          <p className="today-v3__date">{formatDate(now)}</p>
-          <h1 id="today-heading">{getGreeting(now)}{firstName ? `, ${firstName}` : ''}.</h1>
-        </div>
-        <div className="today-v3__context">
-          <Link to="/app/hens"><Bird size={16} aria-hidden="true" />{activeHens} {activeHens === 1 ? 'höna' : 'hönor'}</Link>
-          {(weather || weatherLoading) && (
-            <span className="today-v3__weather" aria-label={weather ? `Vädret just nu, ${Math.round(weather.temperature)} grader` : 'Hämtar väder'}>
-              <WeatherIcon size={17} aria-hidden="true" />
-              {weather ? `${Math.round(weather.temperature)}°` : '…'}
-            </span>
-          )}
+        <img className="today-v3__farm-photo" src="/hero-farm-v2.webp" alt="Rött gårdshus med hönsgård i kvällsljus" width="720" height="335" fetchPriority="high" />
+        <div className="today-v3__welcome-body">
+          <div>
+            <p className="today-v3__date">{formatDate(now)}</p>
+            <h1 id="today-heading">{getGreeting(now)}{firstName ? `, ${firstName}` : ''}.</h1>
+          </div>
+          <div className="today-v3__context">
+            <Link to="/app/hens"><Bird size={16} aria-hidden="true" />{activeHens} {activeHens === 1 ? 'höna' : 'hönor'}</Link>
+            {(weather || weatherLoading) && (
+              <span className="today-v3__weather" aria-label={weather ? `Vädret just nu, ${Math.round(weather.temperature)} grader` : 'Hämtar väder'}>
+                <WeatherIcon size={17} aria-hidden="true" />
+                {weather ? `${Math.round(weather.temperature)}°` : '…'}
+              </span>
+            )}
+          </div>
+          {!demo && <Link className="today-v3__farm-link" to="/app/egg-sales">Agdas äggbod <ArrowUpRight size={16} aria-hidden="true" /></Link>}
         </div>
       </header>
 

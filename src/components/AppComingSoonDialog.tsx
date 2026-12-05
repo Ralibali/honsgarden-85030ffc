@@ -110,12 +110,12 @@ export default function AppComingSoonDialog() {
       (navigator as any).standalone === true;
 
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const onSettings = window.location.pathname.startsWith('/app/settings');
-    if (!standalone && !onSettings && !readScoped(userId, STORAGE_KEY) && canAutoShowInstall) {
+    const inFocusedFlow = () => ['/app/settings', '/app/egg-sales', '/app/forsaljningsjournal'].some((path) => window.location.pathname.startsWith(path));
+    if (!standalone && !inFocusedFlow() && !readScoped(userId, STORAGE_KEY) && canAutoShowInstall) {
       timer = setTimeout(() => {
         const formOpen = document.querySelector('[role="dialog"], [role="alertdialog"], form:focus-within')
           || document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
-        if (window.location.pathname.startsWith('/app/settings') || formOpen) return;
+        if (inFocusedFlow() || formOpen) return;
         setOpen(true);
         trackClick('app_coming_soon_shown', {
           elementText: 'AppComingSoonDialog',

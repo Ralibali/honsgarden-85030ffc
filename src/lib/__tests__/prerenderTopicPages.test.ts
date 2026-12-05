@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { longformPages } from '@/data/honsraserContent';
 import { renderBreedGuide } from '../../../scripts/render-breed-guides';
+import { injectTopicBody as injectBuildTopicBody } from '@/lib/prerenderTopicPages.mjs';
 import {
   CTR_DOCUMENT_TITLES,
   DEMO_DOCUMENT_TITLE,
@@ -80,6 +81,14 @@ describe('prerender topic H1 + CTR titles', () => {
     const html = injectTopicBody(SPA_SHELL, '<main><h1>Orpington – värpning, temperament och skötsel</h1></main>');
     expect(extractH1Texts(html)).toEqual(['Orpington – värpning, temperament och skötsel']);
     expect(stripGenericBrandH1('<h1>Hönsgården</h1>')).toBe('');
+  });
+
+  it('keeps literal replacement tokens unchanged in the mirrored build and TypeScript helpers', () => {
+    const body = '<main><h1>Gården</h1><p>$& $` $\' $$</p></main>';
+    const html = injectTopicBody(SPA_SHELL, body);
+    expect(html).toBe(injectBuildTopicBody(SPA_SHELL, body));
+    expect(html).toContain(`<div id="root">${body}</div>`);
+    expect(html.match(/<div id="root">/g)).toHaveLength(1);
   });
 
   it.each([

@@ -142,3 +142,18 @@ export function ortHasSupply(ortSlug: string, activeLocations: string[] = []): b
   const boundary = new RegExp(`(^|-)${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(-|$)`);
   return activeLocations.some((location) => boundary.test(normalizeOrtKey(location)));
 }
+
+/** Publika säljsidor, aldrig exempel, förhandsvisningar eller utgångna annonser. */
+export function isPublicEggSaleListing(
+  listing: { slug?: unknown; is_active?: unknown; expires_at?: unknown } | null | undefined,
+  now = Date.now(),
+): boolean {
+  if (listing?.is_active !== true || typeof listing.slug !== 'string') return false;
+  if (!/^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u.test(listing.slug)) return false;
+  if (['agg', 'bergs-agg'].includes(listing.slug.toLowerCase())) return false;
+  if (listing.expires_at != null) {
+    const expires = typeof listing.expires_at === 'string' ? Date.parse(listing.expires_at) : NaN;
+    if (!Number.isFinite(expires) || expires <= now) return false;
+  }
+  return true;
+}
