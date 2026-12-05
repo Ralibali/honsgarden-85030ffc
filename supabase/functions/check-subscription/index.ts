@@ -1,6 +1,7 @@
+import { listPlusSubscriptions, verifiedCustomers } from "../_shared/billingIdentity.ts";
 import { readBundleAccess } from '../_shared/bundleEntitlement.ts';
 import { refreshKnownGooglePurchases } from '../_shared/googlePlaySync.ts';
-import { isPlusSubscription, plusPriceIds, stripePeriodEnd as getStripeEnd, stripeAccessActive } from "../_shared/stripeBilling.ts";
+import { plusPriceIds, stripePeriodEnd as getStripeEnd, stripeAccessActive } from "../_shared/stripeBilling.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -120,38 +121,22 @@ serve(async (req) => {
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
-    let customers: Stripe.ApiList<Stripe.Customer>;
+    let identity: Awaited<ReturnType<typeof verifiedCustomers>>;
     try {
-      customers = await stripe.customers.list({ email: user.email, limit: 100 });
-    } catch (stripeError) {
-      const message = stripeError instanceof Error ? stripeError.message : String(stripeError);
-      console.error("[check-subscription] Stripe customer lookup failed", message);
+      identity = await verifiedCustomers(stripe, user, profile?.stripe_customer_id, plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY")));
+    } catch (error) {
       if (applePaid) return applePaidResponse();
       if (localTrialActive) return localTrialResponse();
-      throw stripeError;
+      throw error;
     }
-    const customerIds = [
-      ...new Set([
-        ...(profile?.stripe_customer_id ? [profile.stripe_customer_id] : []),
-        ...customers.data.map((customer: Stripe.Customer) => customer.id),
-      ]),
-    ];
+    const customerIds = identity.ids;
 
     let stripeSubscription: Stripe.Subscription | null = null;
 
     if (customerIds.length > 0) {
       try {
-        const subscriptionResponses = await Promise.all(
-          customerIds.map((customerId) => stripe.subscriptions.list({
-            customer: customerId,
-            status: "all",
-            limit: 100,
-          })),
-        );
-
-        const eligibleSubscriptions = subscriptionResponses
-          .flatMap((response: Stripe.ApiList<Stripe.Subscription>) => response.data)
-          .filter((subscription: Stripe.Subscription) => isPlusSubscription(subscription, plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY"))) && stripeAccessActive(subscription, now))
+        const subscriptions = await listPlusSubscriptions(stripe, customerIds, plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY")));
+        const eligibleSubscriptions = subscriptions.filter(subscription => stripeAccessActive(subscription, now))
           .sort((a: Stripe.Subscription, b: Stripe.Subscription) => {
             const statusDiff = (STATUS_PRIORITY[b.status] ?? 0) - (STATUS_PRIORITY[a.status] ?? 0);
             if (statusDiff !== 0) return statusDiff;
@@ -214,6 +199,10 @@ serve(async (req) => {
       }
 
       return localTrialResponse();
+    }
+
+    if (identity.needsReview) {
+      return new Response(JSON.stringify({ error: "Fakturakontot behöver stämmas av." }), { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (!applePaid && shouldClearLocalPremium(profile?.subscription_status, profile?.premium_expires_at, now)) {
