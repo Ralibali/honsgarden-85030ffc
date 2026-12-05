@@ -5,8 +5,7 @@ import { onUnlockCelebration, type UnlockCelebration } from '@/lib/unlockBus';
 import { feedbackCelebrate } from '@/lib/feedback';
 
 /**
- * Fullskärmsögonblicket när en utmärkelse låses upp — samma visuella språk
- * som EggSuccessAnimation men större. Köar om flera låses upp samtidigt.
+ * Visar nya utmärkelser i turordning om flera låses upp samtidigt.
  */
 
 type TierKey = UnlockCelebration['tier'];

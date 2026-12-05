@@ -7,12 +7,20 @@ const SOUND_KEY = 'honsgarden-feedback-sound';
 
 export function isSoundEnabled(): boolean {
   if (typeof window === 'undefined') return false;
-  return localStorage.getItem(SOUND_KEY) !== '0';
+  try {
+    return window.localStorage.getItem(SOUND_KEY) !== '0';
+  } catch {
+    return false;
+  }
 }
 
 export function setSoundEnabled(on: boolean) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(SOUND_KEY, on ? '1' : '0');
+  try {
+    window.localStorage.setItem(SOUND_KEY, on ? '1' : '0');
+  } catch {
+    // Sound preferences are optional when browser storage is blocked.
+  }
 }
 
 /** Short tap — used on every save/log */
