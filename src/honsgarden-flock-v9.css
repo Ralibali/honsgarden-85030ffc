@@ -149,6 +149,13 @@
   box-shadow: none;
 }
 
+@media (max-width: 359px) {
+  .flock-hen-portrait > :first-child {
+    width: 4rem;
+    height: 4rem;
+  }
+}
+
 /* --------------------------------------------------------------------------
    HEN PROFILE — PORTRAIT + STORY
    -------------------------------------------------------------------------- */

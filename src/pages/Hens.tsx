@@ -594,7 +594,7 @@ export default function Hens() {
                   aria-label={`Öppna profilen för ${hen.name}`}
                   className="group flex min-w-0 flex-1 items-center gap-3 rounded-md after:absolute after:inset-0 after:z-0 after:rounded-[inherit] after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  <HenAvatar henId={hen.id} henType={hen.hen_type} imageUrl={hen.image_url} size="lg" />
+                  <HenAvatar henId={hen.id} henType={hen.hen_type} imageUrl={hen.image_url} size="lg" className="flock-hen-portrait" />
                   <div className="min-w-0 space-y-1">
                     <h3 className="font-serif text-xl leading-tight text-foreground [overflow-wrap:anywhere] group-hover:underline group-focus-visible:underline">
                       {hen.name}
