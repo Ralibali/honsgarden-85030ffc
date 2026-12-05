@@ -1,12 +1,12 @@
 # Granskningsstatus: bygga-honshus
 
-Uppdaterad 2026-12-05. Uppdateringen är inte publicerad. En export 2026-12-04 visar att databasen fortfarande har den tidigare texten (sha256 a91c9fdb…).
+Uppdaterad 2026-12-05. Uppdateringen är inte publicerad i detta granskningssteg. En export 2026-12-04 visar att databasen fortfarande har den tidigare texten (sha256 a91c9fdb…).
 
 | Granskning | Status |
 |---|---|
 | AI-faktagranskning | Gjord. 2026-12-04 granskade en separat Claude-agent varje påstående. 2026-12-05 kontrollerades rättelserna mot Länsstyrelsen i Västmanlands sida om höns i hobbybesättning, 2 kap. 16–17 §§ djurskyddsförordningen (2019:66; 17 § i lydelse enligt SFS 2025:948) och Jordbruksverkets sida om registrering. Påståendena från Länsstyrelsen och förordningen kontrollerades igen 2026-12-05 innan PR:en öppnades. |
 | Mänsklig sakkunnig granskning | **Inte gjord.** Ingen veterinär, byggkunnig eller jurist har läst texten. |
-| Produktägarens granskning | **Inte gjord.** Påståendet om appen (logga ägg, notera städning, påminnelser om ströbyte och tillsyn) är inte bekräftat. |
+| Produktägarens granskning | **Inte gjord.** Artikeln hänvisar nu bara till den publikt beskrivna äggloggen. Inga påståenden om städlogg eller påminnelser. |
 
 ## Rättat efter faktagranskningen
 
@@ -23,18 +23,21 @@ Uppdaterad 2026-12-05. Uppdateringen är inte publicerad. En export 2026-12-04 v
 | Ventilation, "se nästa avsnitt" | "se avsnittet om ventilation nedan" | Nästa avsnitt handlar om grund och stomme. |
 | "vara rädd om fukten", "kycklingnät", "redelåda" | "se upp med fukten", "hönsnät", "rede" | Språk och enhetliga ord |
 
+## Ytterligare justeringar inför publicering
+
+- Påståendet att oisolerade hönshus räcker i stora delar av Sverige har tagits bort. Ventilation utan drag följer Länsstyrelsen, och texten hänvisar till en individuell bedömning av klimat och flock.
+- Det generella rådet om ångspärr på en bestämd sida har tagits bort. Texten beskriver behovet av att bedöma fuktskydd för den enskilda konstruktionen.
+- För fast el hänvisar guiden till Elsäkerhetsverkets råd att kontrollera att företaget är registrerat för rätt typ av arbete. Inga installationsanvisningar.
+- Äggloggens grundfunktion kontrollerades mot den publika sidan /agglogg. Råden är källkontrollerade men har inte granskats av en mänsklig sakkunnig.
+
 ## Påståenden som bör granskas av en människa
 
 | # | Påstående | Vem | Varför |
 |---|---|---|---|
-| 1 | En frisk flock klarar vintern i ett oisolerat men dragfritt hus i stora delar av landet. Isolering kan behövas i kalla lägen eller små hus. | Veterinär | Ingen källa i texten. När räcker ett oisolerat hus, till exempel i Norrland eller för raser med stora kammar, och när behövs värme? |
-| 2 | Ångspärr på insidan av isoleringen | Byggkunnig | Rätt sida, men texten säger inget om vindskydd och luftspalt på utsidan, eller om kondens under plåttak i ett ouppvärmt och fuktigt djurhus. |
-| 3 | "Svetsat nät med liten maska" över öppningar | Byggkunnig | Ingen maskstorlek anges. Ett vanligt råd är cirka 12 mm, men det är inte kontrollerat. |
-| 4 | El i hönshuset | Elinstallatör eller brandkunnig | Texten säger inte att el som hönsen når ska skyddas eller att fast el ska dras av ett registrerat elinstallationsföretag. Föreslås som tillägg efter kontroll mot SJVFS 2019:23 och elsäkerhetslagen. |
-| 5 | Ombyggnad av lekstuga eller förråd | Kommun eller jurist | Texten säger nu "Fråga kommunen om ombyggnaden kräver lov". Bör bekräftas att ändrad användning kan kräva lov. |
-| 6 | Riktmärket minst 1 m² per höna | Produktägaren | Samma som i honshus-guide, men appens snabbsvar i `src/lib/agdaQuickAnswers.ts` säger 0,5 m². Sajten bör ge ett besked. |
-| 7 | Appen: logga ägg, notera städning, påminnelser om ströbyte och tillsyn | Produktägaren | Ska stämma med appen i dag. |
+| 1 | "Svetsat nät med liten maska" över öppningar | Byggkunnig | Ingen maskstorlek anges. Ett vanligt råd är cirka 12 mm, men det är inte kontrollerat. |
+| 2 | Ombyggnad av lekstuga eller förråd | Kommun eller jurist | Texten säger nu "Fråga kommunen om ombyggnaden kräver lov". Bör bekräftas att ändrad användning kan kräva lov. |
+| 3 | Riktmärket minst 1 m² per höna | Produktägaren | Samma som i honshus-guide, men appens snabbsvar i `src/lib/agdaQuickAnswers.ts` säger 0,5 m². Sajten bör ge ett besked. |
 
-## Källor som inte gick att läsa
+## Tillgång till källorna
 
-Jordbruksverkets sidor om mått och om skötsel och stallmiljö kunde inte läsas i granskningen 2026-12-04–05. Texten länkar till dem men tillskriver dem inga påståenden. Länsstyrelsen och förordningstexten står för påståendena.
+Jordbruksverkets sidor om mått och om skötsel och stallmiljö gick att läsa vid en efterkontroll 2026-12-05. För vägledning till hobbyhållare hänvisar texten i första hand till Länsstyrelsen.
