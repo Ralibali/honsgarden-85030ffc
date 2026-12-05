@@ -140,79 +140,20 @@
   padding-inline: .8rem;
 }
 
-/* The last large grid on Hens.tsx is the actual animals. */
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .85rem;
+/* Individual birds in the flock. */
+[data-app-section="flock"] .flock-hen-card {
+  min-width: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.25rem;
+  background: hsl(var(--card));
+  box-shadow: none;
 }
 
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children > div {
-  position: relative;
-  overflow: hidden;
-  min-height: 15rem;
-  border: 1px solid var(--flock-line) !important;
-  border-radius: 1.65rem !important;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(249, 244, 233, .82)) !important;
-  box-shadow: 0 12px 32px rgba(58, 60, 45, .055) !important;
-}
-
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children > div:hover {
-  transform: translateY(-3px) !important;
-  box-shadow: 0 18px 40px rgba(58, 60, 45, .09) !important;
-}
-
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children > div > div {
-  padding: 1.1rem !important;
-}
-
-/* Portrait row */
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children > div > div > .flex.items-center.gap-3.mb-3 {
-  align-items: center;
-  margin-bottom: 1rem;
-}
-
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children > div > div > .flex.items-center.gap-3.mb-3 > div:first-child > div > div:first-child {
-  width: 4.65rem !important;
-  height: 4.65rem !important;
-  border-radius: 1.35rem !important;
-  box-shadow: 0 7px 20px rgba(55, 65, 49, .09);
-}
-
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children h3 {
-  color: var(--flock-ink);
-  font-size: 1.3rem !important;
-  line-height: 1.05;
-  letter-spacing: -.02em;
-}
-
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children h3 + p {
-  margin-top: .28rem;
-  color: var(--flock-muted);
-  font-size: .78rem !important;
-}
-
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children [role="combobox"] {
-  height: 2.35rem;
-  border-color: rgba(63, 74, 58, .1);
-  border-radius: .8rem;
-  background: rgba(255, 255, 255, .55);
-}
-
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children .border-t {
-  border-color: rgba(63, 74, 58, .1) !important;
-}
-
-[data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children p.italic {
-  position: relative;
-  margin-top: .85rem !important;
-  padding: .75rem .85rem;
-  border-radius: .85rem;
-  background: rgba(217, 201, 141, .11);
-  color: #665f51 !important;
-  font-size: .75rem !important;
-  font-style: normal !important;
-  line-height: 1.45;
+@media (max-width: 359px) {
+  .flock-hen-portrait > :first-child {
+    width: 4rem;
+    height: 4rem;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -408,25 +349,6 @@
     width: 100%;
   }
 
-  [data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children {
-    grid-template-columns: minmax(0, 1fr);
-    gap: .7rem;
-  }
-
-  [data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children > div {
-    min-height: 0;
-    border-radius: 1.35rem !important;
-  }
-
-  [data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children > div > div > .flex.items-center.gap-3.mb-3 > div:first-child > div > div:first-child {
-    width: 4.9rem !important;
-    height: 4.9rem !important;
-  }
-
-  [data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children h3 {
-    font-size: 1.45rem !important;
-  }
-
   [data-app-section="hen-profile"] #main-content {
     padding-inline: .7rem;
   }
@@ -475,12 +397,10 @@
 }
 
 .dark [data-app-section="flock"] .app-page-header__title,
-.dark [data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children h3,
 .dark [data-app-section="hen-profile"] #main-content > div.max-w-2xl > .overflow-hidden h1 {
   color: #f5f0e3;
 }
 
-.dark [data-app-section="flock"] #main-content > div.max-w-5xl > .grid.stagger-children > div,
 .dark [data-app-section="flock"] h2.data-label + .grid > div,
 .dark [data-app-section="hen-profile"] [role="tabpanel"] > div:first-child,
 .dark [data-app-section="hen-profile"] [role="tabpanel"] > .grid.grid-cols-2.sm\:grid-cols-4 {

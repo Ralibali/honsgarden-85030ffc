@@ -2,15 +2,16 @@ import { ShellEgg } from '@/components/eggs/ShellEgg';
 import { HenShellSelect } from '@/components/eggs/ShellColors';
 import { shellColorLabel } from '@/lib/eggColors';
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Bird, Loader2, Trash2, ChevronRight, Feather, FolderPlus, Sparkles, Search } from 'lucide-react';
+import { Plus, Bird, Loader2, Trash2, ChevronRight, Feather, FolderPlus, MoreHorizontal, Search } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -30,7 +31,6 @@ import { batchHenNames, MAX_HEN_BATCH } from '@/lib/henBatch';
 const HEN_PAGE_SIZE = 60;
 
 export default function Hens() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -584,131 +584,144 @@ export default function Hens() {
       )}
 
       {/* Hen/Rooster cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 stagger-children">
-        {shownHens.map((hen) => {
-          const henFlock = (flocks).find((f) => f.id === hen.flock_id);
-          return (
-            <Card key={hen.id} className={`border-border/50 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 cursor-pointer ${!hen.is_active ? 'opacity-50' : ''}`} onClick={() => navigate(`/app/hens/${hen.id}`)}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3 mb-3">
-                  <div onClick={(e) => e.stopPropagation()}>
-                    <HenAvatar
-                      henId={hen.id}
-                      henType={hen.hen_type}
-                      imageUrl={hen.image_url}
-                      size="md"
-                    />
+      <div className="flock-hen-list grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {shownHens.map((hen) => (
+          <Card key={hen.id} className="flock-hen-card relative isolate min-w-0 border-border/60 shadow-sm">
+            <CardContent className="space-y-3 p-4">
+              <div className="flex items-start gap-2">
+                <Link
+                  to={`/app/hens/${hen.id}`}
+                  aria-label={`Öppna profilen för ${hen.name}`}
+                  className="group flex min-w-0 flex-1 items-center gap-3 rounded-md after:absolute after:inset-0 after:z-0 after:rounded-[inherit] after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  <HenAvatar henId={hen.id} henType={hen.hen_type} imageUrl={hen.image_url} size="lg" className="flock-hen-portrait" />
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="font-serif text-xl leading-tight text-foreground [overflow-wrap:anywhere] group-hover:underline group-focus-visible:underline">
+                      {hen.name}
+                    </h3>
+                    {hen.breed && <p className="text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">{hen.breed}</p>}
+                    {(isRooster(hen) || isPullet(hen) || hen.hen_type === 'chick' || !hen.is_active) && (
+                      <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+                        {isRooster(hen) && <span>Tupp</span>}
+                        {isPullet(hen) && <span>Unghöna</span>}
+                        {hen.hen_type === 'chick' && <span>Kyckling</span>}
+                        {!hen.is_active && <span>Inaktiv</span>}
+                      </div>
+                    )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-serif text-sm text-foreground truncate">{hen.name}</h3>
-                      {isRooster(hen) && (
-                        <Badge variant="secondary" className="text-[9px] px-1.5 py-0 rounded-md shrink-0">Tupp</Badge>
-                      )}
-                      {isPullet(hen) && (
-                        <Badge variant="outline" className="text-[9px] px-1.5 py-0 rounded-md shrink-0 border-accent/40 text-accent-foreground bg-accent/10">Unghöna</Badge>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">{hen.breed || 'Okänd ras'}</p>
-                  </div>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground/70 hover:text-destructive shrink-0" onClick={(e) => {
-                    e.stopPropagation();
-                    if (confirm(`Ta bort ${hen.name}?`)) deleteHenMutation.mutate(hen.id);
-                  }} aria-label={`Ta bort ${hen.name}`}>
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
-                </div>
-
-                {/* Flock assignment */}
-                <div className="mb-3" onClick={(e) => e.stopPropagation()}>
-                  <Select
-                    value={hen.flock_id || 'none'}
-                    disabled={updateHenMutation.isPending}
-                    onValueChange={(v) => {
-                      const destination = flocks.find(f => f.id === v)?.name;
-                      const prompt = destination ? `Flytta ${hen.name} till ${destination}?` : `Ta bort ${hen.name} ur flocken?`;
-                      if (!window.confirm(prompt)) return;
-                      updateHenMutation.mutate({
-                        id: hen.id,
-                        data: { flock_id: v === 'none' ? null : v },
-                      });
-                    }}
-                  >
-                    <SelectTrigger className="h-8 text-[11px] rounded-lg border-border/50">
-                      <SelectValue placeholder="Ingen flock" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Ingen flock</SelectItem>
-                      {(flocks).map((f) => (
-                        <SelectItem key={f.id} value={f.id}>🐔 {f.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex items-center justify-between pt-2.5 border-t border-border/40 text-[11px] text-muted-foreground">
-                  {hen.shell_color && (
-                    <span className="inline-flex items-center gap-1 text-xs">
-                      <ShellEgg shade={hen.shell_color} size={22} /> Äggfärg · {shellColorLabel(hen.shell_color)}
-                    </span>
-                  )}
-                {hen.color && <span>Färg: {hen.color}</span>}
-                  {hen.birth_date && <span>Född: {new Date(hen.birth_date).toLocaleDateString('sv-SE')}</span>}
-                  {!hen.color && !hen.birth_date && <span className="text-muted-foreground/50">Ingen extra info</span>}
-                </div>
-
-                {hen.notes && (
-                  <p className="text-[10px] text-muted-foreground/70 mt-2 italic leading-relaxed">{hen.notes}</p>
-                )}
-
-                {hen.hen_type === 'chick' && <div className="mt-3 flex flex-wrap gap-2" onClick={e=>e.stopPropagation()}>{[['pullet','Unghöna'],['rooster','Tupp']].map(([type,label])=><Button variant="outline" size="sm" key={type} onClick={()=>updateHenMutation.mutate({id:hen.id,data:{hen_type:type}})}>{label}</Button>)}</div>}
-                {hen.hen_type !== 'chick' && !isPullet(hen) && !isRooster(hen) && (
-                  <div
-                    className="mt-3 pt-2.5 border-t border-border/40"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="w-full rounded-lg h-8 text-[11px] gap-1.5 text-muted-foreground hover:text-foreground"
-                      onClick={() => {
-                        if (confirm(`Markera ${hen.name} som unghöna igen? Hon räknas då inte med i värp-statistiken förrän du markerar henne som värpande på nytt.`)) {
-                          updateHenMutation.mutate({ id: hen.id, data: { hen_type: 'pullet' } });
-                        }
+                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="relative z-10 h-11 w-11 shrink-0 text-muted-foreground" aria-label={`Åtgärder för ${hen.name}`}>
+                      <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" collisionPadding={8} className="max-w-[var(--radix-dropdown-menu-content-available-width)]">
+                    {hen.hen_type !== 'chick' && !isPullet(hen) && !isRooster(hen) && (
+                      <DropdownMenuItem
+                        className="min-h-11"
+                        disabled={updateHenMutation.isPending}
+                        onSelect={() => {
+                          if (confirm(`Markera ${hen.name} som unghöna igen? Hon räknas då inte med i värp-statistiken förrän du markerar henne som värpande på nytt.`)) {
+                            updateHenMutation.mutate({ id: hen.id, data: { hen_type: 'pullet' } });
+                          }
+                        }}
+                      >
+                        Markera som unghöna igen
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      className="min-h-11 text-destructive focus:text-destructive"
+                      disabled={deleteHenMutation.isPending}
+                      onSelect={() => {
+                        if (confirm(`Ta bort ${hen.name}?`)) deleteHenMutation.mutate(hen.id);
                       }}
                     >
-                      ↩️ Markera som unghöna igen
-                    </Button>
-                  </div>
-                )}
-                {isPullet(hen) && (
+                      <span className="[overflow-wrap:anywhere]">Ta bort {hen.name}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
-                  <div
-                    className="mt-3 pt-2.5 border-t border-border/40"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {isPulletReadyToLay(hen) ? (
-                      <div className="rounded-lg bg-primary/8 px-2.5 py-2 flex items-center gap-2">
-                        <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
-                        <span className="text-[11px] text-foreground/80 leading-snug flex-1">
-                          {hen.name} är över 18 veckor – har hon börjat värpa?
-                        </span>
-                      </div>
-                    ) : null}
+              <Select
+                value={hen.flock_id || 'none'}
+                disabled={updateHenMutation.isPending}
+                onValueChange={(v) => {
+                  const destination = flocks.find(f => f.id === v)?.name;
+                  const prompt = destination ? `Flytta ${hen.name} till ${destination}?` : `Ta bort ${hen.name} ur flocken?`;
+                  if (!window.confirm(prompt)) return;
+                  updateHenMutation.mutate({ id: hen.id, data: { flock_id: v === 'none' ? null : v } });
+                }}
+              >
+                <SelectTrigger aria-label={`Flock för ${hen.name}`} className="relative z-10 min-h-11 rounded-lg border-border/60 text-sm">
+                  <SelectValue placeholder="Ingen flock" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Ingen flock</SelectItem>
+                  {flocks.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+
+              {(hen.shell_color || hen.color || hen.birth_date) && (
+                <dl className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border/50 pt-3 text-sm leading-snug">
+                  {hen.shell_color && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Äggfärg</dt>
+                      <dd className="mt-1 flex items-center gap-1.5"><ShellEgg shade={hen.shell_color} size={17} />{shellColorLabel(hen.shell_color)}</dd>
+                    </div>
+                  )}
+                  {hen.color && (
+                    <div className="min-w-0">
+                      <dt className="text-xs text-muted-foreground">Fjäderfärg</dt>
+                      <dd className="mt-1 [overflow-wrap:anywhere]">{hen.color}</dd>
+                    </div>
+                  )}
+                  {hen.birth_date && (
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Född</dt>
+                      <dd className="mt-1"><time dateTime={hen.birth_date}>{new Date(hen.birth_date).toLocaleDateString('sv-SE', { timeZone: 'UTC' })}</time></dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+
+              {hen.notes && <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{hen.notes}</p>}
+
+              {hen.hen_type === 'chick' && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label={`Ändra typ för ${hen.name}`}>
+                  {[['pullet', 'Unghöna'], ['rooster', 'Tupp']].map(([type, label]) => (
                     <Button
+                      key={type}
                       size="sm"
                       variant="outline"
-                      className="w-full mt-2 rounded-lg h-8 text-[11px] gap-1.5"
-                      onClick={() => updateHenMutation.mutate({ id: hen.id, data: { hen_type: 'hen' } })}
+                      className="relative z-10 min-h-11"
+                      disabled={updateHenMutation.isPending}
+                      onClick={() => updateHenMutation.mutate({ id: hen.id, data: { hen_type: type } })}
                     >
-                      🐔 Markera som värpande
+                      {label}
                     </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
+                  ))}
+                </div>
+              )}
+              {isPullet(hen) && (
+                <div className="space-y-2 border-t border-border/50 pt-3">
+                  {isPulletReadyToLay(hen) && (
+                    <p className="text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">{hen.name} har fyllt 18 veckor. Har hon börjat värpa?</p>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="relative z-10 min-h-11 w-full rounded-lg"
+                    disabled={updateHenMutation.isPending}
+                    onClick={() => updateHenMutation.mutate({ id: hen.id, data: { hen_type: 'hen' } })}
+                  >
+                    Markera som värpande
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {matchingHens.length > shownHens.length && (

@@ -4,9 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Hens from '@/pages/Hens';
 
-const mocks = vi.hoisted(() => ({ getHens: vi.fn(), createHen: vi.fn(), createHens: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getHens: vi.fn(), createHen: vi.fn(), createHens: vi.fn(), deleteHen: vi.fn() }));
 vi.mock('@/lib/api', () => ({ api: {
-  getHens: mocks.getHens, createHen: mocks.createHen, createHens: mocks.createHens,
+  getHens: mocks.getHens, createHen: mocks.createHen, createHens: mocks.createHens, deleteHen: mocks.deleteHen,
   getFlocks: async () => [{ id: 'flock', name: 'Stora gården' }],
   getOrCreateDefaultFlock: async () => ({ id: 'flock' }),
   updateCoopSettings: async () => ({}),
@@ -49,6 +49,27 @@ describe('hens page for large farms', () => {
     expect(screen.queryByText('Höna 001')).not.toBeInTheDocument();
     fireEvent.change(search, { target: { value: 'ingen sådan' } });
     expect(screen.getByText(/Ingen höna matchar/)).toBeInTheDocument();
+  });
+
+  it('opens the profile through a link and keeps removal in a separate keyboard-accessible menu', async () => {
+    mocks.getHens.mockResolvedValue([hen(1, { name: 'Majken' })]);
+    mount();
+    const profile = await screen.findByRole('link', { name: /Majken/ });
+    expect(profile).toHaveAttribute('href', '/app/hens/hen-1');
+    const actions = screen.getByRole('button', { name: 'Åtgärder för Majken' });
+    expect(profile).not.toContainElement(actions);
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+    fireEvent.keyDown(actions, { key: 'ArrowDown' });
+    const remove = await screen.findByRole('menuitem', { name: /Ta bort/ });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    try {
+      fireEvent.click(remove);
+      expect(confirm).toHaveBeenCalledWith('Ta bort Majken?');
+      expect(mocks.deleteHen).not.toHaveBeenCalled();
+      expect(profile).toBeInTheDocument();
+    } finally {
+      confirm.mockRestore();
+    }
   });
 
   it('adds a numbered batch that continues after existing hens', async () => {
