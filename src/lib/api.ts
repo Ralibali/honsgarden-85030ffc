@@ -459,7 +459,8 @@ export async function submitFeedback(feedbackData: FeedbackInsert): Promise<Feed
 
 export async function getUserFeedback(): Promise<Feedback[]> {
   const userId = await getUserId();
-  const { data, error } = await supabase.from('feedback').select('*').eq('user_id', userId).order('created_at', { ascending: false });
+  const { data, error } = await selectAll(() =>
+    supabase.from('feedback').select('*').eq('user_id', userId).order('created_at', { ascending: false }).order('id'));
   if (error) throw new Error(error.message);
   return data ?? [];
 }
@@ -1090,27 +1091,18 @@ export async function adminUsers(): Promise<AdminUserProfile[]> {
 }
 
 export async function adminFeedback(): Promise<AdminFeedbackItem[]> {
-  const { data: feedbackData, error } = await supabase.from('feedback').select('*').order('created_at', { ascending: false });
+  const { data: feedbackData, error } = await selectAll(() =>
+    supabase.from('feedback').select('*').order('created_at', { ascending: false }).order('id'));
   if (error) throw new Error(error.message);
 
   const userIds = [...new Set((feedbackData || []).map(f => f.user_id).filter(Boolean))];
-  if (!userIds.length) return (feedbackData || []).map(f => ({ ...f, profile: null, sender_label: `Användare ${String(f.user_id).slice(0, 8)}` }));
-
-  const { data: profiles, error: profilesError } = await supabase
-    .from('profiles')
-    .select('user_id, display_name, email')
-    .in('user_id', userIds);
-
-  if (profilesError) {
-    return (feedbackData || []).map(f => ({
-      ...f,
-      profile: null,
-      sender_label: `Användare ${String(f.user_id).slice(0, 8)}`,
-    }));
-  }
-
   const profileMap: Record<string, Pick<Profile, 'user_id' | 'display_name' | 'email'>> = {};
-  (profiles || []).forEach(p => { profileMap[p.user_id] = p; });
+  // Håll mottagarlistan inom PostgREST:s URL-gräns.
+  for (let start = 0; start < userIds.length; start += 100) {
+    const { data: profiles } = await supabase.from('profiles')
+      .select('user_id, display_name, email').in('user_id', userIds.slice(start, start + 100));
+    for (const profile of profiles ?? []) profileMap[profile.user_id] = profile;
+  }
 
   return (feedbackData || []).map(f => ({
     ...f,
@@ -1119,15 +1111,19 @@ export async function adminFeedback(): Promise<AdminFeedbackItem[]> {
   }));
 }
 
-export async function adminReplyFeedback(feedbackId: string, userId: string, replyMessage: string) {
-  const { data: profile } = await supabase.from('profiles').select('email, display_name').eq('user_id', userId).single();
-  if (!profile?.email) throw new Error('Användaren har ingen e-postadress');
-  
-  const { error } = await supabase.functions.invoke('reply-feedback', {
-    body: { feedback_id: feedbackId, to: profile.email, display_name: profile.display_name, message: replyMessage, user_id: userId },
+interface FeedbackReplyResult {
+  success: true;
+  // Äldre versioner av svarsfunktionen returnerar bara success.
+  notificationCreated?: boolean;
+  emailStatus?: 'queued' | 'unavailable' | 'failed';
+}
+
+export async function adminReplyFeedback(feedbackId: string, message: string) {
+  const { data, error } = await supabase.functions.invoke<FeedbackReplyResult>('reply-feedback', {
+    body: { feedback_id: feedbackId, message },
   });
-  if (error) throw new Error(error.message);
-  return { success: true };
+  if (error || !data?.success) throw new Error('Kunde inte bekräfta att svaret sparades. Kontrollera ärendet innan du försöker igen.');
+  return data;
 }
 
 export async function adminUpdateFeedbackStatus(feedbackId: string, statusData: TablesUpdate<'feedback'>) {

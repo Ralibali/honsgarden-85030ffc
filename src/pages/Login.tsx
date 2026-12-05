@@ -43,11 +43,13 @@ export default function Login() {
 
   const selectedPlan = ['free', 'plus_monthly', 'plus_annual'].includes(searchParams.get('plan') || '') ? searchParams.get('plan') : null;
   const nextTarget = searchParams.get('next');
+  const feedbackCase = nextTarget === 'feedback' ? searchParams.get('arende') : null;
   let nextPath = '/app';
   if (selectedPlan && selectedPlan !== 'free') nextPath = `/app/premium?plan=${selectedPlan}&trial=7d`;
   else if (nextTarget === 'flockplan') nextPath = '/verktyg/flockplanerare';
   else if (nextTarget === 'honspass') nextPath = '/honspass';
   else if (nextTarget === 'agglogg') nextPath = '/app/eggs';
+  else if (feedbackCase) nextPath = `/app/feedback?arende=${encodeURIComponent(feedbackCase)}`;
   const initialMode = searchParams.get('mode');
   // Valideras mot tillåtna AnalyticsSource-värden – aldrig fritext till analytics.
   const signupSource = parseAnalyticsSource(searchParams.get('source'));

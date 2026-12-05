@@ -48,6 +48,7 @@ export default function Admin() {
   const [premiumDurations, setPremiumDurations] = useState<Record<string, string>>({});
   const [replyTexts, setReplyTexts] = useState<Record<string, string>>({});
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [unansweredOnly, setUnansweredOnly] = useState(true);
   const [brevoSyncing, setBrevoSyncing] = useState(false);
   const { data: adminCheck, isLoading: checkLoading, isError: checkError } = useQuery({
     queryKey: ['admin-check'],
@@ -66,7 +67,7 @@ export default function Admin() {
     enabled: !!adminCheck?.is_admin && ['users', 'subscriptions'].includes(activeTab),
   });
 
-  const { data: feedback = [], isLoading: feedbackLoading } = useQuery({
+  const { data: feedback = [], isLoading: feedbackLoading, isError: feedbackError, refetch: reloadFeedback } = useQuery({
     queryKey: ['admin-feedback'],
     queryFn: () => api.adminFeedback(),
     enabled: !!adminCheck?.is_admin && activeTab === 'feedback',
@@ -92,15 +93,23 @@ export default function Admin() {
   });
 
   const replyFeedbackMutation = useMutation({
-    mutationFn: ({ feedbackId, userId, message }: { feedbackId: string; userId: string; message: string }) =>
-      api.adminReplyFeedback(feedbackId, userId, message),
-    onSuccess: (_, vars) => {
-      queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
-      toast({ title: 'Svar skickat! 📩' });
-      setReplyTexts((prev) => ({ ...prev, [vars.feedbackId]: '' }));
-      setReplyingTo(null);
+    mutationFn: ({ feedbackId, message }: { feedbackId: string; message: string }) =>
+      api.adminReplyFeedback(feedbackId, message),
+    onSuccess: (result, vars) => {
+      const notes: string[] = [];
+      if (result.notificationCreated === false) notes.push('Notisen kunde inte skapas.');
+      if (result.emailStatus === 'unavailable') notes.push('Medlemmen saknar mejladress.');
+      if (result.emailStatus === 'failed') notes.push('Mejlet kunde inte köas.');
+      toast({ title: 'Svaret finns i appen', description: notes.join(' ') || undefined });
+      setReplyTexts((prev) => {
+        const drafts = { ...prev };
+        delete drafts[vars.feedbackId];
+        return drafts;
+      });
+      setReplyingTo((current) => current === vars.feedbackId ? null : current);
+      return queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
     },
-    onError: (err: any) => toast({ title: 'Fel', description: err.message, variant: 'destructive' }),
+    onError: (err) => toast({ title: err.message, variant: 'destructive' }),
   });
 
   const updateSubMutation = useMutation({
@@ -134,6 +143,9 @@ export default function Admin() {
   }
 
 
+  const unanswered = feedback.filter((item) => !item.admin_reply?.trim());
+  const visibleFeedback = unansweredOnly ? unanswered : feedback;
+  const sendingFeedbackId = replyFeedbackMutation.isPending ? replyFeedbackMutation.variables.feedbackId : null;
   const filteredUsers = userSearch
     ? (users as any[]).filter((u: any) =>
         (u.display_name || '').toLowerCase().includes(userSearch.toLowerCase()) ||
@@ -528,13 +540,33 @@ export default function Admin() {
 
         {/* Feedback tab */}
         <TabsContent value="feedback" className="space-y-3">
+          {feedback.length > 0 && (
+            <div role="group" aria-label="Visa feedback" className="flex gap-1.5">
+              <Button size="sm" variant={unansweredOnly ? 'secondary' : 'ghost'} aria-pressed={unansweredOnly}
+                onClick={() => setUnansweredOnly(true)}>
+                Obesvarade ({unanswered.length})
+              </Button>
+              <Button size="sm" variant={unansweredOnly ? 'ghost' : 'secondary'} aria-pressed={!unansweredOnly}
+                onClick={() => setUnansweredOnly(false)}>
+                Alla
+              </Button>
+            </div>
+          )}
+          {feedbackError && (
+            <div role="alert" className="flex flex-wrap items-center justify-center gap-2 py-4">
+              <span className="text-sm text-muted-foreground">Kunde inte hämta feedback.</span>
+              <Button size="sm" variant="outline" onClick={() => reloadFeedback()}>Försök igen</Button>
+            </div>
+          )}
           {feedbackLoading ? (
-            <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-          ) : !(feedback as any[]).length ? (
-            <p className="text-sm text-muted-foreground text-center py-8">Ingen feedback ännu.</p>
+            <div role="status" className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /><span className="sr-only">Hämtar feedback</span></div>
+          ) : visibleFeedback.length === 0 ? (
+            !feedbackError && <p className="text-sm text-muted-foreground text-center py-8">
+              {feedback.length ? 'Inga obesvarade ärenden.' : 'Ingen feedback ännu.'}
+            </p>
           ) : (
             <div className="space-y-2">
-              {(feedback as any[]).map((fb: any) => (
+              {visibleFeedback.map((fb) => (
                 <Card key={fb.id} className="border-border/50">
                   <CardContent className="p-3 sm:p-4">
                     <div className="flex items-start gap-3">
@@ -572,7 +604,7 @@ export default function Admin() {
                     </div>
 
                     {/* Existing admin reply */}
-                    {fb.admin_reply && (
+                    {fb.admin_reply?.trim() && (
                       <div className="mt-3 rounded-xl border border-success/30 bg-success/5 p-3">
                         <div className="flex items-center gap-1.5 mb-1.5">
                           <CheckCircle2 className="h-3 w-3 text-success" />
@@ -587,8 +619,12 @@ export default function Admin() {
                     {/* Reply form */}
                     {replyingTo === fb.id && (
                       <div className="mt-3 space-y-2 animate-fade-in">
+                        <label htmlFor={`reply-${fb.id}`} className="text-xs font-medium">Svar till {fb.sender_label}</label>
                         <Textarea
-                          placeholder="Skriv ditt svar till användaren..."
+                          id={`reply-${fb.id}`}
+                          autoFocus
+                          maxLength={5000}
+                          disabled={sendingFeedbackId === fb.id}
                           value={replyTexts[fb.id] || ''}
                           onChange={(e) => setReplyTexts((prev) => ({ ...prev, [fb.id]: e.target.value }))}
                           rows={3}
@@ -599,20 +635,24 @@ export default function Admin() {
                             Avbryt
                           </Button>
                           <Button size="sm" className="text-[10px] h-7 rounded-lg gap-1"
-                            disabled={!replyTexts[fb.id]?.trim() || replyFeedbackMutation.isPending}
-                            onClick={() => replyFeedbackMutation.mutate({ feedbackId: fb.id, userId: fb.user_id, message: replyTexts[fb.id].trim() })}>
-                            {replyFeedbackMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
-                            Skicka svar
+                            disabled={!replyTexts[fb.id]?.trim() || replyTexts[fb.id].trim() === fb.admin_reply?.trim() || replyFeedbackMutation.isPending}
+                            onClick={() => replyFeedbackMutation.mutate({ feedbackId: fb.id, message: replyTexts[fb.id].trim() })}>
+                            {sendingFeedbackId === fb.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                            {fb.admin_reply?.trim() ? 'Ersätt och skicka svar' : 'Skicka svar'}
                           </Button>
                         </div>
                       </div>
                     )}
 
                     <div className="flex gap-1.5 mt-3 justify-end">
-                      {replyingTo !== fb.id && fb.profile?.email && (
+                      {replyingTo !== fb.id && (
                         <Button variant="outline" size="sm" className="text-[10px] h-7 rounded-lg gap-1 text-primary"
-                          onClick={() => setReplyingTo(fb.id)}>
-                          <Send className="h-3 w-3" /> Svara
+                          disabled={sendingFeedbackId === fb.id}
+                          onClick={() => {
+                            setReplyTexts((prev) => ({ ...prev, [fb.id]: prev[fb.id] ?? fb.admin_reply ?? '' }));
+                            setReplyingTo(fb.id);
+                          }}>
+                          <Send className="h-3 w-3" /> {fb.admin_reply?.trim() ? 'Ersätt svar' : 'Svara'}
                         </Button>
                       )}
                       {fb.status !== 'in_progress' && (
