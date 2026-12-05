@@ -428,7 +428,7 @@ function buildOrtPage(template, ort, ogImagePath, { noindex = false, nearby = []
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
-function buildStaticPage(template, page, { posts = [], calculatorHtml = '' } = {}) {
+function buildStaticPage(template, page, { posts = [], calculatorHtml = '', toolPages = {}, landingNavigation = null } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
   if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts);
@@ -452,7 +452,12 @@ function buildStaticPage(template, page, { posts = [], calculatorHtml = '' } = {
     return injectTopicBody(withHead, '<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24"><h1>Om Hönsgården</h1><p>' + escapeHtml(BRAND_DESCRIPTION) + '</p></main>');
   }
   if (page.path === '/') {
-    return injectTopicBody(withHead, renderHomeTopicBody());
+    // Menu and footer as React renders them, so crawlers without JavaScript find the links.
+    const body = landingNavigation ? landingNavigation.navbar + renderHomeTopicBody() + landingNavigation.footer : renderHomeTopicBody();
+    return injectTopicBody(withHead, body);
+  }
+  if (toolPages[page.path]) {
+    return injectTopicBody(withHead, toolPages[page.path]);
   }
   if (landing) {
     const body = renderSeoLandingBody(landing, page.path === '/foderkostnad-hons' ? calculatorHtml : '');
@@ -581,6 +586,11 @@ function buildRegulationGuidePage(template, guide) {
 
 
 async function loadPublicContent() {
+  // The newsletter form in the rendered pages imports the Supabase client, which needs
+  // these settings. The hosting build can omit VITE_* variables, so use the same public
+  // fallback as vite.config.ts. Rendering never calls the client.
+  process.env.VITE_SUPABASE_URL ||= SITEMAP_SUPABASE_URL;
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||= SITEMAP_SUPABASE_KEY;
   const server = await createServer({
     configFile: false, appType: 'custom', logLevel: 'error',
     resolve: { alias: { '@': resolve('src') } }, esbuild: { jsx: 'automatic' },
@@ -591,7 +601,14 @@ async function loadPublicContent() {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
     const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
-    return { orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })), breedGuides: renderBreedGuides(), calculatorHtml: renderFeedCalculator() };
+    const { renderLandingNavigation, renderPublicTools } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
+    return {
+      orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
+      breedGuides: renderBreedGuides(),
+      calculatorHtml: renderFeedCalculator(),
+      toolPages: renderPublicTools(),
+      landingNavigation: renderLandingNavigation(),
+    };
   } finally {
     await server.close();
   }
@@ -722,7 +739,7 @@ async function main() {
   let posts = [];
   // Sammanslagna artiklar (blogConsolidation.mjs): bara redirect-stubbar.
   let consolidatedPosts = [];
-  const { orter, breedGuides, calculatorHtml } = await loadPublicContent();
+  const { orter, breedGuides, calculatorHtml, toolPages, landingNavigation } = await loadPublicContent();
   let activeListings = null; // null = okänd likviditet → fail-open
   const regulationSlugs = new Set(REGULATION_GUIDES.map((g) => g.slug));
 
@@ -745,7 +762,7 @@ async function main() {
 
 
   await runStep('static-pages', async () => {
-    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml }));
+    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, toolPages, landingNavigation }));
     await writeRoute('terms', buildTermsPage(pageTemplate));
   });
 
