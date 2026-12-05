@@ -1,18 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Button } from '@/components/ui/button';
-import { Bird, Menu, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useLandingAtmosphere } from '@/hooks/useLandingAtmosphere';
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 
 const navLinks = [
+  { label: 'Blogg & guider', href: '/blogg' },
   { label: 'Funktioner', href: '/#funktioner' },
-  { label: 'Priser', href: '/priser' },
-  { label: 'Marknad', href: '/marknad' },
   { label: 'Äggkalkylator', href: '/verktyg/aggkalkylator' },
-  { label: 'Blogg', href: '/blogg' },
+  { label: 'Marknad', href: '/marknad' },
+  { label: 'Priser', href: '/priser' },
 ];
 
-/** Trattmätning: klick på navbarens registrerings-CTA. */
 function trackNavbarCta() {
   void import('@/lib/analytics').then(({ trackEvent }) =>
     trackEvent('CTA Register Clicked', { source: 'landing_navbar' }),
@@ -20,108 +17,95 @@ function trackNavbarCta() {
 }
 
 export default function LandingNavbar() {
-  useLandingAtmosphere();
+  const { pathname, hash } = useLocation();
+  const menu = useRef<HTMLDetailsElement>(null);
+  const toggle = useRef<HTMLElement>(null);
 
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { setMobileOpen(false); menuButton.current?.focus(); } };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [mobileOpen]);
+  function closeMenu() {
+    if (menu.current) menu.current.open = false;
+  }
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    function closeOnOutsidePress(event: PointerEvent) {
+      if (menu.current?.open && !menu.current.contains(event.target as Node)) closeMenu();
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
   }, []);
 
+  function renderLinks() {
+    return navLinks.map(({ href, label }) => {
+      const exact = href === pathname || href === pathname + hash;
+      const section = pathname.startsWith(href + '/') || (href === '/#funktioner' && pathname.startsWith('/funktioner/'));
+      return (
+        <a
+          key={href}
+          href={href}
+          onClick={closeMenu}
+          aria-current={exact ? 'page' : section ? 'location' : undefined}
+          className="flex min-h-11 items-center font-medium decoration-2 underline-offset-4 hover:underline aria-[current]:underline"
+        >
+          {label}
+        </a>
+      );
+    });
+  }
+
   return (
-    <>
-      <motion.nav
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled
-            ? 'bg-background/85 backdrop-blur-md border-b border-border/50 shadow-sm'
-            : 'bg-background/95 border-b border-border/50'
-        }`}
-        aria-label="Huvudnavigation"
-      >
-        <div className="container max-w-6xl mx-auto px-5 sm:px-6 flex items-center justify-between h-16">
-          <a href="/" className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center">
-              <Bird className="h-4 w-4 text-primary" />
-            </span>
-            <span className="font-serif text-lg text-foreground">Hönsgården</span>
-          </a>
+    <nav
+      aria-label="Huvudnavigation"
+      className="fixed inset-x-0 top-0 z-50 border-b border-[#00372d]/15 bg-[#faf4ed] text-[#00372d]"
+    >
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <a href="/" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-serif text-xl tracking-tight sm:text-[1.7rem]">Hönsgården</a>
 
-          <div className="hidden lg:flex items-center gap-6">
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
-            <Button asChild variant="ghost" size="sm">
-              <a href="/login?mode=login">Logga in</a>
-            </Button>
-            <Button asChild size="sm" className="rounded-xl shadow-[0_4px_16px_hsl(var(--primary)/0.3)]" onClick={trackNavbarCta}>
-              <a href="/login?mode=register">Kom igång gratis</a>
-            </Button>
-          </div>
-
-          <button
-            className="lg:hidden min-h-11 min-w-11 p-2 text-foreground"
-            ref={menuButton}
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label={mobileOpen ? 'Stäng meny' : 'Öppna meny'}
-            aria-expanded={mobileOpen}
-            aria-controls="landing-mobile-menu"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+        <div className="hidden items-center gap-5 text-sm lg:flex xl:gap-7">
+          {renderLinks()}
         </div>
 
-        <AnimatePresence>
-          {mobileOpen && (
-            <motion.div id="landing-mobile-menu"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:hidden overflow-hidden bg-background/95 backdrop-blur-md border-b border-border/50"
-            >
-              <div className="px-5 pb-5 pt-2 space-y-3">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className="block text-sm text-muted-foreground hover:text-foreground min-h-11 py-3"
-                    onClick={() => setMobileOpen(false)}
-                  >
-                    {link.label}
-                  </a>
-                ))}
-                <div className="flex gap-2 pt-2">
-                  <Button asChild variant="outline" size="sm" className="flex-1">
-                    <a href="/login?mode=login">Logga in</a>
-                  </Button>
-                  <Button asChild size="sm" className="flex-1" onClick={trackNavbarCta}>
-                    <a href="/login?mode=register">Kom igång gratis</a>
-                  </Button>
-                </div>
+        <div className="flex shrink-0 items-center gap-1 text-[13px] font-medium sm:gap-3 sm:text-sm">
+          <a href="/login?mode=login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2 hover:underline underline-offset-4">Logga in</a>
+          <a
+            href="/login?mode=register"
+            onClick={trackNavbarCta}
+            className="hidden min-h-11 items-center rounded-full bg-[#00372d] px-5 font-semibold text-white hover:bg-[#175548] lg:inline-flex"
+          >
+            Kom igång gratis
+          </a>
+
+          <details
+            ref={menu}
+            className="group lg:hidden"
+            onBlur={(event) => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMenu();
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && menu.current?.open) {
+                closeMenu();
+                toggle.current?.focus();
+              }
+            }}
+          >
+            <summary ref={toggle} className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 whitespace-nowrap rounded-full bg-[#00372d] px-3 font-semibold text-white hover:bg-[#175548] [&::-webkit-details-marker]:hidden">
+              <Menu className="size-4 group-open:hidden" aria-hidden="true" />
+              <X className="hidden size-4 group-open:block" aria-hidden="true" />
+              Meny
+            </summary>
+            <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-y border-[#00372d]/20 bg-[#faf4ed] shadow-md">
+              <div className="mx-auto grid max-w-6xl px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
+                {renderLinks()}
+                <a
+                  href="/login?mode=register"
+                  onClick={() => { closeMenu(); trackNavbarCta(); }}
+                  className="mt-2 flex min-h-11 items-center justify-center rounded-full bg-[#00372d] px-5 font-semibold text-white hover:bg-[#175548]"
+                >
+                  Kom igång gratis
+                </a>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.nav>
-    </>
+            </div>
+          </details>
+        </div>
+      </div>
+    </nav>
   );
 }

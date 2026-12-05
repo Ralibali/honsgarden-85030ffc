@@ -1,5 +1,6 @@
 {
   "tagline": "Svensk app för hönsägare som samlar ägglogg, flock, statistik, foderkostnad, kalender, väder, community, AI-stöd och Agdas äggbod för lokal äggförsäljning.",
+  "newsletter": "Nyhetsbrev från Hönsgården",
   "copyright": "© {{year}} {{brand}}",
   "columns": {
     "product": "Produkt",
@@ -16,6 +17,7 @@
     "feed_cost": "Foderkostnad för höns",
     "hatching_calendar": "Kläckningskalender",
     "sell_eggs_agda": "Sälj ägg med Agda",
+    "breeds": "Hönsraser",
     "egg_calculator": "Äggkalkylator",
     "starting_chickens": "Börja med höns",
     "chicken_egg_guides": "Höns & ägg-guider",

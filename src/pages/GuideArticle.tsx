@@ -1,15 +1,14 @@
 import ContentToc from '@/components/ContentToc';
 import LandingNavbar from '@/components/LandingNavbar';
 import React, { lazy, Suspense, useMemo, useState, useEffect } from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
+import { useParams, Link, Navigate, useNavigationType } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Egg, Loader2, BookOpen, CalendarDays, Clock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import ShareButtons from '@/components/ShareButtons';
-import NewsletterSignup from '@/components/NewsletterSignup';
+import LandingFooter from '@/components/LandingFooter';
 import ArticleCta from '@/components/blog/ArticleCta';
 import DigitalGuideCard from '@/components/blog/DigitalGuideCard';
 import { digitalGuideAudienceForArticle } from '@/lib/digitalGuidePlacements.mjs';
@@ -19,7 +18,6 @@ import { useShowAds } from '@/hooks/useShowAds';
 import { useSmartAffiliateCatalog } from '@/hooks/useSmartAffiliateCatalog';
 import { linkProductMentions } from '@/lib/inTextProductLinks';
 import type { SmartAffiliateProduct } from '@/lib/smartAffiliate';
-import { trackEvent } from '@/lib/analytics';
 import RecommendedProducts from '@/components/affiliate/RecommendedProducts';
 import { trackAffiliateClick } from '@/lib/affiliateTracking';
 import { renderBlogMarkdown, stripDuplicateTitleHeading, injectBreedFigures, heroForPost, slugifyHeading, isHtmlContent } from '@/lib/blogMarkdown';
@@ -28,7 +26,7 @@ import { rewriteNakedShopAffiliateHrefs, shopMerchantFromHref } from '@/lib/adtr
 import { trackOutboundShopClick } from '@/lib/outboundShopClicks';
 import { documentTitleForPath } from '@/lib/prerenderTopicPages';
 import { allowsAutomaticProductPlacements, isReviewedEditorialArticle } from '@/lib/editorialPlacementPolicy';
-import { extractFaqPairs, faqPageJsonLd } from '@/lib/prerenderBlogHub.mjs';
+import { AD_DISCLOSURE_TEXT, extractFaqPairs, faqPageJsonLd, formatSwedishDate, relatedPosts } from '@/lib/prerenderBlogHub.mjs';
 import NotFound from './NotFound';
 import { RETIRED_BLOG_SLUGS, consolidatedBlogTarget, rewriteConsolidatedBlogLinks, withoutConsolidatedPosts } from '@/data/blogConsolidation.mjs';
 import { blogCategoryLabel, withBlogCategory } from '@/data/blogCategories.mjs';
@@ -135,6 +133,36 @@ function renderContent(
   });
 }
 
+function ReadingProgress() {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const article = document.getElementById('guide-article-content');
+    if (!article) return;
+    const update = () => {
+      const { top, height } = article.getBoundingClientRect();
+      const visible = window.innerHeight - top;
+      setProgress(Math.round(100 * Math.min(1, Math.max(0, visible / Math.max(1, height)))));
+    };
+    update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(article);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-16 z-40 h-0.5" aria-hidden="true">
+      <div className="h-full origin-left bg-primary" style={{ transform: `scaleX(${progress / 100})` }} />
+    </div>
+  );
+}
+
 /** Merged articles (src/data/blogConsolidation.mjs) redirect to their target. */
 export default function GuideArticle() {
   const { slug } = useParams<{ slug: string }>();
@@ -146,13 +174,13 @@ export default function GuideArticle() {
 
 function GuideArticlePage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigationType = useNavigationType();
   const { isAuthenticated } = useAuth();
   const showAds = useShowAds();
   const productCatalog = useSmartAffiliateCatalog();
-  const [readingProgress, setReadingProgress] = useState(0);
 
   // Fetch current post
-  const { data: post, isLoading, isError } = useQuery({
+  const { data: post, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['blog-post', slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -160,8 +188,9 @@ function GuideArticlePage() {
         .select('*')
         .eq('slug', slug)
         .eq('is_published', true)
-        .single();
+        .maybeSingle();
       if (error) throw error;
+      if (!data) return null;
       // Fetch author name
       const { data: profile } = await supabase
         .from('profiles')
@@ -207,22 +236,10 @@ function GuideArticlePage() {
   const readingMinutes = post?.reading_time_minutes || Math.max(1, Math.ceil((post?.word_count || post?.content?.replace(/<[^>]+>/g, '').split(/\s+/).length || 0) / 220));
 
   useEffect(() => {
-    const updateProgress = () => {
-      const article = document.querySelector('article');
-      if (!article) return;
-      const rect = article.getBoundingClientRect();
-      const total = Math.max(1, article.scrollHeight - window.innerHeight * 0.6);
-      const read = Math.min(total, Math.max(0, -rect.top));
-      setReadingProgress(Math.round((read / total) * 100));
-    };
-    updateProgress();
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    window.addEventListener('resize', updateProgress);
-    return () => {
-      window.removeEventListener('scroll', updateProgress);
-      window.removeEventListener('resize', updateProgress);
-    };
-  }, [post?.id]);
+    if (!post?.id || navigationType !== 'PUSH' || window.location.hash) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    document.getElementById('main-content')?.focus({ preventScroll: true });
+  }, [post?.id, navigationType]);
 
   const renderedArticleHtml = useMemo(() => {
     if (!post) return '';
@@ -475,244 +492,171 @@ function GuideArticlePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-background">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div className="min-h-dvh bg-[#faf4ed] dark:bg-background">
+        <LandingNavbar />
+        <main id="main-content" tabIndex={-1} className="mx-auto !max-w-6xl px-5 pt-20 sm:px-6">
+          <Link to="/blogg" className="inline-flex min-h-11 items-center gap-2 text-sm text-primary">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />Tillbaka till bloggen
+          </Link>
+          <div role="status" className="flex items-center gap-3 py-16 text-muted-foreground">
+            <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" />
+            <span>Hämtar artikeln</span>
+          </div>
+        </main>
       </div>
     );
   }
 
-  if (isError || !post) {
+  if (!post) {
     return (
-      <div className="min-h-dvh bg-background flex flex-col items-center justify-center gap-4 px-4">
-        <BookOpen className="h-10 w-10 text-muted-foreground/30" />
-        <h1 className="font-serif text-xl text-foreground">Artikeln hittades inte</h1>
-        <Link to="/blogg"><Button variant="outline" className="rounded-xl"><ArrowLeft className="h-4 w-4 mr-1" /> Tillbaka till bloggen</Button></Link>
+      <div className="min-h-dvh bg-background">
+        <LandingNavbar />
+        <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-[65vh] !max-w-xl flex-col items-start justify-center gap-5 px-5 pb-12 pt-28">
+          <h1 className="font-serif text-3xl text-foreground">
+            {isError ? 'Artikeln kunde inte hämtas' : 'Artikeln hittades inte'}
+          </h1>
+          <div className="flex flex-wrap items-center gap-4">
+            {isError && (
+              <Button onClick={() => refetch()} disabled={isFetching}>
+                {isFetching ? 'Hämtar…' : 'Försök igen'}
+              </Button>
+            )}
+            <Button asChild variant="outline">
+              <Link to="/blogg"><ArrowLeft aria-hidden="true" className="mr-2 h-4 w-4" />Tillbaka till bloggen</Link>
+            </Button>
+          </div>
+        </main>
+        <LandingFooter />
       </div>
     );
   }
+
+  const categoryLabel = blogCategoryLabel(post.category);
+  const updated = Date.parse(post.updated_at) - Date.parse(post.published_at) > 24 * 60 * 60 * 1000;
+  const seenImages = new Set<string>();
+  const related = relatedPosts(post, allPosts, allPosts.length).filter(item => {
+    const image = heroForPost(item);
+    if (seenImages.has(image)) return false;
+    seenImages.add(image);
+    return true;
+  }).slice(0, 3);
 
   return (
-    <div className="min-h-dvh bg-background">
-
-      <div className="fixed inset-x-0 top-0 z-50 h-1 bg-border/40" aria-hidden="true">
-        <div className="h-full bg-primary transition-[width] duration-150" style={{ width: `${readingProgress}%` }} />
-      </div>
-      {/* Header */}
-      <LandingNavbar /><div className="h-16" />
-
-      <main id="main-content" tabIndex={-1} className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 py-8 sm:py-12 lg:grid-cols-[minmax(0,720px)_240px]">
-      <article id="guide-article" className="min-w-0 w-full max-w-[720px]">
-        {/* Meta */}
-        <div className="flex items-center gap-2 flex-wrap mb-4">
-          {post.category && (
-            <Badge variant="secondary" className="text-[10px]">
-              {blogCategoryLabel(post.category) || post.category}
-            </Badge>
-          )}
-          {post.published_at && (
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <CalendarDays className="h-3 w-3" />
-              {new Date(post.published_at).toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' })}
-            </span>
-          )}
-          <span className="text-xs text-muted-foreground flex items-center gap-1">
-            <Clock className="h-3 w-3" /> {readingMinutes} min läsning
-          </span>
-          {post.author_name && (
-            <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <span className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-[10px]">✍️</span>
-              av <span className="font-medium text-foreground/80">{post.author_name}</span>
-            </span>
-          )}
-          {post.updated_at && post.published_at && post.updated_at > post.published_at && (
-            <span className="text-[10px] text-muted-foreground italic">
-              (Uppdaterad {new Date(post.updated_at).toLocaleDateString('sv-SE', { year: 'numeric', month: 'short', day: 'numeric' })})
-            </span>
-          )}
-        </div>
-
-        {/* Title */}
-        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-serif text-foreground leading-tight mb-4">
-          {post.title}
-        </h1>
-
-        {post.excerpt && (
-          <p className="text-lg text-muted-foreground leading-relaxed mb-6">{post.excerpt}</p>
-        )}
-
-        {/* Hero – egen omslagsbild eller kategori-fallback */}
-        <img
-          src={heroForPost(post)}
-          alt={post.title}
-          className="w-full rounded-2xl aspect-video object-cover mb-8"
-          width={1200}
-          height={675}
-          loading="eager"
-          decoding="async"
-          {...{ fetchpriority: 'high' }}
-        />
-
-        {/* Affiliate-disclosure – synligt över första CTA/annonslänk */}
-        <p className="text-xs text-muted-foreground italic mb-4 mt-2">
-          Vissa länkar i denna artikel är annonslänkar. Vi kan få ersättning om du handlar via dem, utan extra kostnad för dig.
-        </p>
-
-        {/* Content with auto internal links */}
-        <div
-          id="guide-article-content" className="prose-custom"
-          dangerouslySetInnerHTML={{ __html: renderedArticleHtml }}
-          onMouseDownCapture={(e) => handleProseAffiliateClick(e, post.slug)}
-          onAuxClickCapture={(e) => handleProseAffiliateClick(e, post.slug)}
-          onContextMenuCapture={(e) => handleProseAffiliateClick(e, post.slug)}
-        />
-
-        {digitalGuideAudienceForArticle(post.slug) ? (
-          <DigitalGuideCard audience={digitalGuideAudienceForArticle(post.slug)} placement="blog_article" />
-        ) : null}
-
-        {/* Rekommenderade produkter – bara på köp-intent-artiklar med tillräckligt många matchningar */}
-        {showAds && allowsAutomaticProductPlacements(post.slug) && <RecommendedProducts
-          slug={post.slug}
-          title={post.title}
-          content={`${post.excerpt || ''} ${renderedArticleHtml || ''}`}
-          category={post.category}
-          tags={post.tags}
-          excerpt={post.excerpt}
-        />}
-
-        {/* Roterande Bonden.se-banner – 25% av artiklarna får ingen, resten fördelas jämnt */}
-
-
-        {/* Tags + Share */}
-        {post.tags && post.tags.length > 0 && (
-          <div className="flex items-center justify-between gap-4 flex-wrap mt-8 pt-6 border-t border-border/50">
-            <div className="flex items-center gap-2 flex-wrap">
-              {post.tags.map(tag => (
-                <Link key={tag} to={`/blogg/tagg/${encodeURIComponent(tag)}`}>
-                  <Badge variant="outline" className="text-[10px] cursor-pointer hover:bg-accent">#{tag}</Badge>
-                </Link>
-              ))}
+    <div className="min-h-dvh bg-[#faf4ed] dark:bg-background">
+      <ReadingProgress key={post.slug} />
+      <LandingNavbar />
+      <main id="main-content" tabIndex={-1} className="mx-auto !max-w-6xl px-5 pb-14 pt-20 sm:px-6 sm:pb-20">
+        <article id="guide-article">
+          <header className="mb-7 border-b border-border pb-7 sm:mb-10 sm:pb-10">
+            <nav aria-label="Brödsmulor" className="mb-3 flex flex-wrap items-center gap-x-3 text-sm text-[#005448] dark:text-primary">
+              <Link to="/blogg" className="inline-flex min-h-11 items-center gap-1.5 hover:underline">
+                <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Blogg
+              </Link>
+              {categoryLabel && <>
+                <span aria-hidden="true" className="text-muted-foreground">/</span>
+                <Link className="inline-flex min-h-11 items-center hover:underline" to={`/blogg/kategori/${post.category}`}>{categoryLabel}</Link>
+              </>}
+            </nav>
+            <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-10">
+              <div className="min-w-0">
+                <h1 className="text-balance font-serif text-3xl leading-[1.12] text-[#00372d] dark:text-foreground sm:text-4xl lg:text-5xl">
+                  {post.title}
+                </h1>
+                {post.excerpt && <p className="mt-4 max-w-prose text-base leading-relaxed text-foreground/80 sm:text-lg">{post.excerpt}</p>}
+                <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">{post.author_name}</span>
+                  {post.published_at && <time dateTime={post.published_at}>{formatSwedishDate(post.published_at)}</time>}
+                  <span>{readingMinutes} min läsning</span>
+                </div>
+                {updated && <p className="mt-1 text-sm text-muted-foreground">
+                  Uppdaterad <time dateTime={post.updated_at}>{formatSwedishDate(post.updated_at)}</time>
+                </p>}
+              </div>
+              <img
+                src={heroForPost(post)}
+                alt={post.title}
+                className="aspect-[2/1] w-full rounded-lg object-cover md:aspect-[4/3]"
+                width={1200}
+                height={675}
+                loading="eager"
+                decoding="async"
+                {...{ fetchpriority: 'high' }}
+              />
             </div>
-            <ShareButtons
-              url={`https://honsgarden.se/blogg/${post.slug}`}
-              title={post.title}
-              description={post.excerpt || ''}
-            />
-          </div>
-        )}
+          </header>
 
-        {/* Comments */}
-        <Suspense fallback={<Loader2 className="h-5 w-5 animate-spin text-muted-foreground mt-8" />}>
-          <BlogComments postId={post.id} />
-        </Suspense>
-
-        {/* Author box (E-E-A-T) */}
-        <div className="mt-12 rounded-2xl border border-border/50 bg-card/70 p-5 sm:p-6 flex items-start gap-4">
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-xl shrink-0" aria-hidden="true">✍️</div>
-          <div className="flex-1 min-w-0">
-            <p className="font-serif text-base text-foreground">
-              {post.author_name && post.author_name !== 'Hönsgården' ? post.author_name : 'Redaktionen på Hönsgården'}
-            </p>
-            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-              {post.slug === 'honsvakt-checklista-overlamning'
-                ? 'AI-assisterad originalguide, skriven med ChatGPT. Arbetsmallen är ett redaktionellt förslag.'
-                : 'Praktiska guider om hönsskötsel, ägg, foder och hållbart liv på landet.'}
-            </p>
-            <p className="text-[11px] text-muted-foreground mt-2">
-              {post.published_at && (
-                <>Publicerad {new Date(post.published_at).toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' })}</>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,43rem)_minmax(0,1fr)] lg:gap-x-14">
+            <ContentToc key={post.slug} target="#guide-article-content" />
+            <div className="w-full min-w-0 max-w-[43rem] lg:col-start-1 lg:row-start-1">
+              <p className="mb-5 text-sm leading-relaxed text-muted-foreground">{AD_DISCLOSURE_TEXT}</p>
+              <div
+                id="guide-article-content"
+                className="prose-custom [overflow-wrap:break-word] [&_p>a:not([class])]:underline [&_li>a:not([class])]:underline [&_a]:underline-offset-2"
+                dangerouslySetInnerHTML={{ __html: renderedArticleHtml }}
+                onMouseDownCapture={(e) => handleProseAffiliateClick(e, post.slug)}
+                onAuxClickCapture={(e) => handleProseAffiliateClick(e, post.slug)}
+                onContextMenuCapture={(e) => handleProseAffiliateClick(e, post.slug)}
+              />
+              {post.slug === 'honsvakt-checklista-overlamning' && (
+                <p className="mt-6 text-sm text-muted-foreground">AI-assisterad originalguide, skriven med ChatGPT. Arbetsmallen är ett redaktionellt förslag.</p>
               )}
-              {post.updated_at && post.published_at && post.updated_at > post.published_at && (
-                <> · Uppdaterad {new Date(post.updated_at).toLocaleDateString('sv-SE', { year: 'numeric', month: 'long', day: 'numeric' })}</>
-              )}
-            </p>
-          </div>
-        </div>
-
-        {/* Final CTA (logged-out only) */}
-        {!isAuthenticated && (
-          <div className="mt-8">
-            <ArticleCta category={post.category} variant="final" />
-          </div>
-        )}
-
-        {/* Newsletter signup */}
-        <div className="mt-8">
-          <NewsletterSignup
-            title="Hönstips i inkorgen — en gång i månaden"
-            description="Säsongsråd, nya guider och smarta tips för dig med höns. Inget spam, avsluta när du vill."
-          />
-        </div>
-
-        {/* Related posts */}
-        {(() => {
-          const otherPosts = allPosts.filter(p => p.slug !== slug);
-          if (otherPosts.length === 0) return null;
-
-          // Score relevance: shared tags + same category
-          const postTags = new Set(post.tags || []);
-          const scored = otherPosts.map(p => {
-            let score = 0;
-            if (p.category === post.category) score += 2;
-            (p.tags || []).forEach(t => { if (postTags.has(t)) score += 1; });
-            return { ...p, score };
-          });
-          scored.sort((a, b) => b.score - a.score || (new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime()));
-          const seenImages = new Set<string>();
-          const related = scored.filter(p => { const image = heroForPost(p); if (seenImages.has(image)) return false; seenImages.add(image); return true; }).slice(0, 3);
-
-          return (
-            <div className="mt-14 pt-8 border-t border-border/50">
-              <h2 className="font-serif text-xl text-foreground mb-5 flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-primary" /> Fler artiklar
-              </h2>
-              <div className="grid gap-4 sm:grid-cols-3">
-                {related.map(r => (
-                  <Link key={r.id} to={`/blogg/${r.slug}`} className="group">
-                    <div className="rounded-xl border border-border/50 overflow-hidden hover:shadow-md transition-all duration-300 h-full bg-card">
-                      {heroForPost(r) ? (
-                        <div className="aspect-video overflow-hidden">
-                          <img src={heroForPost(r)} alt={r.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
-                        </div>
-                      ) : (
-                        <div className="aspect-video bg-gradient-to-br from-primary/8 to-accent/8 flex items-center justify-center">
-                          <BookOpen className="h-6 w-6 text-primary/30" />
-                        </div>
-                      )}
-                      <div className="p-3 space-y-1">
-                        <h3 className="font-serif text-sm text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2">
-                          {r.title}
-                        </h3>
-                        {r.excerpt && (
-                          <p className="text-xs text-muted-foreground line-clamp-2">{r.excerpt}</p>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
-                ))}
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                {post.tags?.length > 0 && <nav aria-label="Artikelns taggar" className="flex flex-wrap gap-x-3">
+                  {post.tags.map(tag => (
+                    <Link key={tag} className="inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4" to={`/blogg/tagg/${encodeURIComponent(tag)}`}>#{tag}</Link>
+                  ))}
+                </nav>}
+                <div className="[&_a]:min-h-11 [&_a]:min-w-11 [&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_button]:min-h-11 [&_button]:min-w-11 [&_button]:inline-flex [&_button]:items-center [&_button]:justify-center">
+                  <ShareButtons url={`https://honsgarden.se/blogg/${post.slug}`} title={post.title} description={post.excerpt || ''} />
+                </div>
               </div>
             </div>
-          );
-        })()}
-      </article>
-
-
-      <div className="order-first lg:order-last min-w-0 lg:sticky lg:top-24 self-start"><ContentToc target="#guide-article-content" /></div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-border/50 mt-16 py-8 px-4">
-        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} Hönsgården</span>
-          <div className="flex gap-4">
-            <Link to="/" className="hover:text-foreground transition-colors">Startsidan</Link>
-            <Link to="/blogg" className="hover:text-foreground transition-colors">Blogg</Link>
-            <Link to="/om-oss" className="hover:text-foreground transition-colors">Om oss</Link>
-            <Link to="/verktyg/aggkalkylator" className="hover:text-foreground transition-colors">Äggkalkylator</Link>
-            <Link to="/terms" className="hover:text-foreground transition-colors">Villkor</Link>
           </div>
+        </article>
+
+        {related.length > 0 && (
+          <section aria-labelledby="related-guides" className="mt-10 border-y border-border py-6 sm:py-8">
+            <div className="mb-3 flex items-baseline justify-between gap-4">
+              <h2 id="related-guides" className="font-serif text-2xl text-[#00372d] dark:text-foreground">Fler artiklar</h2>
+              <Link to="/blogg" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm text-primary underline underline-offset-4">Alla guider <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+            </div>
+            <ul className="grid gap-x-7 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map(item => (
+                <li key={item.slug}>
+                  <Link to={`/blogg/${item.slug}`} className="group flex h-full items-center gap-3">
+                    <img src={heroForPost(item)} alt="" width={88} height={76} loading="lazy" className="h-[4.75rem] w-[5.5rem] shrink-0 rounded-md object-cover" />
+                    <span className="min-w-0 space-y-1">
+                      {blogCategoryLabel(item.category) && <span className="block text-xs text-muted-foreground">{blogCategoryLabel(item.category)}</span>}
+                      <span className="block font-serif leading-snug text-foreground group-hover:underline">{item.title}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="max-w-[43rem]">
+          {digitalGuideAudienceForArticle(post.slug) && (
+            <DigitalGuideCard audience={digitalGuideAudienceForArticle(post.slug)} placement="blog_article" />
+          )}
+          {showAds && allowsAutomaticProductPlacements(post.slug) && (
+            <RecommendedProducts
+              slug={post.slug}
+              title={post.title}
+              content={`${post.excerpt || ''} ${renderedArticleHtml || ''}`}
+              category={post.category}
+              tags={post.tags}
+              excerpt={post.excerpt}
+            />
+          )}
+          <Suspense fallback={<Loader2 aria-label="Hämtar kommentarer" className="mt-8 h-5 w-5 animate-spin text-muted-foreground" />}>
+            <BlogComments postId={post.id} />
+          </Suspense>
+          {!isAuthenticated && <ArticleCta category={post.category} variant="final" />}
         </div>
-      </footer>
+      </main>
+      <LandingFooter />
     </div>
   );
 }

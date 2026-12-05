@@ -1,5 +1,3 @@
-import React from 'react';
-import { Bird } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { brandName } from '@/lib/brand';
@@ -7,7 +5,6 @@ import { brandName } from '@/lib/brand';
 interface FooterLink {
   labelKey: string;
   href: string;
-  external?: boolean;
 }
 
 const columns: { titleKey: string; links: FooterLink[] }[] = [
@@ -27,8 +24,9 @@ const columns: { titleKey: string; links: FooterLink[] }[] = [
   {
     titleKey: 'columns.guides',
     links: [
-      { labelKey: 'links.egg_calculator', href: '/verktyg/aggkalkylator' },
       { labelKey: 'links.chicken_egg_guides', href: '/blogg' },
+      { labelKey: 'links.breeds', href: '/honsraser-lista' },
+      { labelKey: 'links.egg_calculator', href: '/verktyg/aggkalkylator' },
       { labelKey: 'links.how_many_eggs', href: '/blogg/hur-manga-agg-lagger-en-hona' },
       { labelKey: 'links.beginner_guide', href: '/blogg/skaffa-hons-nyborjare' },
     ],
@@ -47,7 +45,6 @@ const columns: { titleKey: string; links: FooterLink[] }[] = [
   {
     titleKey: 'columns.support',
     links: [
-      { labelKey: 'links.help', href: 'mailto:info@auroramedia.se' },
       { labelKey: 'links.contact', href: 'mailto:info@auroramedia.se' },
       { labelKey: 'links.about', href: '/om-oss' },
       { labelKey: 'links.privacy', href: '/integritet' },
@@ -60,46 +57,39 @@ export default function LandingFooter() {
   const { t } = useTranslation('footer');
   const brand = brandName();
   return (
-    <footer data-landing-footer className="relative z-10 bg-[#1c2e1a] text-[#d4e8ce]">
-      <div className="container max-w-6xl mx-auto px-5 sm:px-6 py-12 sm:py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <Bird className="h-5 w-5 text-[#7cb36b]" aria-hidden="true" />
-              <span className="font-serif text-lg text-white">{brand}</span>
-            </div>
-            <p className="text-sm text-[#a8c9a0] leading-relaxed mb-4">
-              {t('tagline')}
-            </p>
-            <p className="text-xs text-[#a8c9a0]">{t('copyright', { year: new Date().getFullYear(), brand })}</p>
+    <footer data-landing-footer className="relative z-10 border-t border-[#00372d]/20 bg-[#faf4ed] text-[#00372d]">
+      <div className="mx-auto max-w-6xl px-5 py-10 sm:px-6 sm:py-14">
+        <div className="grid gap-x-8 gap-y-9 lg:grid-cols-[1.15fr_3fr]">
+          <a href="/" className="self-start justify-self-start font-serif text-3xl tracking-tight">{brand}</a>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-4 sm:gap-x-6">
+            {columns.map((col) => {
+              const title = t(col.titleKey);
+              return (
+                <div key={col.titleKey}>
+                  <h2 className="mb-2 text-sm font-semibold">{title}</h2>
+                  <nav aria-label={title} className="grid justify-items-start">
+                    {col.links.map((link) => (
+                      <a
+                        key={link.labelKey}
+                        href={link.href}
+                        className="inline-flex items-center py-1.5 text-sm leading-snug text-[#285248] hover:underline underline-offset-4"
+                      >
+                        {t(link.labelKey)}
+                      </a>
+                    ))}
+                  </nav>
+                </div>
+              );
+            })}
           </div>
-
-          {columns.map((col) => {
-            const title = t(col.titleKey);
-            return (
-              <div key={col.titleKey}>
-                <h3 className="font-serif text-sm text-[#e8f5e4] mb-3">{title}</h3>
-                <nav className="space-y-2" aria-label={title}>
-                  {col.links.map((link) => (
-                    <a
-                      key={link.labelKey}
-                      href={link.href}
-                      className="block text-sm text-[#a8c9a0] hover:text-white transition-colors"
-                      {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    >
-                      {t(link.labelKey)}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            );
-          })}
         </div>
 
-        <div className="mt-10 pt-8 border-t border-white/10">
-          <div className="max-w-md">
+        <div className="mt-8 flex flex-col gap-6 border-t border-[#00372d]/20 pt-6 sm:mt-10 sm:flex-row sm:items-end sm:justify-between">
+          <div className="w-full max-w-md">
+            <h2 className="mb-3 text-base font-semibold">{t('newsletter')}</h2>
             <NewsletterSignup variant="inline" />
           </div>
+          <p className="text-sm text-[#285248]">{t('copyright', { year: new Date().getFullYear(), brand })}</p>
         </div>
       </div>
     </footer>

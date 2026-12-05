@@ -1,0 +1,192 @@
+.blog-archive {
+  --archive-paper: #faf4ed;
+  --archive-ink: #19362f;
+  --archive-muted: #545f56;
+  --archive-line: #c9cdc0;
+  color: var(--archive-ink);
+  background: var(--archive-paper);
+}
+
+.dark .blog-archive {
+  --archive-paper: hsl(var(--background));
+  --archive-ink: hsl(var(--foreground));
+  --archive-muted: hsl(var(--muted-foreground));
+  --archive-line: hsl(var(--border));
+}
+
+.archive-main {
+  width: min(100% - 2.5rem, 65rem);
+  margin-inline: auto;
+  padding-block: 5.5rem 3.5rem;
+}
+
+.archive-breadcrumb, .archive-post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .75rem;
+  color: var(--archive-muted);
+  font-size: .8125rem;
+}
+
+.archive-breadcrumb a, .archive-account a, .archive-status button, .archive-read {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.archive-breadcrumb a { padding-block: .5rem; }
+.archive-heading { margin: 1.5rem 0; }
+.archive-heading h1, .archive-post h2 {
+  font-family: "Young Serif", Georgia, serif;
+  color: inherit;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.archive-heading h1 {
+  max-width: 19ch;
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  letter-spacing: -.04em;
+  line-height: 1.06;
+}
+
+.archive-heading p, .archive-post-body > p {
+  color: var(--archive-muted);
+  line-height: 1.6;
+}
+
+.archive-heading p { max-width: 63ch; margin-top: 1rem; }
+.archive-search {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  max-width: 34rem;
+  min-height: 3rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--archive-line);
+  border-radius: .45rem;
+  background: hsl(var(--card));
+}
+
+.archive-search:focus-within, .archive-main :is(a, button, select, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.archive-search input {
+  min-width: 0;
+  flex: 1;
+  padding-block: .65rem;
+  color: inherit;
+  background: transparent;
+}
+
+.archive-search input::placeholder {
+  color: var(--archive-muted);
+  opacity: 1;
+}
+
+.archive-search input:focus { outline: none; }
+.archive-search input::-webkit-search-cancel-button { display: none; }
+.archive-search button { min-height: 2.75rem; font-size: .8125rem; text-decoration: underline; }
+.archive-navigation, .archive-tags { margin-block: .9rem 1.4rem; }
+.archive-topics { display: flex; flex-wrap: wrap; column-gap: 1.45rem; }
+.archive-topics a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-bottom: 2px solid transparent;
+  font-size: .9375rem;
+}
+
+.archive-topics a:hover, .archive-topics a[aria-current] { border-bottom-color: currentColor; }
+.archive-topics a[aria-current] { font-weight: 650; }
+.archive-topic-select { display: none; }
+.archive-status, .archive-account, .archive-more { border-top: 1px solid var(--archive-line); padding-block: 1.5rem; }
+.archive-status button, .archive-account a, .archive-more summary, .archive-tags summary { min-height: 2.75rem; align-content: center; }
+.archive-tags summary, .archive-more summary { width: fit-content; cursor: pointer; font-weight: 600; }
+.archive-count { margin: 1rem 0; font-size: .9rem; }
+.archive-posts { margin: 0; padding: 0; list-style: none; }
+.archive-post {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 4vw, 2.75rem);
+  padding-block: 1.4rem;
+  border-top: 1px solid var(--archive-line);
+}
+
+.archive-post img {
+  width: clamp(6rem, 21vw, 12rem);
+  aspect-ratio: 4/3;
+  flex: none;
+  object-fit: cover;
+  border-radius: .45rem;
+}
+
+.archive-post-body { min-width: 0; }
+.archive-post h2 {
+  margin-block: .35rem;
+  font-size: clamp(1.3rem, 2.6vw, 2rem);
+  letter-spacing: -.025em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+.archive-post:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
+}
+.archive-post-meta > :not(:first-child)::before { content: '·'; padding-right: .75rem; }
+.archive-post-body > p { max-width: 68ch; }
+.archive-lead {
+  align-items: stretch;
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+  border: none;
+  margin-block: 0 1rem;
+  background: #00372d;
+  color: #faf4ed;
+  border-radius: .8rem;
+}
+
+.archive-lead img { width: 40%; min-height: 100%; border-radius: 0; }
+.archive-lead .archive-post-body { align-self: center; padding: clamp(1.3rem, 3vw, 2.5rem); }
+.archive-lead .archive-post-meta, .archive-lead .archive-post-body > p { color: #d7e5d9; }
+.archive-lead h2 { margin-block: .65rem; font-size: clamp(1.75rem, 3.2vw, 2.65rem); }
+.archive-read { display: inline-block; margin-top: 1.1rem; font-size: .9375rem; }
+.archive-shop { margin-top: 2rem; }
+.archive-account { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1rem; }
+.archive-account a { display: inline-flex; align-items: center; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .archive-main { padding-top: 4.75rem; }
+  .archive-heading { margin-block: 1rem 1.2rem; }
+  .archive-heading p { margin-top: .75rem; }
+  .archive-navigation .archive-topics { display: none; }
+  .archive-topic-select { display: flex; gap: .85rem; align-items: center; font-size: .9rem; }
+  .archive-topic-select select {
+    min-width: 0;
+    flex: 1;
+    min-height: 2.75rem;
+    max-width: 100%;
+    padding: .5rem 2rem .5rem .75rem;
+    border: 1px solid var(--archive-line);
+    border-radius: .4rem;
+    background: var(--archive-paper);
+    color: inherit;
+  }
+  .archive-post { align-items: flex-start; gap: 1rem; }
+  .archive-post:not(.archive-lead) img { width: 22%; aspect-ratio: 1; }
+  .archive-post:not(.archive-lead) .archive-post-meta { column-gap: .4rem; font-size: .75rem; }
+  .archive-post:not(.archive-lead) .archive-post-meta > :not(:first-child)::before { padding-right: .4rem; }
+  .archive-post:not(.archive-lead) .archive-post-body > p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: .9375rem;
+  }
+  .archive-lead { flex-direction: column; gap: 0; }
+  .archive-lead img { aspect-ratio: 2.1; width: 100%; }
+  .archive-lead .archive-post-body { align-self: stretch; }
+}

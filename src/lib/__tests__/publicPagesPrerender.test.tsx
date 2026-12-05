@@ -2,8 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 // The newsletter form imports the client; rendering never calls it.
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
-import { forSwedishSite, PUBLIC_TOOL_PAGES, renderLandingNavigation, renderPublicTools } from '../../../scripts/render-public-pages';
-import { extractH1Texts } from '@/lib/prerenderTopicPages';
+import { forSwedishSite, PUBLIC_TOOL_PAGES, renderLandingNavigation, renderPublicTools, renderHomeIntroduction } from '../../../scripts/render-public-pages';
+import { extractH1Texts, renderHomeTopicBody } from '@/lib/prerenderTopicPages';
 
 // Same environment as the build: no window, so the markup is what crawlers get before JavaScript.
 describe('prerendered tool pages and landing menu', () => {
@@ -27,10 +27,26 @@ describe('prerendered tool pages and landing menu', () => {
   it('renders the landing menu and the footer with Swedish labels', () => {
     const { navbar, footer } = renderLandingNavigation();
     for (const href of ['/blogg', '/priser', '/marknad', '/verktyg/aggkalkylator']) expect(navbar).toContain(`href="${href}"`);
+    const mobileMenu = navbar.match(/<details\b[\s\S]*?<\/details>/)?.[0];
+    expect(mobileMenu).toMatch(/<summary\b/);
+    expect(mobileMenu).toContain('href="/blogg"');
+    expect(mobileMenu).toContain('href="/login?mode=register"');
     expect(navbar).not.toContain('opacity:0');
     expect(footer).toMatch(/href="\/integritet"[^>]*>Integritetspolicy<\/a>/);
     expect(footer).toMatch(/href="\/agglogg"[^>]*>Digital ägglogg<\/a>/);
     expect(footer).not.toMatch(/links\.|columns\.|Honsgarden/);
+  });
+
+  it('renders the same home photo, headline and guide links before JavaScript', () => {
+    const html = renderHomeTopicBody(renderHomeIntroduction());
+    expect(extractH1Texts(html)).toEqual(['Lite enklare att ha höns. Lite roligare att följa dem.']);
+    for (const href of ['/blogg', '/blogg/kopa-hons', '/blogg/bygga-honshus', '/blogg/bast-honsras-sverige', '/demo']) {
+      expect(html).toContain(`href="${href}"`);
+    }
+    expect(html).toContain('src="/hero-home.jpg"');
+    expect(html).toMatch(/fetchpriority="high"/i);
+    expect(html).not.toContain('opacity:0');
+    expect(html).toContain('id="main-content" tabindex="-1"');
   });
 
   it('shows animated elements and uses the Swedish name before JavaScript runs', () => {

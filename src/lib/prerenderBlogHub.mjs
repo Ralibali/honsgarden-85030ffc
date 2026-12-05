@@ -191,8 +191,8 @@ export function renderBlogIndexBody({ posts = [], categoryMeta = {}, latestCount
 <h1 class="text-3xl sm:text-4xl font-serif text-foreground mb-3">${escapeHtml(BLOG_INDEX_H1)}</h1>
 <p class="text-muted-foreground max-w-xl">${escapeHtml(BLOG_INDEX_INTRO)}</p>
 ${renderCategoryNav(categories)}
-${afterIntroHtml}
 <section class="mt-8"><h2 class="font-serif text-2xl mb-3">Senaste artiklarna</h2>${renderPostList(sorted.slice(0, latestCount))}</section>
+${afterIntroHtml}
 ${sections}${otherSection}`);
 }
 

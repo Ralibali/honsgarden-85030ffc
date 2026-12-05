@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import React, { lazy, Suspense, useEffect } from 'react';
 import LandingNavbar from '@/components/LandingNavbar';
 import LandingHeroV3 from '@/components/landing/LandingHeroV3';
+import LandingGuides from '@/components/landing/LandingGuides';
 import ContextualShopCta from '@/components/ContextualShopCta';
 import { useSeo } from '@/hooks/useSeo';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -138,20 +139,19 @@ export default function IndexUpdated() {
   });
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-dvh overflow-x-hidden">
-      <div className="hg-home-v3">
+    <div className="hg-home-v3 hg-public-home">
         <Suspense fallback={null}><StickyMobileCTA /></Suspense>
         <LandingNavbar />
 
+        <main id="main-content" tabIndex={-1}>
         <LandingHeroV3 />
+        <LandingGuides />
 
         {/* Funktioner som bento-rutnät */}
         <section id="funktioner" className="scroll-mt-20 py-16 sm:py-24" style={{ background: 'var(--hg-cream)' }}>
           <div className="container max-w-6xl mx-auto px-5 sm:px-6">
             <SectionHeading
-              eyebrow="Funktioner"
-              title="Allt hönsägaren behöver – i ett lugnt arbetsbord"
-              desc="Hönsgården är inte bara en ägglogg. Det är platsen där flocken, vardagen, ekonomin och försäljningen hänger ihop."
+              title="Det här kan du göra i appen"
             />
             <motion.div
               variants={staggerContainer}
@@ -279,9 +279,7 @@ export default function IndexUpdated() {
         <section id="priser" className="scroll-mt-20 py-16 sm:py-24" style={{ background: 'var(--hg-cream-2)' }}>
           <div className="container max-w-5xl mx-auto px-5 sm:px-6">
             <SectionHeading
-              eyebrow="Priser"
-              title="Börja gratis – uppgradera när du vill ha mer hjälp"
-              desc="Gratis ger dig grunden. Plus ger mer AI, insikter, rapporter och obegränsad användning."
+              title="Gratis eller Plus"
             />
 <PublicPricing />
           </div>
@@ -332,9 +330,9 @@ export default function IndexUpdated() {
           </div>
         </section>
 
+        </main>
         <Suspense fallback={null}><LandingFooter /></Suspense>
-      </div>
-    </main>
+    </div>
   );
 }
 
