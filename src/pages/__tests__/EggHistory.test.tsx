@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Eggs from '@/pages/Eggs';
 import type { EggLog } from '@/lib/api';
+import { toast } from '@/hooks/use-toast';
+import { enqueueEggLog } from '@/lib/offlineQueue';
 
 const mocks = vi.hoisted(() => ({ getEggs: vi.fn(), getHens: vi.fn(), update: vi.fn(), create: vi.fn() }));
 vi.mock('@/lib/api', () => ({ api: {
@@ -14,10 +16,9 @@ vi.mock('@/lib/api', () => ({ api: {
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
 vi.mock('@/hooks/useActiveKarens', () => ({ useActiveKarens: () => ({ data: [] }) }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }));
+vi.mock('@/lib/offlineQueue', () => ({ enqueueEggLog: vi.fn() }));
 vi.mock('@/lib/personalRecords', () => ({ checkPersonalRecords: () => [], recordLabel: vi.fn() }));
-vi.mock('@/components/EggSuccessAnimation', () => ({ EggSuccessAnimation: () => null }));
 vi.mock('@/components/PersonalRecordToast', () => ({ PersonalRecordToast: () => null }));
-vi.mock('@/components/FeatureSuggestionToast', () => ({ FeatureSuggestionToast: () => null }));
 
 const original = { id: 'original', date: '2026-08-01', count: 8, hen_id: 'hen', flock_id: 'flock', notes: 'Original note', user_id: 'owner', created_at: '', weather: null, client_id: null } as EggLog;
 let rows: EggLog[];
@@ -139,12 +140,18 @@ describe('egg book history flow', () => {
   });
 
   it('adds eggs to any previous date through the direct backfill entry point', async () => {
+    let finishSave: (value: EggLog) => void;
+    mocks.create.mockImplementationOnce(() => new Promise<EggLog>((resolve) => { finishSave = resolve; }));
     mount('/app/eggs?log=1');
     fireEvent.change(await screen.findByLabelText('Datum', { exact: true }), { target: { value: '2025-04-03' } });
     fireEvent.change(screen.getByLabelText('Antal ägg', { exact: true }), { target: { value: '6' } });
     fireEvent.click(screen.getByRole('button', { name: 'Spara 6 ägg' }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ date: '2025-04-03', count: 6 })));
+    expect(toast).not.toHaveBeenCalled();
+    finishSave!({ ...original, date: '2025-04-03', count: 6 });
     await waitFor(() => expect(screen.getByLabelText('Hitta en dag')).toHaveValue('2025-04-03'));
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith({ title: '6 ägg sparade för 3 april 2025', description: undefined });
   });
 
   it('opens the requested report date and saves an explicit zero only after confirmation', async () => {
@@ -155,6 +162,20 @@ describe('egg book history flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Jag kollade – inga ägg' }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ date: '2025-04-04', count: 0 })));
     await waitFor(() => expect(screen.getByLabelText('Hitta en dag')).toHaveValue('2025-04-04'));
+    expect(toast).toHaveBeenCalledWith({ title: 'Kontroll sparad för 4 april 2025 · 0 ägg', description: undefined });
+  });
+
+  it('reports local storage when a network failure sends the egg to the offline queue', async () => {
+    mocks.create.mockRejectedValueOnce(new Error('Failed to fetch'));
+    mount('/app/eggs?log=1&date=2025-04-04');
+    fireEvent.change(await screen.findByLabelText('Antal ägg', { exact: true }), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Spara 1 ägg' }));
+    await waitFor(() => expect(enqueueEggLog).toHaveBeenCalledWith(expect.objectContaining({ date: '2025-04-04', count: 1 })));
+    await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+    expect(toast).toHaveBeenCalledWith({
+      title: '1 ägg sparat för 4 april 2025',
+      description: 'Sparat på den här enheten. Synkas när du har uppkoppling.',
+    });
   });
 
   it('corrects an existing date and count, refreshes totals and keeps the row identity', async () => {
@@ -191,6 +212,8 @@ describe('egg book history flow', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Spara 9 ägg' })).toBeEnabled());
     expect(screen.getByLabelText('Antal ägg')).toHaveValue(9);
     expect(screen.getByLabelText('Datum', { exact: true })).toHaveValue('2026-07-12');
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
   });
 
   it('makes old dates reachable and keeps all entries of a busy day visible in both views', async () => {

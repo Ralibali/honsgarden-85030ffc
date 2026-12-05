@@ -21,13 +21,21 @@ function key(userId: string | undefined | null, type: RecordType) {
 
 function read(userId: string | undefined | null, type: RecordType): number {
   if (typeof window === 'undefined') return 0;
-  const v = parseInt(localStorage.getItem(key(userId, type)) || '0', 10);
-  return Number.isFinite(v) ? v : 0;
+  try {
+    const v = parseInt(window.localStorage.getItem(key(userId, type)) || '0', 10);
+    return Number.isFinite(v) ? v : 0;
+  } catch {
+    return 0;
+  }
 }
 
 function write(userId: string | undefined | null, type: RecordType, value: number) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(key(userId, type), String(value));
+  try {
+    window.localStorage.setItem(key(userId, type), String(value));
+  } catch {
+    // Egg history still provides the record comparison if persistence is unavailable.
+  }
 }
 
 /**

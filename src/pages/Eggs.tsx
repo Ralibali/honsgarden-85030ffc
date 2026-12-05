@@ -1,9 +1,10 @@
 import { colorSummary, type EggShellDetails } from '@/lib/eggColors';
 import { isIsoDay } from '@/lib/isoDay';
 import { invalidateEggQueries } from '@/lib/eggQueryCache';
+import { eggLogReceipt } from '@/lib/eggLogReceipt';
 import QueryNotice from '@/components/QueryNotice';
 import { isActiveHen } from '@/lib/farmMetrics';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { localCalendarDate, todayLocal } from '@/lib/datetime';
 import { Button } from '@/components/ui/button';
@@ -24,12 +25,10 @@ import { EggEditDialog } from '@/components/eggs/EggEditDialog';
 import { Input } from '@/components/ui/input';
 import { EggGroupedView } from '@/components/eggs/EggGroupedView';
 import { EggListView } from '@/components/eggs/EggListView';
-import { EggSuccessAnimation } from '@/components/EggSuccessAnimation';
 import { PersonalRecordToast, type PersonalRecordToastData } from '@/components/PersonalRecordToast';
-import { FeatureSuggestionToast } from '@/components/FeatureSuggestionToast';
 import EmptyState from '@/components/EmptyState';
 import { checkPersonalRecords, recordLabel } from '@/lib/personalRecords';
-import { feedbackCelebrate } from '@/lib/feedback';
+import { feedbackCelebrate, feedbackTap } from '@/lib/feedback';
 import { useAuth } from '@/hooks/useAuth';
 import { saveEggLog } from '@/lib/saveEggLog';
 
@@ -63,9 +62,6 @@ export default function Eggs() {
   const [historyDate, setHistoryDate] = useState('');
   const [visibleDays, setVisibleDays] = useState(14);
   const [viewMode, setViewMode] = useState<'grouped' | 'list'>('grouped');
-  const [showAnimation, setShowAnimation] = useState(false);
-  const [animCount, setAnimCount] = useState(0);
-  const [showSuggestion, setShowSuggestion] = useState(false);
   const [recordToast, setRecordToast] = useState<PersonalRecordToastData | null>(null);
 
   const { data: eggs = [], isLoading, isError, refetch } = useQuery({
@@ -89,26 +85,12 @@ export default function Eggs() {
 
   const activeHens = hens.filter(isActiveHen);
 
-  const { data: feedRecords = [] } = useQuery({ queryKey: ['feed-records'], queryFn: () => api.getFeedRecords(), staleTime: 60_000 });
-  const { data: transactions = [] } = useQuery({ queryKey: ['transactions'], queryFn: () => api.getTransactions(), staleTime: 60_000 });
-  const { data: chores = [] } = useQuery({ queryKey: ['daily-chores'], queryFn: () => api.getDailyChores(), staleTime: 60_000 });
-
-  const unusedFeatures: ('feed' | 'finance' | 'chores')[] = [];
-  if (feedRecords.length === 0) unusedFeatures.push('feed');
-  if (transactions.length === 0) unusedFeatures.push('finance');
-  if (chores.length === 0) unusedFeatures.push('chores');
-
-  const handleAnimationDone = useCallback(() => {
-    setShowAnimation(false);
-    toast({ title: `Snyggt, ${animCount} ägg är loggade! 🥚` });
-    if (unusedFeatures.length > 0) setShowSuggestion(true);
-  }, [animCount, unusedFeatures.length]);
-
   const refreshEggData = () => {
     void invalidateEggQueries(queryClient);
   };
 
   const createMutation = useMutation({
+    networkMode: 'always',
     mutationFn: async (data: EggFormInput): Promise<CreateEggResult> => {
       const weather = navigator.onLine ? await api.fetchEggLogWeatherSnapshot(data.date).catch(() => null) : null;
       return saveEggLog(user?.id, { ...data, weather, analytics_source: 'eggs_page' }, api.createEggRecord);
@@ -131,20 +113,14 @@ export default function Eggs() {
           } as PendingEggLog);
           return next;
         });
-        toast({ title: 'Sparat offline 📡', description: 'Synkas automatiskt när du får täckning.' });
       } else {
         refreshEggData();
       }
 
+      toast(eggLogReceipt(variables.count, variables.date, isOffline));
       setHistoryDate(variables.date);
-
       setShowForm(false);
-      if (variables.count === 0) {
-        if (!isOffline) toast({ title: 'Kontrollen är sparad · 0 ägg', description: variables.date });
-        return;
-      }
-      setAnimCount(variables.count);
-      setShowAnimation(true);
+      if (variables.count === 0) return;
 
       const updatedEggs = [...eggs, { date: variables.date, count: variables.count }];
       const records = checkPersonalRecords(user?.id, updatedEggs, variables.date);
@@ -156,10 +132,13 @@ export default function Eggs() {
             title: recordLabel(r.type),
             subtitle: r.previous > 0 ? `Tidigare: ${r.previous} ägg` : 'Första riktiga toppnoteringen',
             value: r.value,
+            date: variables.date,
             unit: r.type === 'day' ? 'ägg / dag' : 'ägg / 7 dagar',
           });
           feedbackCelebrate();
         }, 600);
+      } else {
+        feedbackTap();
       }
     },
     onError: (err) => toast({
@@ -450,13 +429,7 @@ export default function Eggs() {
       ) : null}
 
       {editingEntry && <EggEditDialog key={editingEntry.id} entry={editingEntry} isPending={updateMutation.isPending} error={updateMutation.error?.message ?? null} onSave={(changes) => updateMutation.mutate({ entry: editingEntry, changes })} onClose={() => setEditingEntry(null)} />}
-      <EggSuccessAnimation show={showAnimation} count={animCount} onDone={handleAnimationDone} />
       <PersonalRecordToast record={recordToast} onDone={() => setRecordToast(null)} />
-      <FeatureSuggestionToast
-        show={showSuggestion}
-        unusedFeatures={unusedFeatures}
-        onDismiss={() => setShowSuggestion(false)}
-      />
     </div>
   );
 }

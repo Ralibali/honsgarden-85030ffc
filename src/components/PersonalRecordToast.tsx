@@ -296,7 +296,7 @@ export function PersonalRecordToast({ record, onDone }: Props) {
                 className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg"
                 initial={{ rotate: -20, scale: 0 }}
                 animate={{ rotate: [-20, 8, -4, 0], scale: [0, 1.2, 0.95, 1] }}
-                transition={{ type: 'spring', stiffness: 300, damping: 12, delay: 0.05 }}
+                transition={{ type: 'tween', duration: 0.45, delay: 0.05 }}
               >
                 <Trophy className="h-7 w-7 text-white drop-shadow" />
               </motion.div>
