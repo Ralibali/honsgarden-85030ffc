@@ -5,13 +5,15 @@
   "previous_sha256": "a91c9fdb362c37b2882048074d2200a10b3dbbece958d6b7ec7b51485a98f917",
   "exported_at": "2026-11-29T00:29:37Z",
   "export_run": "https://github.com/Ralibali/honsgarden-85030ffc/actions/runs/46206592866",
-  "reason": "Artikeln var tunn (cirka 480 ord), påstod egen erfarenhet som inte kan beläggas, hade \"bäst i test\" i taggar och metatitel och länkade till Granngården som sponsrad länk utan avtal. Omskriven till sajtens byggguide för sökordet \"bygga hönshus\" (cirka 590 sökningar/mån, position 47): regler, storlek, ritning steg för steg, grund och material, ventilation, isolering, inredning och rovdjursskydd. Mått följer riktmärkena i honshus-guide.",
+  "reason": "Artikeln var tunn (cirka 480 ord), påstod egen erfarenhet som inte kan beläggas, hade \"bäst i test\" i taggar och metatitel och länkade till Granngården som sponsrad länk utan avtal. Omskriven till sajtens byggguide för sökordet \"bygga hönshus\" (cirka 590 sökningar/mån, position 47): regler, storlek, ritning steg för steg, grund och material, ventilation, isolering, inredning och rovdjursskydd. Mått följer riktmärkena i honshus-guide. Faktagranskad 2026-12-04–05: kravet på dagsljus, utfodring under tak, att måtten är minimimått, kommunens tillstånd och förbudet mot elstötar i 2 kap. 16–17 §§ djurskyddsförordningen bygger nu på Länsstyrelsen i Västmanland och förordningstexten. Sittpinnarna följer sittpinneguiden, påståenden utan belägg är borttagna och en ny export 2026-12-04 (körning 47445713646) visar att databasen fortfarande har den tidigare texten.",
   "author": "Claude",
-  "quality_checked_at": "2026-11-29T00:32:00.000Z",
+  "quality_checked_at": "2026-12-05T00:23:32Z",
   "source_urls": [
     "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/registrering-och-godkannande",
     "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/matt-i-stall-och-utrymmen",
-    "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/skotsel-och-stallmiljo"
+    "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/skotsel-och-stallmiljo",
+    "https://www.lansstyrelsen.se/vastmanland/djur/skota-visa-behandla-eller-transportera-djur/hons-i-hobbybesattning.html",
+    "https://www.riksdagen.se/sv/dokument-lagar/dokument/svensk-forfattningssamling/djurskyddsforordning-201966_sfs-2019-66"
   ],
   "previous": {
     "title": "Bygga hönshus – komplett guide till mått, ventilation, material och inredning",
@@ -40,5 +42,5 @@
       "rovdjursskydd"
     ]
   },
-  "reviewed_by": "Claude"
+  "reviewed_by": "Ingen mänsklig sakkunnig granskning. AI-faktagranskning: Claude 2026-12-04 (separat agent, alla påståenden) och 2026-12-05 (rättelserna mot Länsstyrelsen i Västmanland, djurskyddsförordningen och Jordbruksverkets registreringssida). Se GRANSKNING.md."
 }
