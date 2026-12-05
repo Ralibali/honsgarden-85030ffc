@@ -1,6 +1,6 @@
 # SEO-läge Hönsgården
 
-Uppdaterad 2026-12-02 av Claude (arbetsomgång 1). Bygger vidare på [VAR-2027-SEO.md](../VAR-2027-SEO.md) och [content/editorial/README.md](../../content/editorial/README.md). Ändringar loggas i [ANDRINGSLOGG.md](ANDRINGSLOGG.md).
+Uppdaterad 2026-12-02 av Claude (arbetsomgång 1). Kompletterad 2026-12-05 med publiceringen av vinterguiden, en rättelse och läget för de tekniska fynden. Bygger vidare på [VAR-2027-SEO.md](../VAR-2027-SEO.md) och [content/editorial/README.md](../../content/editorial/README.md). Ändringar loggas i [ANDRINGSLOGG.md](ANDRINGSLOGG.md).
 
 Märkning: **V** = kontrollerad 2026-12-02, **T** = tidigare uppgift som inte är kontrollerad i dag, **?** = okänd.
 
@@ -12,7 +12,7 @@ Märkning: **V** = kontrollerad 2026-12-02, **T** = tidigare uppgift som inte ä
 | Repo | Ralibali/honsgarden-85030ffc. Ralibali/honsgarden är en äldre kopia utan commits sedan 2026-09-20. | V |
 | Produktion | main → Vercel Production (GitHub-deployments). Andra grenar får Preview. | V |
 | Artiklar | Ligger i databasen (`blog_posts`). Nya artiklar via `editorial-publisher.mjs`, ändringar via hashskyddad SQL i `content/editorial/updates/`. | V |
-| Analys | Search Console via ChatSEO (egendom `https://honsgarden.se/`). Cookiebannern nämner GA4 och Meta Pixel med samtycke. Ingen åtkomst till GA4 eller Plausible i denna omgång. | V |
+| Analys | Search Console via ChatSEO (egendom `https://honsgarden.se/`) fram till 2026-12-02. Nästa uttag ska göras med direkt åtkomst eller export från Search Console, inte via ChatSEO. Den åtkomsten finns inte här ännu. Cookiebannern nämner GA4 och Meta Pixel med samtycke. Ingen åtkomst till GA4 eller Plausible. | V |
 | Viktigaste konvertering | Registrering → första flock eller ägglogg → återkommande användning → Plus | T |
 
 ## Search Console
@@ -44,35 +44,46 @@ Publicerade rader exporterades med arbetsflödet *Affiliate coverage report* (k�
 | kopa-hons | Oförändrad sedan april, 600 ord. |
 | brahma-hons | Raden är oförändrad, men `/blogg/brahma-hons` leder nu med 301 till `/honsraser/brahma` (vercel.json på main). |
 
+## Kontrollerat i databasen 2026-12-04
+
+Export med *Affiliate coverage report* 2026-12-04 23:18 UTC (körning [47445713646](https://github.com/Ralibali/honsgarden-85030ffc/actions/runs/47445713646)).
+
+| Slug | Läge |
+|---|---|
+| nar-minskar-varpningen-hos-hons | Publicerad 2026-12-04 19:33:43 UTC. Texten är `next.html` från PR #133 (sha256 5476d1a5…). |
+| bygga-honshus | Uppdateringen är fortfarande inte körd. Innehållet har `previous_sha256` a91c9fdb…. |
+
 ## Tekniska fynd
 
-1. **Verktygssidor utan innehåll i HTML.** I en lokal produktionsbyggning av main har `/verktyg/vad-kostar-hons`, `/verktyg/klackningskalkylator`, `/verktyg/aggkalkylator` och `/verktyg/aggregler-vagvisare` rätt titel men bara 21 ord i HTML och H1 "Hönsgården". Innehållet kommer först med JavaScript. Öppna PR #126 och #95 tar upp detta men är inte mergade.
-2. **Inaktuell omdirigering i `content/editorial/live-release.json`.** Filen anger `/honsraser/brahma` → `/blogg/brahma-hons`, men main omdirigerar åt andra hållet. Nästa körning av *Editorial live verification* kommer att rapportera fel. Rätta posten till `"/blogg/brahma-hons": "/honsraser/brahma"` när releasen uppdateras.
-3. **Automatiska länkar i klienten.** `GuideArticle.tsx` länkar ord ur andra artiklars titlar, till exempel "friska" → `/blogg/kopa-hons` och "orsaker" → `/blogg/hons-varper-inte`. `inTextProductLinks.ts` länkar första omnämnandet av en produkt till en annons, även när texten avråder från produkten. Den förrenderade HTML:en saknar dessa länkar, så bara besökare och crawlers som kör JavaScript ser dem. Bör ses över som en separat kodändring med tester.
-4. **Startsidans HTML länkar inte vidare.** Den förrenderade startsidan har fyra länkar: hoppa till innehållet, registrering och två annonslänkar (med `rel="sponsored"`). Meny, sidfot och länkar till raser, blogg och verktyg kommer först med JavaScript (lokal byggning av main och WebFetch 2026-12-02). Google kan hitta länkarna efter rendering, men crawlers som inte kör JavaScript ser dem inte. Kontrollera om PR #126 löser detta; annars är en statisk meny och sidfot i den förrenderade HTML:en en kandidat för en kommande arbetsomgång.
+1. **Verktygssidor utan innehåll i HTML.** I en lokal produktionsbyggning av main har `/verktyg/vad-kostar-hons`, `/verktyg/klackningskalkylator`, `/verktyg/aggkalkylator` och `/verktyg/aggregler-vagvisare` rätt titel men bara 21 ord i HTML och H1 "Hönsgården". Innehållet kommer först med JavaScript. Öppna PR #126 och #95 tar upp detta men är inte mergade. **Åtgärd: PR #137** renderar sidorna med React vid bygget. Klart för granskning.
+2. **Inaktuell omdirigering i `content/editorial/live-release.json`.** Filen anger `/honsraser/brahma` → `/blogg/brahma-hons`, men main omdirigerar åt andra hållet. Nästa körning av *Editorial live verification* kommer att rapportera fel. Rätta posten till `"/blogg/brahma-hons": "/honsraser/brahma"` när releasen uppdateras. **Rättad i PR #134.** Klart för granskning.
+3. **Automatiska länkar i klienten.** `GuideArticle.tsx` länkar ord ur andra artiklars titlar, till exempel "friska" → `/blogg/kopa-hons` och "orsaker" → `/blogg/hons-varper-inte`. `inTextProductLinks.ts` länkar första omnämnandet av en produkt till en annons, även när texten avråder från produkten. Den förrenderade HTML:en saknar dessa länkar, så bara besökare och crawlers som kör JavaScript ser dem. Bör ses över som en separat kodändring med tester. **Åtgärd: PR #135.** Klart för granskning.
+4. **Startsidans HTML länkar inte vidare.** Den förrenderade startsidan har fyra länkar: hoppa till innehållet, registrering och två annonslänkar (med `rel="sponsored"`). Meny, sidfot och länkar till raser, blogg och verktyg kommer först med JavaScript (lokal byggning av main och WebFetch 2026-12-02). Google kan hitta länkarna efter rendering, men crawlers som inte kör JavaScript ser dem inte. PR #126 löser inte detta. **Åtgärd: PR #137** lägger in menyn och sidfoten som React renderar dem. Klart för granskning.
+
+5. **Förrenderad HTML ändras bara vid bygge.** Artiklarna förrenderas när Vercel bygger, så ett bygge som körs före SQL:en serverar den gamla texten tills nästa bygge. Vinterguiden blev rätt eftersom bygget efter mergen av PR #133 startade 19:34:20 UTC, efter databasändringen 19:33:43 UTC. **Åtgärd: PR #134** gör ordningen till en del av flödet: databasen kontrolleras först, sedan startas ett nytt bygge, och sist kontrolleras HTML-svaret och sidan i en webbläsare.
 
 ## Arbetsomgång 1: vinterartikeln
 
-Se ANDRINGSLOGG.md. Kort: `/blogg/nar-minskar-varpningen-hos-hons` får ny titel, korta svar och källor. Ändringen ligger som hashskyddad uppdatering i `content/editorial/updates/nar-minskar-varpningen-hos-hons/` och **publicerades i databasen 2026-12-04**. Se ändringsloggen för de slutliga tilläggen.
+Se ANDRINGSLOGG.md. Kort: `/blogg/nar-minskar-varpningen-hos-hons` får ny titel, korta svar och källor. Ändringen ligger som hashskyddad uppdatering i `content/editorial/updates/nar-minskar-varpningen-hos-hons/` och **publicerades i databasen 2026-12-04**. Se ändringsloggen för de slutliga tilläggen. Stycket om kala fläckar återger bara en av två källor. En rättelse ligger som ny hashskyddad uppdatering i samma mapp och är inte publicerad. Vilka påståenden som fortfarande behöver granskas av en människa står i `GRANSKNING.md` i samma mapp.
 
 ## Prioriterade åtgärder
 
 | # | Åtgärd | URL | Belägg | Insats | Risk |
 |---|---|---|---|---|---|
-| 1 | Kör SQL för bygga-honshus | /blogg/bygga-honshus | Förberedd 2026-11-29, inte körd (export ovan) | Liten | Låg, hashskyddad |
-| 2 | Granska och kör SQL för vinterartikeln | /blogg/nar-minskar-varpningen-hos-hons | GSC-frågor ovan | Liten | Låg, hashskyddad |
-| 3 | Beslut om PR #126 och #95 (verktyg, priser och raser i HTML) | /verktyg/* | Tekniskt fynd 1 | Granskning | Medel, stora PR:er |
+| 1 | Kör SQL för bygga-honshus efter rättelserna i faktagranskningen | /blogg/bygga-honshus | Förberedd 2026-11-29, inte körd (export 2026-12-04) | Liten | Låg, hashskyddad |
+| 2 | Granska och kör rättelsen av vinterartikeln | /blogg/nar-minskar-varpningen-hos-hons | Publicerad 2026-12-04. Källorna om kala fläckar är oeniga. | Liten | Låg, hashskyddad |
+| 3 | Granska PR #137 (verktyg och startsidans meny i HTML). Stäng #95 och dela upp #126. | /verktyg/*, / | Tekniska fynd 1 och 4 | Granskning | Låg |
 | 4 | Bygg ut köpguiden inför vårens hönsköp (pris, var man köper, checklista, registrering) | /blogg/kopa-hons | 600 ord, inte indexerad vid ChatSEO:s kontroll i november | Medel | Låg |
-| 5 | Rätta automatiska länkar i klienten | alla artiklar | Tekniskt fynd 3 | Medel | Medel, påverkar annonsintäkter |
+| 5 | Granska PR #135 (automatiska länkar) | alla artiklar | Tekniskt fynd 3 | Granskning | Medel, påverkar annonsintäkter |
 | 6 | Utvärdera rasguiderna från 2026-11-30 | /honsraser/* | Ändrade 2026-11-30 | Liten | Ingen |
 | 7 | Undersök överlapp mellan rasöversikterna | /honsraser-lista, /blogg/bast-honsras-sverige | Båda visas för "hönsraser" och "svenska hönsraser" | Liten | Ingen |
 
 ## Mätplan för vinterartikeln
 
 - Baslinje 2026-11-02 – 2026-11-29: 22 klick, 1 427 visningar, CTR 1,54 %, position 6,1. "värper höns på vintern": 37 visningar, 0 klick, position 4,2. "hur länge värper en höna": 30 visningar, 1 klick, position 6,6. 83 % av visningarna saknar synlig fråga.
-- Hypotes: en titel och korta svar som motsvarar frågorna ger högre CTR utan att positionen sjunker. Länken till `/agglogg` ger fler starter av äggloggen från artikeln.
+- Hypotes att följa upp: en titel och korta svar som motsvarar vinterfrågorna ger högre CTR utan att positionen sjunker. Underlaget är litet: 1 427 visningar gäller hela sidan, och huvudfrågan "värper höns på vintern" hade 37 visningar och inga klick. Länken till `/agglogg` kan ge fler starter av äggloggen från artikeln.
 - Direkt efter publicering: HTTP 200, ny titel och H1, canonical, texten i HTML-svaret, länkarna fungerar.
-- Effekt: jämför 28 dagar efter att Google har läst om sidan mot baslinjen, tidigast cirka fyra veckor efter publicering. Jämför CTR och position per fråga. Vinterfrågorna ökar i december och minskar mot våren, så klick ensamt säger lite.
+- Effekt: publicerad 2026-12-04. Jämför 28 dagar efter att Google har läst om sidan mot baslinjen, alltså tidigast i början av januari 2027. Jämför CTR och position per fråga. Vinterfrågorna ökar i december och minskar mot våren, så klick ensamt säger lite.
 - Konvertering: klick på länken till `/agglogg` och registreringar från artikeln. Kräver åtkomst till GA4 eller Plausible, som saknas i denna omgång.
 
 ## Förslag på veckorytm
@@ -88,7 +99,7 @@ Befintliga uppföljningar: arbetsflödet *Editorial live verification* och den �
 
 | Projekt | Domän | Repo | Publicering | Data | Läge |
 |---|---|---|---|---|---|
-| Hönsgården | honsgarden.se (V) | honsgarden-85030ffc (V) | main → Vercel (V) | GSC via ChatSEO (V) | Arbetsomgång 1 klar för granskning |
+| Hönsgården | honsgarden.se (V) | honsgarden-85030ffc (V) | main → Vercel (V) | GSC via ChatSEO (V) | Vinterguiden publicerad 2026-12-04. Rättelse och PR #134, #135 och #137 klara för granskning. |
 | Odlingsdagboken | odlingsdagboken.com (V) | garden-magic-bloom (V) | Lovable-hosting (T) | Ingen GSC-åtkomst | Såkalender 2027 live med innehåll i HTML (V). PR #44 öppen sedan 2026-11-11. |
 | Updro | updro.se (V) | updro (V) | main → Vercel (V) | Ingen GSC-åtkomst | Stor SEO-omläggning 2026-11-30. Bygget hämtar data ur databasen och går inte att köra här. |
 | Aurora Transport | auroratransport.se (V) | aurora-k (V) | main och Lovable-publicering är separata steg (V) | Ingen GSC-åtkomst | PR #67 (SEO vecka 1) väntar på godkännande |
