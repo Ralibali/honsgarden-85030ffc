@@ -14,7 +14,7 @@ drop policy if exists "Farm owners can update own reports" on public.generated_r
 
 create function public.accept_member_invitation(p_token text, p_actor uuid)
 returns table(invitation_id uuid, inviter_id uuid, farm_name text, membership_role text)
-language plpgsql security invoker set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
 declare
   invitation public.farm_invitations%rowtype;
   confirmed_email text;

@@ -1,9 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { test } from 'vitest';
 
-test('member access stays within its invitation and export privileges', async () => {
 const db = new PGlite();
 await db.exec(`create role anon; create role authenticated; create role service_role;
 create schema auth; create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz);
@@ -18,12 +16,12 @@ await db.query('insert into auth.users values ($1,$2,now())',[guest,'guest@examp
 await db.query('insert into public.coop_settings values ($1,$2)',[farm,'test']);
 await db.query('insert into public.farm_members values ($1,$2,$3)',[farm,owner,'owner']);
 await db.query("insert into public.farm_invitations(id,token,invited_by,farm_id,email,status,expires_at) values($1,'fixture',$2,$3,'guest@example.test','pending',now()+interval '1 day')",[inv,owner,farm]);
-const take=()=>db.query<{membership_role:string}>("select membership_role from public.accept_member_invitation('fixture',$1)",[guest]);
+const take=()=>db.query("select membership_role from public.accept_member_invitation('fixture',$1)",[guest]);
 await db.query("update public.farm_members set role='editor' where user_id=$1",[owner]);
 await assert.rejects(take);
 await db.query("update public.farm_members set role='owner' where user_id=$1",[owner]);
 assert.equal((await take()).rows[0].membership_role,'viewer');
 await assert.rejects(take);
-assert.equal((await db.query<{a:boolean;b:boolean;c:boolean}>("select has_table_privilege('authenticated','public.backup_exports','INSERT') as a, has_table_privilege('authenticated','public.farm_members','DELETE') as b, has_function_privilege('authenticated','public.accept_member_invitation(text,uuid)','EXECUTE') as c")).rows.every(r=>!r.a&&!r.b&&!r.c),true);
+assert.equal((await db.query("select has_table_privilege('authenticated','public.backup_exports','INSERT') as a, has_table_privilege('authenticated','public.farm_members','DELETE') as b, has_function_privilege('authenticated','public.accept_member_invitation(text,uuid)','EXECUTE') as c")).rows.every(r=>!r.a&&!r.b&&!r.c),true);
 await db.close();
-}, 30000);
+
