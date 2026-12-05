@@ -1,7 +1,22 @@
 name: Editorial live verification
 
+# Verifies the latest editorial release (content/editorial/live-release.json) or,
+# when run by hand with update_slugs, content updates from content/editorial/updates.
+# Order: database row → optional production build → raw HTML → browser.
+# The HTML is prerendered at build time, so after the SQL has run a new production
+# build is needed before the HTML can pass.
 on:
   workflow_dispatch:
+    inputs:
+      update_slugs:
+        description: Kommaseparerade slugs i content/editorial/updates att verifiera i stället för live-release.json. Kör efter SQL:en.
+        required: false
+        default: ''
+      trigger_rebuild:
+        description: Starta ett produktionsbygge via hemligheten VERCEL_DEPLOY_HOOK_URL när databasen har den granskade texten
+        type: boolean
+        required: false
+        default: false
   pull_request:
     paths:
       - 'scripts/verify-editorial-live.mjs'
@@ -23,7 +38,11 @@ concurrency:
 jobs:
   production:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
+    env:
+      # Read-only public publishable key, the same as in affiliate-coverage.yml.
+      VITE_SUPABASE_URL: https://sikbymtrbhrofysgkqsj.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpa2J5bXRyYmhyb2Z5c2drcXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NjQ0MjAsImV4cCI6MjA4ODI0MDQyMH0.SlgJoYwkD5GWeZ2mK-GihDvEWpt8noKWE8xulzSOqaU
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,13 +50,38 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Choose the release to verify
+        id: release
+        env:
+          UPDATE_SLUGS: ${{ inputs.update_slugs }}
+        run: |
+          if [ -n "$UPDATE_SLUGS" ]; then
+            mkdir -p artifacts/editorial-live
+            node scripts/editorial-update.mjs release $(printf '%s' "$UPDATE_SLUGS" | tr ',' ' ') > artifacts/editorial-live/update-release.json
+            echo "path=artifacts/editorial-live/update-release.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=content/editorial/live-release.json" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check that the database holds the reviewed text
+        run: node scripts/verify-editorial-live.mjs --release="${{ steps.release.outputs.path }}" --database-only
+      - name: Start a production build after the database update
+        if: ${{ inputs.trigger_rebuild }}
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::VERCEL_DEPLOY_HOOK_URL saknas. Starta om produktionsbygget i Vercel och kör igen utan trigger_rebuild."
+            exit 1
+          fi
+          curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null
+          echo "Produktionsbygget är startat."
       - name: Install isolated browser tooling
         run: npm install --prefix "$RUNNER_TEMP/editorial-browser" --no-save --package-lock=false playwright@1.56.1
       - run: '"$RUNNER_TEMP/editorial-browser/node_modules/.bin/playwright" install --with-deps chromium'
       - name: Wait for deployment and verify the real domain
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/editorial-browser/node_modules/playwright/index.mjs
-        run: node scripts/verify-editorial-live.mjs --wait=600 --browser
+        run: node scripts/verify-editorial-live.mjs --release="${{ steps.release.outputs.path }}" --wait=900 --browser
       - name: Preserve live report and screenshots
         if: always()
         uses: actions/upload-artifact@v4

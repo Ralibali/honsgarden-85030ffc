@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hash, listUpdates, readUpdate, updateSql, validateUpdate } from './editorial-update.mjs';
+import { hash, listUpdates, readUpdate, releaseEntry, updateRelease, updateSql, validateUpdate } from './editorial-update.mjs';
 
 const config = JSON.parse(await readFile('content/editorial/config.json', 'utf8'));
 const [slug] = await listUpdates();
@@ -33,4 +33,30 @@ test('the SQL only updates a row that still holds the exported text', () => {
   assert.equal(sql.match(/UPDATE public\.blog_posts SET/g)?.length, 1);
   assert.doesNotMatch(sql, /INSERT INTO|DELETE FROM|ON CONFLICT/i);
   assert.ok(sql.includes(hash(update.previous)));
+});
+
+test('the release for live verification looks for new text, the reviewed hash and internal links', () => {
+  const entry = releaseEntry(update, config);
+  assert.equal(entry.sha256, hash(update.next));
+  assert.equal(entry.title, update.meta.next.title);
+  assert.equal(entry.meta_title, update.meta.next.meta_title);
+  assert.ok(entry.markers_html.length >= 1 && entry.markers_html.length <= 3);
+  const text = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const previousText = text(update.previous);
+  for (const marker of entry.markers_html) {
+    assert.ok(text(update.next).includes(text(marker)), 'marker comes from the new text');
+    assert.ok(!previousText.includes(text(marker)), 'marker is not in the old text, so a stale build fails');
+  }
+  assert.ok(entry.cta_paths.length >= 2);
+  assert.ok(entry.cta_paths.every((path) => path.startsWith('/') && !path.startsWith('//')));
+  assert.equal(new Set(entry.cta_paths).size, entry.cta_paths.length);
+  const release = updateRelease([update], config);
+  assert.equal(release.origin, config.origin);
+  assert.deepEqual(release.redirects, {});
+});
+
+test('an update whose paragraphs all exist in the old text cannot be verified live', () => {
+  const previous = `${update.next}<p>Ett äldre stycke som bara fanns i den gamla texten.</p>`;
+  const stale = { ...update, previous, meta: { ...update.meta, previous_sha256: hash(previous) } };
+  assert.throws(() => releaseEntry(stale, config), /no new paragraph/);
 });

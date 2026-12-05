@@ -152,6 +152,47 @@ COMMIT;
 `;
 }
 
+const textOf = (html) => {
+  const node = window.document.createElement('div');
+  node.innerHTML = html;
+  return node;
+};
+const flatten = (text) => String(text || '').replace(/\s+/g, ' ').trim();
+
+// What scripts/verify-editorial-live.mjs needs to prove that an update reached the
+// database and the deployed HTML. Markers are paragraphs that do not occur in the
+// previous text, so a build from before the SQL cannot match them.
+export function releaseEntry(update, config) {
+  const { nextSha256 } = validateUpdate(update, config);
+  const previousText = flatten(textOf(update.previous).textContent);
+  const next = textOf(update.next);
+  const fresh = [...next.querySelectorAll('p')].filter((paragraph) => {
+    const text = flatten(paragraph.textContent);
+    return text.length >= 40 && !previousText.includes(text);
+  });
+  if (!fresh.length) throw new Error(`${update.slug}: no new paragraph to look for on the live page`);
+  const markers = [...new Set([fresh[0], fresh[Math.floor(fresh.length / 2)], fresh[fresh.length - 1]])];
+  const paths = [];
+  for (const link of next.querySelectorAll('a')) {
+    const url = new URL(link.getAttribute('href') || '', config.origin);
+    if (url.origin === config.origin && !paths.includes(url.pathname)) paths.push(url.pathname);
+  }
+  const fields = update.meta.next;
+  return {
+    slug: update.slug,
+    title: fields.title,
+    meta_title: fields.meta_title,
+    meta_description: fields.meta_description,
+    sha256: nextSha256,
+    markers_html: markers.map((paragraph) => paragraph.innerHTML),
+    cta_paths: paths,
+  };
+}
+
+export function updateRelease(updates, config) {
+  return { origin: config.origin, source: 'content/editorial/updates', articles: updates.map((update) => releaseEntry(update, config)), redirects: {} };
+}
+
 export async function readUpdate(slug, root = UPDATES_DIR) {
   const folder = join(root, slug);
   const [meta, previous, next] = await Promise.all([
@@ -169,14 +210,23 @@ export async function listUpdates(root = UPDATES_DIR) {
 }
 
 async function main() {
-  const [command = 'check', slug] = process.argv.slice(2);
+  const [command = 'check', slug, ...more] = process.argv.slice(2);
   const config = JSON.parse(await readFile('content/editorial/config.json', 'utf8'));
   if (command === 'sql') {
     if (!slug) throw new Error('Usage: node scripts/editorial-update.mjs sql <slug>');
     process.stdout.write(updateSql(await readUpdate(slug), config));
     return;
   }
-  if (command !== 'check') throw new Error('Supported commands: check, sql');
+  if (command === 'release') {
+    const slugs = [slug, ...more].filter(Boolean);
+    if (!slugs.length || slugs.some((name) => !/^[a-z0-9-]+$/.test(name))) {
+      throw new Error('Usage: node scripts/editorial-update.mjs release <slug> [slug ...]');
+    }
+    const updates = await Promise.all(slugs.map((name) => readUpdate(name)));
+    process.stdout.write(`${JSON.stringify(updateRelease(updates, config), null, 2)}\n`);
+    return;
+  }
+  if (command !== 'check') throw new Error('Supported commands: check, sql, release');
   const slugs = await listUpdates();
   for (const name of slugs) validateUpdate(await readUpdate(name), config);
   console.log(`Content updates OK: ${slugs.length} update(s).`);
