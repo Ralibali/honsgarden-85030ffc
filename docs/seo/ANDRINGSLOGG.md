@@ -7,14 +7,15 @@ En rad per meningsfull ändring. Status följer stegen förberett → klart för
 | Fält | Innehåll |
 |---|---|
 | URL | https://honsgarden.se/blogg/bygga-honshus |
-| Tidigare läge | Cirka 480 ord, påstådd egen erfarenhet, "bäst i test" i taggar och metatitel, sponsrad länk utan avtal. Databasen har fortfarande den texten enligt exporten 2026-12-04 (körning 47445713646, sha256 a91c9fdb…). |
-| Ändring | Byggguiden förbereddes 2026-11-29. Faktagranskad 2026-12-04–05: kommunens tillstånd, minimimått, dagsljus, utfodring under tak och elstötar bygger nu på Länsstyrelsen i Västmanland och 2 kap. 16–17 §§ djurskyddsförordningen. Sittpinnarna följer sittpinneguiden. Påståenden utan belägg är borttagna. |
+| Tidigare läge | Cirka 480 ord, påstådd egen erfarenhet, "bäst i test" i taggar och metatitel, sponsrad länk utan avtal. Databasen hade den texten enligt exporten 2026-12-04 (körning 47445713646, sha256 a91c9fdb…). |
+| Ändring | Byggguiden förbereddes 2026-11-29. Faktagranskad 2026-12-04–05: kommunens tillstånd, minimimått, dagsljus, utfodring under tak och elstötar bygger nu på Länsstyrelsen i Västmanland och 2 kap. 16–17 §§ djurskyddsförordningen. Sittpinnarna följer sittpinneguiden. Generella råd om oisolerade hus och ångspärr samt obekräftade apppåminnelser är borttagna. Elsäkerhetsverkets vägledning är länkad. |
 | Filer | `content/editorial/updates/bygga-honshus/` (`next.html`, `update.json`, `GRANSKNING.md`) |
 | Verifiering | `node scripts/editorial-update.mjs check` godkänd. Lokalt med verifieringsskriptet från PR #134: SQL inte körd stoppar, bygge före SQL stoppar, nytt bygge efter SQL godkänt i databas, HTML och Chrome (390 och 1440 px). `verify-seo` godkänd. |
 | AI-faktagranskning | Gjord 2026-12-04 och 2026-12-05. Se `GRANSKNING.md`. |
-| Mänsklig sakkunnig granskning | Inte gjord. Sju påståenden väntar på veterinär, byggkunnig, elinstallatör, kommun eller produktägare. |
-| Status | Klart för granskning. Inte publicerad. |
-| Publicering | Efter godkännande och efter merge av PR #134: SQL:en från `node scripts/editorial-update.mjs sql bygga-honshus` (sista raden ska visa `applied = t`), nytt produktionsbygge, *Editorial live verification* med `update_slugs` = `bygga-honshus`. |
+| Mänsklig sakkunnig granskning | Inte gjord. Kvarvarande granskningspunkter och råd som tagits bort eller förtydligats finns i GRANSKNING.md. |
+| Status | Publicerad och verifierad på den publika domänen 2026-12-05 09:05 UTC. Indexeringsstatus inte kontrollerad. |
+| Publicering | SQL via den autentiserade databasen gav `applied = true` 09:04:07 UTC, följt av [PR #140](https://github.com/Ralibali/honsgarden-85030ffc/pull/140) och nytt produktionsbygge. |
+| Verifierat live | Databasens sha256 `420d7302f2cd…`, titel, H1, canonical, granskad text och länkar stämmer. Chromium i 390 och 1440 px, inga sidfel. |
 | Uppföljning | Position och klick för "bygga hönshus" cirka fyra veckor efter publicering, med ett uttag direkt från Search Console. |
 
 ## 2026-12-02 – Vinterartikeln om värpning
@@ -53,5 +54,6 @@ En rad per meningsfull ändring. Status följer stegen förberett → klart för
 | Verifiering | `node scripts/editorial-update.mjs check` godkänd. |
 | AI-faktagranskning | Stycket kontrollerat 2026-12-05 mot källtexterna från Oregon State och University of Arizona. |
 | Mänsklig sakkunnig granskning | Inte gjord. Rad 6 i GRANSKNING.md (vad man ska titta efter vid kala fläckar) bör läsas av veterinär eller erfaren fjäderfärådgivare. |
-| Status | Klart för granskning. Inte publicerad. |
-| Publicering | Kräver PR #134. Efter godkännande: kör SQL:en från `node scripts/editorial-update.mjs sql nar-minskar-varpningen-hos-hons` och kontrollera `applied = t`. Starta sedan ett nytt produktionsbygge och kör *Editorial live verification* med `update_slugs` = `nar-minskar-varpningen-hos-hons`. Uppdatera till sist posten i `live-release.json` med `node scripts/editorial-update.mjs release nar-minskar-varpningen-hos-hons`. |
+| Status | Publicerad och verifierad på den publika domänen 2026-12-05 09:05 UTC. Indexeringsstatus inte kontrollerad. |
+| Publicering | SQL via den autentiserade databasen gav `applied = true` 09:03:07 UTC, följt av [PR #139](https://github.com/Ralibali/honsgarden-85030ffc/pull/139) och nytt produktionsbygge. |
+| Verifierat live | Databasens sha256 `a570293c6740…`, titel, H1, canonical, granskad text och länkar stämmer. Chromium i 390 och 1440 px, inga sidfel. |

@@ -1,5 +1,5 @@
 {
-  "verified_database_at": "2026-11-27T07:27:33Z",
+  "verified_database_at": "2026-12-05T09:05:49.582Z",
   "origin": "https://honsgarden.se",
   "articles": [
     {
@@ -113,11 +113,11 @@
       "title": "Värper höns på vintern? När och varför värpningen minskar",
       "meta_title": "Värper höns på vintern? När och varför värpningen minskar",
       "meta_description": "Ofta färre ägg och ibland inga alls. Så påverkar korta dagar, ruggning och ålder värpningen, hur länge en höna värper och när du bör reagera.",
-      "sha256": "5476d1a56c637da3fc0d3932cb79dd9ab2822f408f68608033c6140c9fff5030",
+      "sha256": "a570293c6740d1c0e0d5be14016c3a5adc990208f68fc5c2d555fbc5a18277dc",
       "markers_html": [
-        "Höns värper oftast betydligt mindre på vintern än på sommaren, och en del hönor gör helt uppehåll. Den viktigaste orsaken är att dagarna blir korta. Ruggningen på hösten, hönornas ålder och ruvlust påverkar också. Här får du korta svar först. Sedan går vi igenom när en minskning är normal, när äggen brukar komma tillbaka och när du bör undersöka flocken närmare.",
-        "Extraljus är ett val och inget krav. Penn State konstaterar att vinterns lägre värpning och den naturliga ruggningen inte skadar hönorna, och att de börjar värpa igen på våren. Behöver hönshuset värme är det en annan fråga än ljus. Läs <a href=\"/blogg/varmelampa-hons\">guiden om värmelampa till höns</a> innan du sätter upp en.",
-        "<em>Källorna kontrollerades den 2 december 2026.</em>"
+        "Ruggningen är normal, men den kräver näring. Ge ett fullvärdigt värpfoder och friskt vatten, och låt inte godsaker tränga undan fodret. University of Arizona föreslår att du överväger mer protein under ruggningen, till exempel ett värpfoder med högre proteinhalt. Vad hönorna behöver går vi igenom i <a href=\"/blogg/foder-till-hons-guide\">guiden om vad höns äter</a>.",
+        "Hur fjäderförlusten ser ut räcker inte för att avgöra orsaken, och källorna beskriver den olika. Enligt University of Arizona tappar en del hönor fjädrar fläckvis under ruggningen och ser rufsiga ut, medan andra byter fjädrar jämnt över kroppen. Oregon State skriver i stället att ruggning inte ger avgränsade kala fläckar och att sådana fläckar nästan alltid beror på att hönor plockar fjädrar. Ser du kala fläckar, titta därför också efter hackning i flocken, parasiter, sår och om nya fjädrar växer ut. Tappar hela flocken fjädrar snabbt beror det enligt Oregon State oftast på allvarlig stress, till exempel brist på vatten eller foder eller problem med ljuset. Mer om orsaker och åtgärder finns i <a href=\"/blogg/fjaderplockning-hons\">artikeln om fjäderplockning</a>. Vid sår eller sjukdomstecken, kontakta veterinär.",
+        "<em>Källorna kontrollerades den 2 december 2026. Uppgifterna om ruggning och kala fläckar kontrollerades igen den 5 december 2026.</em>"
       ],
       "cta_paths": [
         "/blogg/hons-pa-vintern",
@@ -131,6 +131,28 @@
         "/blogg/hons-varper-inte",
         "/blogg/spara-varpning-per-hona",
         "/login",
+        "/agglogg"
+      ]
+    },
+    {
+      "slug": "bygga-honshus",
+      "title": "Bygga hönshus själv – mått, ritning, ventilation och isolering",
+      "meta_title": "Bygga hönshus själv – mått, ritning, ventilation och isolering",
+      "meta_description": "Så bygger du ett hönshus själv: rätt storlek per höna, ritning steg för steg, grund och material, ventilation utan drag, isolering och rovdjursskydd.",
+      "sha256": "420d7302f2cd373e74d10f8a27dec3469c69c69627025daffd390f28c607bd17",
+      "markers_html": [
+        "Att bygga hönshus själv ger dig ett hus som passar just din flock och din tomt. Ett bra hönshus är tillräckligt stort, torrt, ventilerat utan drag, lätt att städa och tätt mot rovdjur. Den här guiden går igenom bygget i den ordning du behöver ta besluten: regler, storlek, ritning, stomme, ventilation, isolering, inredning och rovdjursskydd. Vill du hellre köpa ett färdigt hus finns jämförelsen i <a href=\"/blogg/honshus-2026-kompletta-kopguiden\">köpguiden för hönshus</a>.",
+        "Planera för ett torrt hönshus som är välventilerat utan att det drar där hönsen vistas. Om huset behöver isoleras beror på bland annat lokalklimatet, byggnaden och flockens behov. Bedöm hur du håller vattnet tillgängligt även vid kyla. Är du osäker på vintermiljön för just din flock, be en fjäderfäkunnig rådgivare om hjälp.",
+        "När hönsen har flyttat in är det vardagen som avgör hur bra huset fungerar. I <a href=\"/agglogg\">Hönsgårdens ägglogg</a> kan du registrera hur många ägg du plockar och följa värpningen över tid."
+      ],
+      "cta_paths": [
+        "/blogg/honshus-2026-kompletta-kopguiden",
+        "/blogg/honshus-guide",
+        "/blogg/honsgard-guide",
+        "/verktyg/vad-kostar-hons",
+        "/blogg/hons-pa-vintern",
+        "/blogg/sittpinnar-hons",
+        "/blogg/varprede-hons",
         "/agglogg"
       ]
     }
