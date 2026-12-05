@@ -1,13 +1,25 @@
-import type Stripe from "https://esm.sh/stripe@18.5.0";
 import { isPlusSubscription } from "./stripeBilling.ts";
+
+type Customer = { id: string; deleted?: false; metadata: Record<string, string> };
+type ProductSubscription = Parameters<typeof isPlusSubscription>[0] & { metadata: Record<string, string> };
+
+type BillingReader<S extends ProductSubscription> = {
+  customers: {
+    retrieve(id: string): PromiseLike<Customer | { id: string; deleted: true }>;
+    list(query: { email: string; limit: number }): AsyncIterable<Customer>;
+  };
+  subscriptions: {
+    list(query: { customer: string; status: "all"; limit: number }): AsyncIterable<S>;
+  };
+};
 
 type Identity = { id: string; email?: string | null };
 
-export async function verifiedCustomers(stripe: Stripe, user: Identity, savedId: string | null | undefined, prices: string[]) {
+export async function verifiedCustomers<S extends ProductSubscription>(stripe: BillingReader<S>, user: Identity, savedId: string | null | undefined, prices: string[]) {
   const ids = new Set<string>();
   let needsReview = false;
 
-  async function inspect(customer: Stripe.Customer, saved: boolean) {
+  async function inspect(customer: Customer, saved: boolean) {
     if (customer.metadata.billing_app && customer.metadata.billing_app !== "honsgarden") {
       if (saved) needsReview = true;
       return;
@@ -34,7 +46,7 @@ export async function verifiedCustomers(stripe: Stripe, user: Identity, savedId:
   if (savedId) {
     try {
       const customer = await stripe.customers.retrieve(savedId);
-      if (!customer.deleted) await inspect(customer, true);
+      if ("metadata" in customer) await inspect(customer, true);
     } catch (error) {
       if ((error as {code?: string}).code !== "resource_missing") throw error;
     }
@@ -48,8 +60,8 @@ export async function verifiedCustomers(stripe: Stripe, user: Identity, savedId:
   return { ids: [...ids], needsReview };
 }
 
-export async function listPlusSubscriptions(stripe: Stripe, customerIds: string[], prices: string[]) {
-  const subscriptions: Stripe.Subscription[] = [];
+export async function listPlusSubscriptions<S extends ProductSubscription>(stripe: BillingReader<S>, customerIds: string[], prices: string[]) {
+  const subscriptions: S[] = [];
   for (const customer of new Set(customerIds)) {
     for await (const subscription of stripe.subscriptions.list({ customer, status: "all", limit: 100 })) {
       if (isPlusSubscription(subscription, prices)) subscriptions.push(subscription);
