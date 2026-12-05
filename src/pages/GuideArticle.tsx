@@ -13,6 +13,7 @@ import NewsletterSignup from '@/components/NewsletterSignup';
 import ArticleCta from '@/components/blog/ArticleCta';
 import DigitalGuideCard from '@/components/blog/DigitalGuideCard';
 import { digitalGuideAudienceForArticle } from '@/lib/digitalGuidePlacements.mjs';
+import { linkGlossaryMentions, linkInternalMentions } from '@/lib/articleAutoLinks';
 import { useAuth } from '@/hooks/useAuth';
 import { useShowAds } from '@/hooks/useShowAds';
 import { useSmartAffiliateCatalog } from '@/hooks/useSmartAffiliateCatalog';
@@ -92,68 +93,11 @@ function renderContent(
     return `<h${level}${attrs} id="${slugifyHeading(text)}">${inner}</h${level}>`;
   });
 
-  // Apply glossary links first (affiliate keywords → links)
-  if (glossary && glossary.length > 0) {
-    // Sort by keyword length descending so longer keywords match first
-    const sorted = [...glossary].sort((a, b) => b.keyword.length - a.keyword.length);
-    const linked = new Set<string>();
+  // Glossary keywords chosen for this article (affiliate keywords → links).
+  if (glossary && glossary.length > 0) raw = linkGlossaryMentions(raw, glossary);
 
-    for (const entry of sorted) {
-      if (linked.has(entry.keyword.toLowerCase())) continue;
-      const escaped = entry.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      // Match keyword NOT already inside a tag, link, or attribute
-      const regex = new RegExp(`(?<![<\\/a-zA-Z"=])\\b(${escaped})\\b(?![^<]*>)(?![^<]*<\\/a>)`, 'i');
-      if (regex.test(raw)) {
-        raw = raw.replace(regex, `<a href="${entry.url}" target="_blank" rel="${entry.rel}" class="text-primary underline underline-offset-2 hover:opacity-80 transition-opacity"  title="${entry.keyword}">$1</a>`);
-        linked.add(entry.keyword.toLowerCase());
-      }
-    }
-  }
-
-  // Auto internal linking: extract contextual keywords from titles/slugs and match in content
-  if (otherPosts && otherPosts.length > 0) {
-    const linked = new Set<string>();
-    const stopWords = new Set(['guide', 'allt', 'bästa', 'enkla', 'denna', 'dessa', 'tips', 'från', 'till', 'eller', 'sverige', 'hemma', 'första', 'andra', 'igång', 'behöver', 'säker']);
-
-    // Build keyword → post mapping from titles
-    const keywordMap: { keyword: string; slug: string; title: string }[] = [];
-    for (const other of otherPosts) {
-      // Use the first part of the title (before –) as a keyword phrase
-      const parts = other.title.split(/\s*[–—|]\s*/);
-      if (parts[0]) {
-        keywordMap.push({ keyword: parts[0].trim(), slug: other.slug, title: other.title });
-      }
-      // Readable slug as keyword (e.g. "kompostera hemma")
-      const slugPhrase = other.slug.replace(/-/g, ' ');
-      keywordMap.push({ keyword: slugPhrase, slug: other.slug, title: other.title });
-      // Extract meaningful individual words (5+ chars) as fallback
-      const words = other.title.toLowerCase().split(/[\s–—,.:]+/).filter(w => w.length >= 5 && !stopWords.has(w));
-      for (const word of words) {
-        keywordMap.push({ keyword: word, slug: other.slug, title: other.title });
-      }
-    }
-
-    // Sort by keyword length descending (prefer longer, more specific matches)
-    keywordMap.sort((a, b) => b.keyword.length - a.keyword.length);
-
-    for (const entry of keywordMap) {
-      if (linked.size >= 5) break;
-      if (linked.has(entry.slug)) continue;
-
-      const escaped = entry.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(
-        `(?<![<\\/a-zA-Z"=])\\b(${escaped})\\b(?![^<]*>)(?![^<]*<\\/a>)(?![^<]*<\\/h[1-6]>)`,
-        'i'
-      );
-      if (regex.test(raw)) {
-        raw = raw.replace(
-          regex,
-          `<a href="/blogg/${entry.slug}" class="text-primary underline underline-offset-2 hover:opacity-80 transition-opacity" title="${entry.title.replace(/"/g, '&quot;')}">$1</a>`
-        );
-        linked.add(entry.slug);
-      }
-    }
-  }
+  // Internal links from whole title phrases and slugs; never generic single words.
+  if (otherPosts && otherPosts.length > 0) raw = linkInternalMentions(raw, otherPosts, { currentSlug: slug });
 
   // In-text product links: first mention of a product type → matching product (ads, non-Plus only).
   if (showAds && slug && allowsAutomaticProductPlacements(slug)) {

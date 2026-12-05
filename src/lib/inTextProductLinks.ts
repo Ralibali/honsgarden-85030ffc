@@ -1,10 +1,13 @@
 import { matchSmartProducts, normalizeAffiliateText, type SmartAffiliateProduct } from '@/lib/smartAffiliate';
+import { escapeRegExp, isDiscouragedMention, LETTER, mapArticleText } from '@/lib/articleText';
 
 /**
  * Turns the first mention of a concrete product type in article text
  * ("vattenautomat", "värmelampa" …) into a tracked link to the best matching
  * product in the catalog. Only product nouns are linked, never generic words,
- * and never inside headings, existing links, captions or code.
+ * and never inside headings, existing links, captions or code. A mention in a
+ * sentence that advises against the product ("inte en värmelampa") is skipped;
+ * a later neutral mention can still be linked.
  */
 
 /** Product nouns worth linking. Longer, more specific terms first. */
@@ -19,12 +22,6 @@ export const IN_TEXT_PRODUCT_TERMS = [
 
 // Same inflections as the matching engine ("vattenautomaten", "värmelamporna").
 const SUFFIX = '(?:en|et|er|ar|or|na|n|t|a|s|erna|arna|orna|ens|ets)?';
-const LETTER = '[\\p{L}\\p{N}]';
-const SKIP_TAGS = new Set(['a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'figcaption', 'code', 'pre', 'button', 'summary', 'script', 'style']);
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 function stem(term: string): string {
   // "värmelampa" → "värmelamp" so "värmelampor" also matches.
@@ -62,36 +59,19 @@ export function linkProductMentions(
   const used = new Set<string>();
   const linkedTerms = new Set<string>();
   let linked = 0;
-  const skipStack: string[] = [];
 
-  return html.replace(/(<[^>]+>)|([^<]+)/g, (segment, tag: string | undefined, text: string | undefined) => {
-    if (tag) {
-      const match = tag.match(/^<\s*(\/)?\s*([a-z0-9]+)/i);
-      if (match) {
-        const name = match[2].toLowerCase();
-        if (SKIP_TAGS.has(name) && !/\/>$/.test(tag)) {
-          if (match[1]) {
-            const index = skipStack.lastIndexOf(name);
-            if (index >= 0) skipStack.splice(index, 1);
-          } else {
-            skipStack.push(name);
-          }
-        }
-      }
-      return segment;
-    }
-    if (!text || skipStack.length > 0 || linked >= max) return segment;
-
-    let out = text;
+  return mapArticleText(html, (text, before) => {
+    if (linked >= max) return text;
     for (const term of IN_TEXT_PRODUCT_TERMS) {
       if (linked >= max) break;
       if (linkedTerms.has(term)) continue;
-      const pattern = new RegExp(`(?<!${LETTER})(${escapeRegExp(stem(term))}${term.endsWith('a') ? `(?:a|or|orna|an|ans)?` : SUFFIX})(?!${LETTER})`, 'iu');
-      const found = out.match(pattern);
+      const pattern = new RegExp(`(?<!${LETTER})(${escapeRegExp(stem(term))}${term.endsWith('a') ? `(?:a|or|orna|an|ans)?` : SUFFIX})(?!${LETTER})`, 'giu');
+      const found = [...text.matchAll(pattern)].find((match) => match.index != null
+        && !isDiscouragedMention(`${before}${text.slice(0, match.index)}`, text.slice(match.index + match[1].length)));
       if (!found || found.index == null) continue;
       const [product] = matchSmartProducts(
         candidatesFor(term, catalog),
-        { slug, title, heading: term, text: out },
+        { slug, title, heading: term, text },
         1,
         used,
       );
@@ -99,13 +79,12 @@ export function linkProductMentions(
 
       const word = found[1];
       const anchor = `<a href="${escapeAttribute(product.trackingUrl)}" target="_blank" rel="sponsored noopener" data-intext-product="${escapeAttribute(product.id)}" title="${escapeAttribute(`${product.name} – annonslänk`)}">${word}</a>`;
-      out = `${out.slice(0, found.index)}${anchor}${out.slice(found.index + word.length)}`;
       used.add(product.id);
       linkedTerms.add(term);
       linked += 1;
       // The rest of this text node now contains an anchor; continue with the next node.
-      break;
+      return `${text.slice(0, found.index)}${anchor}${text.slice(found.index + word.length)}`;
     }
-    return out;
+    return text;
   });
 }
