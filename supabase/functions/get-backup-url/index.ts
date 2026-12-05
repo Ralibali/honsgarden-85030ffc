@@ -63,9 +63,11 @@ Deno.serve(async (req) => {
       });
     }
 
+    const path = `${user.id}/${backup.id}.zip`;
+    if (backup.file_path !== path) return new Response(null, { status: 404, headers: corsHeaders });
     const { data: signed, error: sErr } = await admin.storage
       .from("backups")
-      .createSignedUrl(backup.file_path, 3600);
+      .createSignedUrl(path, 3600);
     if (sErr || !signed) throw new Error(sErr?.message ?? "Kunde inte skapa signerad URL");
 
     return new Response(JSON.stringify({ url: signed.signedUrl }), {

@@ -87,23 +87,13 @@ Deno.serve(async (req) => {
       if (existingInvite)
         throw new Error("En inbjudan har redan skickats till denna e-post");
 
-      // Lagra rollen i invitation (vi har ingen role-kolumn på farm_invitations,
-      // så vi kodar den i token-prefix? Nej — enklare: vi sparar inte role och
-      // använder default 'editor' vid accept. Eftersom vi vill behålla schema
-      // intakt (ingen ny kolumn), skickar vi role i mailämne+e-postmetadata
-      // och låter accept-invite läsa den från en lookup-tabell? Vi tar enklaste:
-      // skapa raden och spara önskad roll i message_id-suffix för spårbarhet.
-      // För faktisk roll-tilldelning vid accept lagrar vi den i en separat
-      // map via metadata på invitation. Det fungerar inte — tabellen saknar
-      // metadata-kolumn. Lösning: vi kodar rollen i mailen/UI och har den
-      // som default 'editor'. Om kunden behöver 'viewer' explicit kan de byta
-      // efteråt via update-member-role. Detta håller schemat orört.)
       const { data: invitation, error: invErr } = await supabaseAdmin
         .from("farm_invitations")
         .insert({
           farm_id: membership.farm_id,
           email: email.toLowerCase(),
           invited_by: user.id,
+          invite_role: requestedRole,
         })
         .select("token")
         .single();
@@ -125,8 +115,7 @@ Deno.serve(async (req) => {
       const farmName = escapeHtml(coop?.coop_name || "Hönsgården");
       const inviterName = escapeHtml(inviterProfile?.display_name || user.email || "Någon");
       const roleNameSv = roleLabel(requestedRole);
-      // Lägg rollen i URL:en som query-param så accept-invite kan läsa den
-      const inviteUrl = `https://honsgarden.se/inbjudan/${encodeURIComponent(invitation.token)}?role=${requestedRole}`;
+      const inviteUrl = `https://honsgarden.se/inbjudan/${encodeURIComponent(invitation.token)}`;
 
       await supabaseAdmin.rpc("enqueue_email", {
         queue_name: "transactional_emails",
@@ -163,7 +152,7 @@ Deno.serve(async (req) => {
 
       const { data: invite, error } = await supabaseAdmin
         .from("farm_invitations")
-        .select("id, email, status, expires_at, farm_id, invited_by")
+        .select("id, email, status, expires_at, farm_id, invited_by, invite_role")
         .eq("token", token)
         .single();
       if (error || !invite) throw new Error("Inbjudan hittades inte");
@@ -192,6 +181,7 @@ Deno.serve(async (req) => {
       return new Response(
         JSON.stringify({
           email: invite.email,
+          role: invite.invite_role,
           farm_name: coop?.coop_name || "Hönsgården",
           status: invite.status,
           inviter_name: inviter?.display_name || inviter?.email || "Ägaren",
@@ -207,61 +197,19 @@ Deno.serve(async (req) => {
       const { token } = body;
       if (!token) throw new Error("Token saknas");
 
-      // Roll från klienten (läses från ?role=-query-paramen i URL:en).
-      // Default 'editor'. Owner-roll får aldrig sättas via accept.
-      const requestedRole = (body.role ?? "editor").toString().toLowerCase();
-      const acceptedRole = ALLOWED_INVITE_ROLES.has(requestedRole) ? requestedRole : "editor";
-
-      const { data: invite } = await supabaseAdmin
-        .from("farm_invitations")
-        .select("*")
-        .eq("token", token)
+      const { data: accepted, error: acceptError } = await supabaseAdmin
+        .rpc("accept_member_invitation", { p_token: token, p_actor: user.id })
         .single();
-
-      if (!invite) throw new Error("Inbjudan hittades inte");
-      if (invite.status === "accepted") throw new Error("Inbjudan har redan accepterats");
-      if (invite.status !== "pending") throw new Error("Inbjudan är inte längre giltig");
-      if (new Date(invite.expires_at) < new Date())
-        throw new Error("Inbjudan har gått ut. Be ägaren skicka en ny.");
-
-      if (user.email?.toLowerCase() !== invite.email.toLowerCase()) {
-        throw new Error(
-          `Inbjudan skickades till ${invite.email}. Du är inloggad som ${user.email}. Logga in med rätt konto.`
-        );
-      }
-
-      // Verifiera att gården fortfarande finns
-      const { data: coop } = await supabaseAdmin
-        .from("coop_settings")
-        .select("id, coop_name, user_id")
-        .eq("id", invite.farm_id)
-        .single();
-      if (!coop) throw new Error("Gården finns inte längre. Kontakta ägaren.");
-
-      const { error: memberErr } = await supabaseAdmin
-        .from("farm_members")
-        .insert({
-          farm_id: invite.farm_id,
-          user_id: user.id,
-          role: acceptedRole,
-        });
-      if (memberErr) {
-        if (memberErr.code === "23505")
-          throw new Error("Du är redan medlem i denna gård");
-        throw new Error(memberErr.message);
-      }
-
-      await supabaseAdmin
-        .from("farm_invitations")
-        .update({ status: "accepted" })
-        .eq("id", invite.id);
+      if (acceptError?.code === "23505") throw new Error("Du är redan medlem i denna gård");
+      if (acceptError || !accepted) throw new Error("Inbjudan kunde inte accepteras. Kontrollera konto och giltighet.");
+      const acceptedRole = accepted.membership_role;
 
       // Notifiera ägaren via mail
       try {
         const { data: ownerProfile } = await supabaseAdmin
           .from("profiles")
           .select("email, display_name")
-          .eq("user_id", invite.invited_by)
+          .eq("user_id", accepted.inviter_id)
           .single();
 
         const { data: accepterProfile } = await supabaseAdmin
@@ -274,7 +222,7 @@ Deno.serve(async (req) => {
           const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           const accepterName = escapeHtml(accepterProfile?.display_name || accepterProfile?.email || user.email || "Någon");
           const ownerName = escapeHtml(ownerProfile.display_name || ownerProfile.email?.split('@')[0] || 'där');
-          const farmName = escapeHtml(coop.coop_name || "din gård");
+          const farmName = escapeHtml(accepted.farm_name || "din gård");
           const roleNameSv = roleLabel(acceptedRole);
 
           await supabaseAdmin.rpc("enqueue_email", {
@@ -295,7 +243,7 @@ Deno.serve(async (req) => {
               text: `${accepterName} har gått med i ${farmName} som ${roleNameSv}.`,
               purpose: "transactional",
               label: "farm-invite-accepted",
-              message_id: `invite-accepted-${invite.id}-${Date.now()}`,
+              message_id: `invite-accepted-${accepted.invitation_id}`,
               queued_at: new Date().toISOString(),
             },
           });

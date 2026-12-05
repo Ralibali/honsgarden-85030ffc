@@ -100,63 +100,57 @@ Deno.serve(async (req) => {
       const dataFolder = root.folder("data")!;
 
       // Profile (sanitized)
-      const { data: profileRow } = await admin
+      const { data: profileRow, error: profileError } = await admin
         .from("profiles")
         .select("user_id, email, display_name, created_at, subscription_status, premium_expires_at")
         .eq("user_id", user.id)
         .maybeSingle();
-      if (profileRow) {
-        dataFolder.file("profil.json", JSON.stringify([profileRow], null, 2));
-        dataFolder.file("profil.csv", toCsv([profileRow]));
-      }
+      if (profileError || !profileRow) throw new Error("Profilen kunde inte exporteras");
+      dataFolder.file("profil.json", JSON.stringify([profileRow], null, 2));
+      dataFolder.file("profil.csv", toCsv([profileRow]));
 
+      const photos: any[] = [];
+      const reports: any[] = [];
       // All user tables
       for (const table of TABLES_BY_USER) {
         // PostgREST caps each response at 1000 rows; page so large farms get a complete backup.
         const rows: any[] = [];
-        let error: { message: string } | null = null;
         for (let from = 0; ; from += 1000) {
           const page = await admin.from(table).select("*").eq("user_id", user.id).order("id").range(from, from + 999);
-          if (page.error) { error = page.error; break; }
+          if (page.error) throw new Error(`Tabellen ${table} kunde inte exporteras`);
           rows.push(...(page.data ?? []));
           if (!page.data || page.data.length < 1000) break;
         }
-        if (error) {
-          console.error(`[generate-backup] ${table}:`, error.message);
-          continue;
-        }
+        if (table === "hen_photos") photos.push(...rows);
+        if (table === "generated_reports") reports.push(...rows.filter(row => row.status === "completed"));
         dataFolder.file(`${table}.json`, JSON.stringify(rows, null, 2));
         dataFolder.file(`${table}.csv`, toCsv(rows));
       }
 
       // Photos
       const photosFolder = root.folder("photos")!;
-      const { data: photos } = await admin.from("hen_photos").select("hen_id, file_path").eq("user_id", user.id);
-      for (const p of photos ?? []) {
-        if (!p.file_path) continue;
-        const { data: blob } = await admin.storage.from("hen-photos").download(p.file_path);
-        if (blob) {
-          const buf = new Uint8Array(await blob.arrayBuffer());
-          const filename = p.file_path.split("/").pop() ?? "photo.jpg";
-          photosFolder.folder(p.hen_id)!.file(filename, buf);
+      for (const photo of photos) {
+        const reference = String(photo.file_path || photo.photo_url || "");
+        const legacyPrefix = `${supabaseUrl}/storage/v1/object/public/hen-photos/`;
+        const path = reference.startsWith(legacyPrefix) ? reference.slice(legacyPrefix.length) : reference;
+        const segments = path.split("/");
+        if (segments[0] !== user.id || segments.some(part => !part || part === "." || part === ".." || /[%\\?#]/.test(part))) {
+          throw new Error("En bildreferens kunde inte verifieras");
         }
+        const { data: blob, error } = await supaUser.storage.from("hen-photos").download(path);
+        if (error || !blob) throw new Error("Ett foto kunde inte exporteras");
+        const filename = segments[segments.length - 1];
+        photosFolder.folder(photo.hen_id)!.file(`${photo.id}-${filename}`, new Uint8Array(await blob.arrayBuffer()));
       }
 
-      // Reports
       const reportsFolder = root.folder("reports")!;
-      const { data: reports } = await admin
-        .from("generated_reports")
-        .select("id, file_path, title")
-        .eq("user_id", user.id)
-        .eq("status", "completed");
-      for (const r of reports ?? []) {
-        if (!r.file_path) continue;
-        const { data: blob } = await admin.storage.from("reports").download(r.file_path);
-        if (blob) {
-          const buf = new Uint8Array(await blob.arrayBuffer());
-          const safe = (r.title ?? r.id).replace(/[^a-z0-9-_]/gi, "_");
-          reportsFolder.file(`${safe}.pdf`, buf);
-        }
+      for (const report of reports) {
+        const path = `${user.id}/${report.id}.pdf`;
+        if (report.file_path !== path) throw new Error("En rapportfil kunde inte verifieras");
+        const { data: blob, error } = await supaUser.storage.from("reports").download(path);
+        if (error || !blob) throw new Error("En rapport kunde inte exporteras");
+        const title = (report.title || "rapport").replace(/[^a-z0-9-_]/gi, "_");
+        reportsFolder.file(`${title}-${report.id}.pdf`, new Uint8Array(await blob.arrayBuffer()));
       }
 
       // README
@@ -190,7 +184,7 @@ Frågor? info@auroramedia.se
       if (upErr) throw upErr;
 
       const expiresAt = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
-      await admin
+      const { error: completionError } = await admin
         .from("backup_exports")
         .update({
           status: "completed",
@@ -200,6 +194,7 @@ Frågor? info@auroramedia.se
           expires_at: expiresAt,
         })
         .eq("id", backup.id);
+      if (completionError) throw new Error("Backupens status kunde inte sparas");
 
       return new Response(JSON.stringify({ success: true, backup_id: backup.id }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
