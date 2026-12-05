@@ -586,6 +586,11 @@ function buildRegulationGuidePage(template, guide) {
 
 
 async function loadPublicContent() {
+  // The newsletter form in the rendered pages imports the Supabase client, which needs
+  // these settings. The hosting build can omit VITE_* variables, so use the same public
+  // fallback as vite.config.ts. Rendering never calls the client.
+  process.env.VITE_SUPABASE_URL ||= SITEMAP_SUPABASE_URL;
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||= SITEMAP_SUPABASE_KEY;
   const server = await createServer({
     configFile: false, appType: 'custom', logLevel: 'error',
     resolve: { alias: { '@': resolve('src') } }, esbuild: { jsx: 'automatic' },
