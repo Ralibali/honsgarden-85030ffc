@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
 
   const { data: report } = await admin
     .from("generated_reports")
-    .select("id, file_path, farm_id, status, download_count")
+    .select("id, user_id, file_path, farm_id, status, download_count")
     .eq("id", body.report_id)
     .single();
 
@@ -51,9 +51,12 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (!membership) return json({ error: "Saknar behörighet" }, 403);
 
+  const path = `${report.user_id}/${report.id}.pdf`;
+  if (report.file_path !== path) return json({ error: "Ogiltig rapportfil" }, 404);
+
   const { data: signed, error } = await admin.storage
     .from("reports")
-    .createSignedUrl(report.file_path, 60 * 60); // 1h
+    .createSignedUrl(path, 60 * 60); // 1h
   if (error || !signed) return json({ error: "Kunde inte skapa nedladdningslänk" }, 500);
 
   await admin
