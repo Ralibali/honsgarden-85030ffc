@@ -1,16 +1,17 @@
-import { invalidateEggQueries } from '@/lib/eggQueryCache';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Plus, Minus, Egg, Loader2, ChevronRight, Check, Moon } from 'lucide-react';
-import { api } from '@/lib/api';
+import { Link } from 'react-router-dom';
+import { getUserId } from '@/lib/farmScope';
+import { Plus, Minus, Loader2, Check } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { api, type EggLog } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import { hapticTap, hapticSuccess } from '@/lib/haptics';
 import { todayLocal } from '@/lib/datetime';
-import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { saveEggLog } from '@/lib/saveEggLog';
-import type { EggLog } from '@/lib/api';
+import { eggLogReceipt } from '@/lib/eggLogReceipt';
+import { invalidateEggQueries } from '@/lib/eggQueryCache';
+import './quick-egg-log.css';
 
 export interface FlockHen {
   id: string;
@@ -21,36 +22,28 @@ export interface FlockHen {
 
 interface Props {
   todayEggs: number;
+  /** Egna positiva registreringar, senast först. Lokala rader får ha pending-id. */
   todayEggRowIds: string[];
-  /** Sant när dagen har någon registrering – även en äggfri (0 ägg). */
   loggedToday?: boolean;
-  /** Visa "Inga ägg idag" (bara meningsfullt när det finns hönor). */
   allowZeroDay?: boolean;
-  /** Aktiva hönor. Ett tryck på en höna loggar ett ägg på just henne. */
   hens?: FlockHen[];
-  /** Dagens ägg per höna (hen_id → antal). */
   todayByHen?: Record<string, number>;
   yesterdayEggs?: number;
   streak?: number;
 }
 
-const CARTON_ROW = 6;
-/** Samma objekt varje gång, så att effekten på todayByHen inte körs i onödan. */
-const NO_HEN_COUNTS: Record<string, number> = {};
-/** Så länge efter sista trycket visas dagens sammanfattning. */
-const SUMMARY_DELAY_MS = 1600;
-/** Serverns lista hämtas om först när tryckandet har lugnat sig. */
-const REFRESH_DELAY_MS = 1200;
-
-function summaryLine(count: number, yesterdayEggs?: number, streak?: number): string {
-  const parts = [`${count} ägg i dag`];
-  if (typeof yesterdayEggs === 'number' && yesterdayEggs > 0) {
-    if (count > yesterdayEggs) parts.push(`${count - yesterdayEggs} fler än i går`);
-    else if (count === yesterdayEggs) parts.push('lika många som i går');
-  }
-  if (typeof streak === 'number' && streak >= 2) parts.push(`${streak} dagar i rad`);
-  return parts.join(' · ');
+interface LocalEgg {
+  operationId: number;
+  date: string;
+  henId?: string;
+  /** Satt efter varaktig lagring. Props kan då identifiera och ta över exakt denna rad. */
+  rowId?: string;
 }
+
+type SaveNotice = 'saved' | 'offline' | 'error' | null;
+const CARTON_ROW = 6;
+const REFRESH_DELAY_MS = 1200;
+const NO_HEN_COUNTS: Record<string, number> = {};
 
 export default function QuickEggLogCard({
   todayEggs,
@@ -60,283 +53,233 @@ export default function QuickEggLogCard({
   hens = [],
   todayByHen = NO_HEN_COUNTS,
   yesterdayEggs,
-  streak,
 }: Props) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [busy, setBusy] = useState(false);
-  // Ägg som användaren har tryckt in men som servern inte har bekräftat än.
-  const [pending, setPending] = useState(0);
-  const [pendingByHen, setPendingByHen] = useState<Record<string, number>>({});
-  // Sparade ägg som ligger i cachen men ännu inte har nått hit som props.
-  // Utan dem hoppar siffran ner ett steg och upp igen efter varje sparning.
-  const [landing, setLanding] = useState(0);
-  const [landingByHen, setLandingByHen] = useState<Record<string, number>>({});
-  const seenTotal = useRef(todayEggs);
-  const seenByHen = useRef(todayByHen);
-  const [taps, setTaps] = useState(0);
-  const [showSummary, setShowSummary] = useState(false);
+  const ownerId = user?.id;
+  const activeOwner = useRef(ownerId);
+  const mounted = useRef(true);
+  activeOwner.current = ownerId;
+  const date = todayLocal();
+  const [localEggs, setLocalEggs] = useState<LocalEgg[]>([]);
+  const [saveNotice, setSaveNotice] = useState<SaveNotice>(null);
+  const [zeroRecorded, setZeroRecorded] = useState<string | null>(null);
+  const nextOperation = useRef(0);
+  const correctionInFlight = useRef(false);
   const refreshTimer = useRef<number | null>(null);
-  const offlineNoticeShown = useRef(false);
 
-  const count = todayEggs + pending + landing;
+  const receivedIds = new Set(todayEggRowIds);
+  const localToday = localEggs.filter(egg => egg.date === date);
+  const unreceived = localToday.filter(egg => !egg.rowId || !receivedIds.has(egg.rowId));
+  const pending = localToday.filter(egg => !egg.rowId).length;
+  const count = todayEggs + unreceived.length;
+  const localByHen: Record<string, number> = {};
+  for (const egg of unreceived) {
+    if (egg.henId) localByHen[egg.henId] = (localByHen[egg.henId] ?? 0) + 1;
+  }
 
+  // Rader kvitteras med identitet, så en annan gårdsmedlems ägg aldrig
+  // förbrukar den lokala räknaren och en cacheuppdatering aldrig räknas två gånger.
   useEffect(() => {
-    const arrived = todayEggs - seenTotal.current;
-    seenTotal.current = todayEggs;
-    if (arrived > 0) setLanding((value) => Math.max(0, value - arrived));
-  }, [todayEggs]);
-
-  useEffect(() => {
-    const previous = seenByHen.current;
-    seenByHen.current = todayByHen;
-    setLandingByHen((value) => {
-      let next = value;
-      for (const henId of Object.keys(value)) {
-        const arrived = (todayByHen[henId] ?? 0) - (previous[henId] ?? 0);
-        if (arrived > 0 && value[henId] > 0) {
-          if (next === value) next = { ...value };
-          next[henId] = Math.max(0, value[henId] - arrived);
-        }
-      }
-      return next;
+    setLocalEggs(current => {
+      const remaining = current.filter(egg => !egg.rowId || (egg.date === date && !todayEggRowIds.includes(egg.rowId)));
+      return remaining.length === current.length ? current : remaining;
     });
-  }, [todayByHen]);
+  }, [todayEggRowIds, date, localEggs]);
 
-  useEffect(() => () => {
-    if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
-  }, []);
-
-  // Dagens sammanfattning kommer när användaren har tryckt klart.
   useEffect(() => {
-    if (taps === 0) return;
-    setShowSummary(false);
-    if (pending > 0) return;
-    const timer = window.setTimeout(() => setShowSummary(true), SUMMARY_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [taps, pending]);
+    mounted.current = true;
+    setLocalEggs([]);
+    setSaveNotice(null);
+    setZeroRecorded(null);
+    return () => {
+      mounted.current = false;
+      if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
+    };
+  }, [ownerId]);
+
+  useEffect(() => setSaveNotice(null), [date]);
+
+  useEffect(() => {
+    if (pending === 0 && (saveNotice === 'saved' || saveNotice === 'offline')) hapticSuccess();
+  }, [pending, saveNotice]);
 
   const scheduleRefresh = () => {
     if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
     refreshTimer.current = window.setTimeout(() => {
       refreshTimer.current = null;
-      // Efter en full omhämtning är props sanningen, så inget ska ligga kvar här.
-      void Promise.resolve(invalidateEggQueries(queryClient)).finally(() => {
-        setLanding(0);
-        setLandingByHen({});
-      });
+      if (activeOwner.current === ownerId) void invalidateEggQueries(queryClient);
     }, REFRESH_DELAY_MS);
   };
 
-  /** Trycket är färdigbehandlat. `inCache` betyder att raden nu ligger i ['eggs']. */
-  const settle = (henId: string | undefined, inCache: boolean) => {
-    setPending((value) => Math.max(0, value - 1));
-    if (inCache) setLanding((value) => value + 1);
-    if (henId) {
-      setPendingByHen((value) => ({ ...value, [henId]: Math.max(0, (value[henId] ?? 0) - 1) }));
-      if (inCache) setLandingByHen((value) => ({ ...value, [henId]: (value[henId] ?? 0) + 1 }));
-    }
-  };
+  async function persist(countToSave: number, entryDate: string, henId?: string) {
+    const entry = { date: entryDate, count: countToSave, analytics_source: 'quick_log_card' as const, ...(henId ? { hen_id: henId } : {}) };
+    const result = await saveEggLog(ownerId, entry, api.createEggRecord);
+    const offline = '__offline' in result;
+    const row: EggLog & { pending?: boolean } = offline ? {
+      ...entry,
+      id: `pending-${result.client_id}`,
+      client_id: result.client_id,
+      user_id: ownerId!,
+      created_at: new Date().toISOString(),
+      hen_id: henId ?? null,
+      flock_id: null,
+      notes: null,
+      weather: null,
+      pending: true,
+    } : result;
+    if (!row?.id) throw new Error('Registreringen kunde inte bekräftas. Ladda om och kontrollera antalet.');
+    let rowId = row.id;
+    if (activeOwner.current !== ownerId) return { rowId, offline, ownerId, date: entryDate };
+    await queryClient.cancelQueries({ queryKey: ['eggs'] });
+    const sessionOwner = mounted.current || ownerId === 'demo-user' ? activeOwner.current : await getUserId().catch(() => undefined);
+    if (sessionOwner !== ownerId || activeOwner.current !== ownerId) return { rowId, offline, ownerId, date: entryDate };
+    queryClient.setQueryData<EggLog[]>(['eggs'], old => {
+      const existing = old?.find(egg => egg.id === row.id || (row.client_id && egg.client_id === row.client_id));
+      if (existing) {
+        rowId = existing.id;
+        return old;
+      }
+      if (!old && !offline) return old;
+      return [row, ...(old ?? [])];
+    });
+    if (!offline) scheduleRefresh();
+    return { rowId, offline, ownerId, date: entryDate };
+  }
 
-  /**
-   * Loggar ett ägg direkt. Knappen låses aldrig: varje tryck är en egen
-   * registrering med eget client_id, så flera snabba tryck kan varken tappas
-   * bort eller dubbelräknas.
-   */
   const logEgg = (henId?: string) => {
     hapticTap();
-    if ((count + 1) % CARTON_ROW === 0) hapticSuccess();
-    setPending((value) => value + 1);
-    if (henId) setPendingByHen((value) => ({ ...value, [henId]: (value[henId] ?? 0) + 1 }));
-    setTaps((value) => value + 1);
-
-    const record = { date: todayLocal(), count: 1, analytics_source: 'quick_log_card' as const, ...(henId ? { hen_id: henId } : {}) };
-    let inCache = false;
-    saveEggLog(user?.id, record, api.createEggRecord)
-      .then((result) => {
-        if (result && typeof result === 'object' && '__offline' in result) {
-          queryClient.setQueryData<EggLog[]>(['eggs'], (old) => [
-            { ...result, id: `pending-${result.client_id}`, user_id: user!.id, created_at: new Date().toISOString(), hen_id: henId ?? null, flock_id: null, notes: null } as unknown as EggLog,
-            ...(old ?? []),
-          ]);
-          inCache = true;
-          if (!offlineNoticeShown.current) {
-            offlineNoticeShown.current = true;
-            toast({ title: 'Sparat på enheten', description: 'Äggen synkas när du får täckning.' });
-          }
-        } else {
-          const row = result as EggLog | undefined;
-          if (row?.id) {
-            // Lägg raden i listan direkt, så att siffran inte hoppar tillbaka
-            // i väntan på att hela listan hämtas om.
-            queryClient.setQueryData<EggLog[]>(['eggs'], (old) => {
-              if (!old || old.some((existing) => existing.id === row.id)) return old;
-              inCache = true;
-              return [row, ...old];
-            });
-          }
-          scheduleRefresh();
-        }
-      })
-      .catch((err: Error) => {
-        toast({ title: 'Fel', description: err.message, variant: 'destructive' });
-      })
-      .finally(() => settle(henId, inCache));
+    const operationId = ++nextOperation.current;
+    const entryDate = todayLocal();
+    setLocalEggs(current => [...current, { operationId, date: entryDate, henId }]);
+    setSaveNotice(null);
+    void persist(1, entryDate, henId).then(({ rowId, offline }) => {
+      if (activeOwner.current !== ownerId) return;
+      setLocalEggs(current => current.map(egg => egg.operationId === operationId ? { ...egg, rowId } : egg));
+      if (entryDate === todayLocal()) setSaveNotice(offline ? 'offline' : 'saved');
+    }).catch((error: Error) => {
+      if (activeOwner.current !== ownerId) return;
+      setLocalEggs(current => current.filter(egg => egg.operationId !== operationId));
+      if (entryDate === todayLocal()) setSaveNotice('error');
+      toast({ title: 'Kunde inte spara ägget', description: error.message, variant: 'destructive' });
+    });
   };
 
-  // "Inga ägg idag": en registrering med 0 ägg. Håller streaken och veckoringen
-  // vid liv när hönorna pausar, och gör att statistiken slipper gissa.
   const logZero = useMutation({
-    mutationFn: async () => saveEggLog(user?.id, { date: todayLocal(), count: 0, analytics_source: 'quick_log_card' }, api.createEggRecord),
-    onSuccess: (result) => {
-      if ('__offline' in result) {
-        queryClient.setQueryData<EggLog[]>(['eggs'], old => [{ ...result, id: `pending-${result.client_id}`, user_id: user!.id, created_at: new Date().toISOString(), hen_id: null, flock_id: null, notes: null } as unknown as EggLog, ...(old ?? [])]);
-      } else {
-        void invalidateEggQueries(queryClient);
-      }
-      hapticSuccess();
-      toast({ title: 'Äggfri dag registrerad 🌙', description: 'Dagen räknas i din streak – det är helt normalt med uppehåll.' });
+    networkMode: 'always',
+    mutationFn: (entryDate: string) => persist(0, entryDate),
+    onMutate: () => { setSaveNotice(null); return { ownerId }; },
+    onSuccess: ({ offline, ownerId: savedOwner }, entryDate) => {
+      if (activeOwner.current !== savedOwner) return;
+      setZeroRecorded(entryDate);
+      if (entryDate === todayLocal()) setSaveNotice(offline ? 'offline' : 'saved');
+      toast(eggLogReceipt(0, entryDate, offline));
     },
-    onError: (err: Error) => toast({ title: 'Fel', description: err.message, variant: 'destructive' }),
-    onSettled: () => setBusy(false),
+    onError: (error: Error, entryDate, context) => {
+      if (activeOwner.current !== context?.ownerId) return;
+      if (entryDate === todayLocal()) setSaveNotice('error');
+      toast({ title: 'Kunde inte spara kontrollen', description: error.message, variant: 'destructive' });
+    },
+    onSettled: () => { correctionInFlight.current = false; },
   });
 
   const removeOne = useMutation({
+    networkMode: 'always',
     mutationFn: async () => {
-      if (todayEggRowIds.length === 0) throw new Error('Inga ägg att ta bort idag');
-      const lastId = todayEggRowIds.find(id => !id.startsWith('pending-') && !id.startsWith('temp-'));
+      const lastId = todayEggRowIds.find(id => !/^(pending|temp)-/.test(id));
       if (!lastId || !navigator.onLine) throw new Error('Synka loggningarna innan du korrigerar antalet.');
       await api.removeOneEgg(lastId);
     },
-    onSuccess: () => {
-      void invalidateEggQueries(queryClient);
-      toast({ title: '−1 ägg borttaget' });
+    onMutate: () => setSaveNotice(null),
+    onSuccess: async () => {
+      if (activeOwner.current !== ownerId) return;
+      toast({ title: 'Ett ägg borttaget' });
+      await invalidateEggQueries(queryClient);
     },
-    onError: (err: Error) => toast({ title: 'Fel', description: err.message, variant: 'destructive' }),
-    onSettled: () => setBusy(false),
+    onError: (error: Error) => toast({ title: 'Kunde inte ändra antalet', description: error.message, variant: 'destructive' }),
+    onSettled: () => { correctionInFlight.current = false; },
   });
 
-  const handleRemove = () => {
-    hapticTap();
-    setBusy(true);
-    setShowSummary(false);
-    removeOne.mutate();
-  };
-
-  // Minus väntar tills alla tryck är sparade, annars finns inget säkert att ta bort.
-  const disableMinus = busy || pending > 0 || landing > 0 || todayEggs === 0 || !todayEggRowIds.some(id => !id.startsWith('pending-') && !id.startsWith('temp-'));
-
+  const busy = logZero.isPending || removeOne.isPending;
+  const disableMinus = busy || unreceived.length > 0 || todayEggs === 0 || !todayEggRowIds.some(id => !/^(pending|temp)-/.test(id));
+  const recorded = loggedToday || zeroRecorded === date;
   const slots = count <= CARTON_ROW ? CARTON_ROW : CARTON_ROW * 2;
   const overflow = Math.max(0, count - slots);
-  const layingHens = hens.filter((hen) => hen.hen_type !== 'rooster');
+  const layingHens = hens.filter(hen => hen.hen_type !== 'rooster');
+  let status = yesterdayEggs === undefined ? '' : `${yesterdayEggs} ägg i går`;
+  if (recorded && count === 0) status = 'Äggfri dag registrerad';
+  if (saveNotice === 'saved') status = count > 0 ? `${count} ägg i dag · sparat` : 'Äggfri dag registrerad';
+  if (saveNotice === 'offline') {
+    const queuedHere = queryClient.getQueryData<EggLog[]>(['eggs'])?.some(egg => egg.date === date && egg.user_id === ownerId && egg.id.startsWith('pending-'));
+    status = queuedHere ? 'Sparat på enheten · väntar på synk' : `${count} ägg i dag · sparat`;
+  }
+  if (saveNotice === 'error') status = 'Sparandet misslyckades';
+  if (pending > 0 || logZero.isPending) status = 'Sparar …';
+  if (removeOne.isPending) status = 'Uppdaterar antalet …';
 
   return (
-    <Card className="egg-counter-v3 overflow-hidden">
-      <CardContent className="p-0">
-        <div className="egg-counter-v3__top">
-          <div>
-            <p className="egg-counter-v3__eyebrow">Dagens ägg</p>
-            <p className="egg-counter-v3__hint">
-              {layingHens.length > 0 ? 'Tryck på hönan som värpt, eller på plus' : 'Tryck när du hämtar ett ägg'}
-            </p>
-          </div>
-          <a href="/app/eggs" className="egg-counter-v3__details">
-            Historik <ChevronRight className="h-3.5 w-3.5" />
-          </a>
+    <section className="quick-egg-log" aria-labelledby="quick-eggs-heading">
+      <header className="quick-egg-log__header">
+        <h2 id="quick-eggs-heading">Dagens ägg</h2>
+        <Link to="/app/eggs">Historik</Link>
+      </header>
+      <div className="quick-egg-log__controls">
+        <div className="quick-egg-log__count" aria-live="polite" aria-atomic="true" data-testid="quick-egg-count">
+          <strong>{count}</strong><span>ägg</span>
         </div>
-
-        <div className="egg-counter-v3__controls">
-          <Button
-            variant="outline"
-            size="icon"
-            className="egg-counter-v3__button egg-counter-v3__button--minus"
-            onClick={handleRemove}
-            disabled={disableMinus}
-            aria-label="Ta bort ett ägg"
-          >
-            {busy && removeOne.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Minus className="h-6 w-6" />}
-          </Button>
-          <div className="egg-counter-v3__count" aria-live="polite">
-            <span className="egg-counter-v3__eggmark" aria-hidden="true"><Egg className="h-4 w-4" /></span>
-            <strong key={taps} className={taps > 0 ? 'is-popping' : undefined}>{count}</strong>
-            <span>ägg</span>
-          </div>
-          <Button
-            size="icon"
-            className="egg-counter-v3__button egg-counter-v3__button--plus"
-            onClick={() => logEgg()}
-            aria-label="Lägg till ett ägg"
-          >
-            <Plus className="h-7 w-7" />
-          </Button>
+        <button type="button" className="quick-egg-log__minus" aria-label="Ta bort ett ägg" disabled={disableMinus}
+          onClick={() => {
+            if (correctionInFlight.current) return;
+            correctionInFlight.current = true;
+            hapticTap();
+            removeOne.mutate();
+          }}>
+          {removeOne.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Minus aria-hidden="true" />}
+        </button>
+        <button type="button" className="quick-egg-log__add" onClick={() => logEgg()} aria-label="Logga ägg – lägg till ett ägg">
+          <Plus aria-hidden="true" /><span>Logga ägg</span>
+        </button>
+      </div>
+      <div className="quick-egg-log__carton" data-testid="egg-carton" aria-hidden="true">
+        <div className="quick-egg-log__tray">
+          {Array.from({ length: slots }, (_, index) => (
+            <span key={`${index}-${index < count}`} className={`quick-egg-log__slot ${index < count ? 'is-filled' : ''}`} />
+          ))}
         </div>
-
-        <div className="egg-carton" data-testid="egg-carton" aria-hidden="true">
-          <div className="egg-carton__tray" style={{ gridTemplateColumns: `repeat(${CARTON_ROW}, minmax(0, 1fr))` }}>
-            {Array.from({ length: slots }, (_, index) => (
-              <span
-                key={`${index}-${index < count ? 'full' : 'empty'}`}
-                className={`egg-carton__slot ${index < count ? 'is-filled' : ''}`}
-              />
-            ))}
-          </div>
-          {overflow > 0 && <span className="egg-carton__more">+{overflow}</span>}
-        </div>
-
-        {layingHens.length > 0 && (
-          <ul className="egg-flock" aria-label="Logga ägg per höna">
-            {layingHens.map((hen) => {
-              const laid = (todayByHen[hen.id] ?? 0) + (pendingByHen[hen.id] ?? 0) + (landingByHen[hen.id] ?? 0);
-              return (
-                <li key={hen.id}>
-                  <button
-                    type="button"
-                    className={`egg-flock__hen ${laid > 0 ? 'has-laid' : ''}`}
-                    onClick={() => logEgg(hen.id)}
-                    aria-label={`Logga ett ägg från ${hen.name}${laid > 0 ? `, ${laid} i dag` : ''}`}
-                  >
-                    <span className="egg-flock__avatar">
-                      {hen.image_url
-                        ? <img src={hen.image_url} alt="" loading="lazy" />
-                        : <span aria-hidden="true">🐔</span>}
-                      {laid > 0 && <span key={laid} className="egg-flock__badge">{laid}</span>}
-                    </span>
-                    <span className="egg-flock__name">{hen.name}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+        {overflow > 0 && <span className="quick-egg-log__more">+{overflow}</span>}
+      </div>
+      {layingHens.length > 0 && (
+        <ul className="quick-egg-log__hens" aria-label="Logga ägg per höna">
+          {layingHens.map(hen => {
+            const laid = (todayByHen[hen.id] ?? 0) + (localByHen[hen.id] ?? 0);
+            return (
+              <li key={hen.id}>
+                <button type="button" onClick={() => logEgg(hen.id)} aria-label={`Logga ett ägg från ${hen.name}${laid > 0 ? `, ${laid} i dag` : ''}`}>
+                  <span className="quick-egg-log__avatar" aria-hidden="true">
+                    {hen.image_url ? <img src={hen.image_url} alt="" loading="lazy" /> : hen.name.trim().charAt(0).toLocaleUpperCase('sv-SE')}
+                  </span>
+                  <span>{hen.name}</span>
+                  <span className="quick-egg-log__hen-count" aria-hidden="true">{laid > 0 ? laid : '+'}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="quick-egg-log__status" role="status" aria-atomic="true" data-testid="egg-save-status">
+        {pending === 0 && saveNotice && saveNotice !== 'error' && <Check size={15} aria-hidden="true" />}{status}
+      </p>
+      <footer className="quick-egg-log__footer">
+        {allowZeroDay && count === 0 && !recorded && (
+          <button type="button" disabled={busy} onClick={() => {
+            if (correctionInFlight.current) return;
+            correctionInFlight.current = true;
+            hapticTap();
+            logZero.mutate(todayLocal());
+          }}>Inga ägg idag</button>
         )}
-
-        {showSummary && count > 0 && (
-          <p className="egg-counter-v3__summary" role="status" data-testid="egg-day-summary">
-            <Check className="h-4 w-4" aria-hidden="true" />
-            {summaryLine(count, yesterdayEggs, streak)}
-          </p>
-        )}
-
-        {count === 0 && loggedToday ? (
-          <p className="flex min-h-11 items-center justify-center gap-1.5 px-4 pb-3 text-center text-sm text-muted-foreground" data-testid="zero-day-logged">
-            <Check className="h-4 w-4 text-success" aria-hidden="true" />
-            Äggfri dag registrerad – streaken lever.
-          </p>
-        ) : null}
-        <div className="flex min-h-11 flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 pb-3 text-sm font-medium">
-          {allowZeroDay && count === 0 && !loggedToday && (
-            <button
-              type="button"
-              onClick={() => { hapticTap(); setBusy(true); logZero.mutate(); }}
-              disabled={busy}
-              className="inline-flex min-h-11 items-center gap-1.5 text-muted-foreground underline underline-offset-4 disabled:opacity-60"
-            >
-              {busy && logZero.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-              Inga ägg idag
-            </button>
-          )}
-          <a href="/app/eggs?log=1" className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">Logga en annan dag</a>
-        </div>
-      </CardContent>
-    </Card>
+        <Link to="/app/eggs?log=1">Logga en annan dag</Link>
+      </footer>
+    </section>
   );
 }

@@ -19,6 +19,10 @@
   --input: 40 18% 86%;
   --ring: 142 36% 25%;
   --muted-foreground: 110 6% 41%;
+  --sidebar-background: 42 38% 97%;
+  --sidebar-foreground: 148 27% 16%;
+  --sidebar-accent: 42 23% 92%;
+  --sidebar-border: 40 18% 86%;
   background: #f8f7f2;
 }
 .dark.honsgarden-view,
@@ -36,31 +40,75 @@
   --input: 145 12% 25%;
   --ring: 93 30% 60%;
   --muted-foreground: 43 12% 78%;
+  --sidebar-background: 145 20% 9%;
+  --sidebar-foreground: 43 35% 92%;
+  --sidebar-accent: 145 14% 16%;
+  --sidebar-border: 145 12% 25%;
   background: #111c16;
 }
 .honsgarden-app-shell.noise-bg::before { display: none; }
 .honsgarden-view body, .honsgarden-app-shell { font-family: 'HG Inter', Inter, system-ui, sans-serif; }
 .honsgarden-app-shell :is(h1, h2, h3, .font-serif),
 .honsgarden-view [role='dialog'] :is(h1, h2, h3, .font-serif) { font-family: 'HG Young Serif', 'Young Serif', Georgia, serif !important; }
+.honsgarden-app-shell > div.flex-1 > .app-desktop-header {
+  min-height: calc(64px + env(safe-area-inset-top, 0px));
+  background: hsl(var(--background));
+  border-bottom: 1px solid hsl(var(--border));
+  box-shadow: none;
+}
 .honsgarden-app-shell > div.flex-1 > .app-mobile-header {
   min-height: calc(60px + env(safe-area-inset-top, 0px));
   padding: env(safe-area-inset-top, 0px) 16px 0;
   background: hsl(var(--background) / .97);
-  border-bottom: 1px solid hsl(var(--border) / .7);
+  border-bottom: 1px solid hsl(var(--border));
   box-shadow: none;
 }
-.app-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-right: 2px;
-  border-radius: 10px;
-  color: hsl(var(--primary));
-  background: hsl(var(--primary) / .09);
-}
 .app-header-action { width: 44px; height: 44px; display: grid; place-items: center; }
-.honsgarden-app-shell main.app-main { padding-top: 20px; }
+.app-header-search {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 8px 12px; border-radius: 6px;
+  color: hsl(var(--muted-foreground)); font-size: 13px;
+}
+.app-header-search:hover { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.app-desktop-header button, .app-mobile-header button { min-width: 44px; min-height: 44px; }
+
+.app-sidebar [data-sidebar='content'] { gap: 0; }
+.app-sidebar [data-sidebar='group'] { padding: 3px 10px; }
+.app-sidebar [data-sidebar='menu'] { gap: 1px; }
+.app-sidebar-brand {
+  display: flex; align-items: center; min-height: 64px; flex-shrink: 0;
+  padding: 10px 20px; color: hsl(var(--foreground));
+  border-bottom: 1px solid hsl(var(--sidebar-border));
+}
+.app-sidebar-group-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px;
+  font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+.app-sidebar-group-toggle:hover { color: hsl(var(--foreground)); }
+.app-sidebar [data-sidebar='menu-button'].app-sidebar-link {
+  min-height: 44px; height: auto; gap: 10px; padding: 10px;
+  border-radius: 4px; border-left: 2px solid transparent;
+  color: hsl(var(--sidebar-foreground)); box-shadow: none;
+}
+.app-sidebar [data-sidebar='menu-button'].app-sidebar-link.is-active {
+  border-left-color: hsl(var(--primary));
+  background: hsl(var(--primary) / .07);
+  color: hsl(var(--primary)); font-weight: 600;
+}
+.app-sidebar-plus {
+  flex-shrink: 0; padding: 1px 5px; border: 1px solid hsl(var(--border));
+  border-radius: 3px; font-size: 10px; line-height: 1.5; font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+.app-sidebar-footer { padding: 10px; gap: 4px; }
+.honsgarden-app-shell [data-collapsible='icon'] .app-sidebar-brand { justify-content: center; padding-inline: 8px; }
+.honsgarden-app-shell [data-collapsible='icon'] .app-sidebar [data-sidebar='menu-button'] {
+  width: 44px !important; height: 44px !important; padding: 10px !important;
+  justify-content: center;
+}
+.honsgarden-app-shell main.app-main { padding-top: 20px; padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)); }
 .honsgarden-app-shell[data-app-section] .app-page-header {
   gap: 18px; padding: 0; border: 0; border-radius: 0;
   background: transparent !important; box-shadow: none; overflow: visible;
@@ -79,9 +127,15 @@
 
 /* A stable, readable tab bar; the diary is always one tap away. */
 .hg-bottom-nav { box-shadow: none; background: hsl(var(--background) / .98); }
-.hg-bottom-nav__item { height: 60px; font-size: 11px; font-weight: 600; gap: 4px; }
-.hg-bottom-nav__icon { width: 44px; height: 28px; border-radius: 10px; }
-.hg-bottom-nav__item.is-active .hg-bottom-nav__icon { background: hsl(var(--primary) / .11); }
+.hg-bottom-nav__item { position: relative; height: 60px; font-size: 11px; font-weight: 500; gap: 4px; }
+.hg-bottom-nav__icon { width: 44px; height: 28px; }
+.hg-bottom-nav .hg-bottom-nav__item.is-active { color: hsl(var(--primary)); font-weight: 600; }
+.hg-bottom-nav .hg-bottom-nav__item.is-active .hg-bottom-nav__icon { background: none; }
+.hg-bottom-nav__item.is-active::before {
+  content: ''; position: absolute; top: 0; width: 24px; height: 2px;
+  border-radius: 2px; background: currentColor;
+}
+.hg-bottom-nav .hg-bottom-nav__item:active { transform: none; }
 .hg-mobile-menu[role='dialog'] {
   position: fixed; z-index: 80;
   left: max(10px, env(safe-area-inset-left, 0px));
@@ -90,18 +144,44 @@
   width: auto !important;
   max-width: none !important;
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
-  overflow-y: auto; border-radius: 24px !important;
+  overflow-y: auto; border-radius: 16px !important;
+  background: hsl(var(--background)); border-color: hsl(var(--border));
+  box-shadow: none;
   padding-bottom: 12px;
 }
-.hg-mobile-menu .hg-more-sheet__header { padding: 22px 20px 18px; }
+.hg-mobile-menu .hg-more-sheet__header {
+  padding: 18px 16px 14px; align-items: center;
+  background: hsl(var(--background)); border-bottom-color: hsl(var(--border));
+}
 .hg-mobile-menu .hg-more-sheet__close { width: 44px; height: 44px; flex-shrink: 0; }
-.hg-mobile-menu .hg-more-row { min-height: 52px; }
-.hg-mobile-menu .hg-more-group__heading p { display: none; }
-.hg-mobile-menu .hg-more-quick__item { position: relative; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; }
-.hg-mobile-menu .hg-more-quick__item > span:nth-child(2) { width: 100%; }
-.hg-mobile-menu .hg-more-quick__item strong { font-family: 'HG Inter', Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.4; }
-.hg-mobile-menu .hg-more-quick__item small { font-size: 12px; line-height: 1.5; }
-.hg-mobile-menu .hg-more-quick__item .hg-more-plus { position: absolute; top: 14px; right: 12px; }
+.hg-mobile-menu .hg-more-sheet__close { background: transparent; border: 0; border-radius: 6px; }
+.hg-mobile-menu .hg-more-quick { padding-block: 16px; }
+.hg-mobile-menu .hg-more-row { min-height: 48px; border-radius: 4px; padding-inline: 8px; }
+.hg-mobile-menu .hg-more-group { border-color: hsl(var(--border)); }
+.honsgarden-view .hg-mobile-menu .hg-more-group__heading h3 { font-family: 'HG Inter', Inter, system-ui, sans-serif !important; font-size: 12px; font-weight: 600; }
+.hg-mobile-menu .hg-more-quick__item {
+  min-height: 76px; flex-direction: row; align-items: flex-start; gap: 7px; padding: 12px 9px;
+  border-radius: 5px; border-color: hsl(var(--border)); background: transparent;
+}
+.hg-mobile-menu :is(.hg-more-quick__item, .hg-more-row):active { transform: none; }
+.hg-mobile-menu :is(.hg-more-quick__icon, .hg-more-row__icon) {
+  width: 20px; height: 24px; border-radius: 0; color: hsl(var(--muted-foreground)); background: none;
+}
+.hg-mobile-menu :is(.hg-more-quick__item, .hg-more-row).is-active { background: hsl(var(--primary) / .07); }
+.hg-mobile-menu .hg-more-quick__item strong {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  font-family: 'HG Inter', Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.6;
+}
+.hg-mobile-menu .hg-more-quick__item small { font-size: 11px; line-height: 1.5; color: hsl(var(--muted-foreground)); }
+.hg-mobile-menu .hg-more-plus {
+  min-height: 0; padding: 1px 4px; border-radius: 3px;
+  border: 1px solid hsl(var(--border)); background: transparent;
+  color: hsl(var(--muted-foreground)); font-size: 9px; line-height: 1.5;
+}
+.hg-mobile-menu .hg-more-theme__button {
+  min-height: 44px; background: transparent; border: 0;
+  border-top: 1px solid hsl(var(--border)); border-radius: 0;
+}
 .honsgarden-view [role='dialog'] { color: hsl(var(--foreground)); }
 .honsgarden-view input[type='date'] { color-scheme: light; }
 .dark.honsgarden-view input[type='date'] { color-scheme: dark; }
@@ -112,36 +192,6 @@
 .honsgarden-app-shell[data-app-section='flock'] #main-content [role='combobox'] {
   background: hsl(var(--background)) !important; color: hsl(var(--foreground)); border-color: hsl(var(--border)) !important;
 }
-
-/* One calm farm image, with enough room for names and large text. */
-.honsgarden-app-shell .today-v3 .today-v3__hero.hg-today-hero {
-  min-height: 196px !important;
-  padding: 24px !important;
-  border-radius: 22px !important;
-  box-shadow: none !important;
-  align-items: flex-start;
-  text-align: left;
-}
-.honsgarden-app-shell .today-v3__hero-copy { width: 100%; max-width: none; }
-.honsgarden-app-shell .today-v3 .today-v3__hero h1 {
-  font-family: 'HG Young Serif', 'Young Serif', Georgia, serif !important;
-  font-size: clamp(1.9rem, 7.5vw, 2.65rem) !important;
-  line-height: 1.08 !important;
-  text-wrap: pretty !important;
-}
-.honsgarden-app-shell .today-v3__hero-status { font-size: 13px; line-height: 1.5; max-width: none; }
-.honsgarden-app-shell .today-v3__hero-stars,
-.honsgarden-app-shell .today-v3__hero-meteor { display: none; }
-.honsgarden-app-shell .egg-counter-v3 {
-  border: 1px solid hsl(var(--border)) !important;
-  border-radius: 22px !important;
-  background: hsl(var(--card)) !important;
-  box-shadow: 0 4px 18px rgb(30 50 35 / .035) !important;
-}
-.honsgarden-app-shell .egg-counter-v3::after { display: none; }
-.honsgarden-app-shell .egg-counter-v3 .egg-counter-v3__button { box-shadow: none; border-radius: 16px; }
-.honsgarden-app-shell .today-v3__journal-lines { border-bottom: 1px solid hsl(var(--border)); }
-.honsgarden-app-shell .today-v3__line-copy small { font-size: 13px; line-height: 1.45; }
 
 /* Plus: offer and price come before secondary account actions. */
 .premium-page { color: hsl(var(--foreground)); }

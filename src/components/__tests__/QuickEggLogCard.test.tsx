@@ -1,177 +1,251 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider, useQuery, onlineManager } from '@tanstack/react-query';
 import QuickEggLogCard from '../dashboard/QuickEggLogCard';
 import { todayLocal } from '@/lib/datetime';
+import * as datetime from '@/lib/datetime';
+import type { EggLog } from '@/lib/api';
 
-const mockCreate = vi.fn();
-const mockDelete = vi.fn();
-const mockToast = vi.fn();
+const mocks = vi.hoisted(() => ({ create: vi.fn(), remove: vi.fn(), toast: vi.fn(), enqueue: vi.fn(), tap: vi.fn(), success: vi.fn(), owner: 'owner' }));
+vi.mock('@/lib/api', () => ({ api: { createEggRecord: (...args: unknown[]) => mocks.create(...args), removeOneEgg: (...args: unknown[]) => mocks.remove(...args) } }));
+vi.mock('@/lib/offlineQueue', () => ({ enqueueEggLog: (...args: unknown[]) => mocks.enqueue(...args) }));
+vi.mock('@/lib/farmScope', () => ({ getUserId: async () => mocks.owner }));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: mocks.owner } }) }));
+vi.mock('@/hooks/use-toast', () => ({ toast: (...args: unknown[]) => mocks.toast(...args) }));
+vi.mock('@/lib/haptics', () => ({ hapticTap: (...args: unknown[]) => mocks.tap(...args), hapticSuccess: (...args: unknown[]) => mocks.success(...args) }));
 
-vi.mock('@/lib/api', () => ({
-  api: {
-    createEggRecord: (...args: unknown[]) => mockCreate(...args),
-    removeOneEgg: (...args: unknown[]) => mockDelete(...args),
-  },
-}));
-vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'owner' } }) }));
-vi.mock('@/hooks/use-toast', () => ({ toast: (...args: unknown[]) => mockToast(...args) }));
+const hens = [
+  { id: 'blanka', name: 'Blanka', hen_type: 'hen' },
+  { id: 'greta', name: 'Greta', hen_type: 'hen' },
+  { id: 'olle', name: 'Olle', hen_type: 'rooster' },
+];
+const egg = (overrides: Partial<EggLog> = {}): EggLog => ({ id: 'start', client_id: null, date: todayLocal(), count: 1, user_id: 'owner', created_at: new Date().toISOString(), hen_id: null, flock_id: null, notes: null, weather: null, ...overrides });
+const plus = () => screen.getByRole('button', { name: 'Logga ägg – lägg till ett ägg' });
+const displayedCount = () => screen.getByTestId('quick-egg-count').querySelector('strong')?.textContent;
 
-
-function renderCard(todayEggs: number, ids: string[] = [], extra: Partial<React.ComponentProps<typeof QuickEggLogCard>> = {}) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(
-    <QueryClientProvider client={qc}>
-      <QuickEggLogCard todayEggs={todayEggs} todayEggRowIds={ids} {...extra} />
-    </QueryClientProvider>,
-  );
+function renderCard(initial: EggLog[] = [], extra: Partial<React.ComponentProps<typeof QuickEggLogCard>> = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  client.setQueryData(['eggs'], initial);
+  function Observer() {
+    const { data: rows = [] } = useQuery<EggLog[]>({ queryKey: ['eggs'], queryFn: async () => client.getQueryData<EggLog[]>(['eggs']) ?? [], enabled: false });
+    const today = rows.filter(row => row.date === todayLocal());
+    const byHen: Record<string, number> = {};
+    for (const row of today) if (row.hen_id) byHen[row.hen_id] = (byHen[row.hen_id] ?? 0) + row.count;
+    return <QuickEggLogCard todayEggs={today.reduce((sum, row) => sum + row.count, 0)} todayEggRowIds={today.filter(row => row.user_id === mocks.owner && row.count > 0).map(row => row.id)} todayByHen={byHen} loggedToday={today.length > 0} {...extra} />;
+  }
+  const view = () => <MemoryRouter><QueryClientProvider client={client}><Observer /></QueryClientProvider></MemoryRouter>;
+  const result = render(view());
+  return { ...result, client, refresh: () => result.rerender(view()) };
 }
 
-const HENS = [
-  { id: 'hen-blanka', name: 'Blanka', hen_type: 'hen' },
-  { id: 'hen-greta', name: 'Greta', hen_type: 'hen' },
-  { id: 'tupp-olle', name: 'Olle', hen_type: 'rooster' },
-];
-const count = () => document.querySelector('.egg-counter-v3__count strong')?.textContent;
-const filledSlots = () => document.querySelectorAll('.egg-carton__slot.is-filled').length;
-
-describe('QuickEggLogCard – äggloggning', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockCreate.mockResolvedValue({});
-    mockDelete.mockResolvedValue({});
-  });
-
-  it('loggar ett ägg med dagens datum när man trycker på plus', async () => {
-    renderCard(2, ['id-1', 'id-2']);
-    fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-
-    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
-    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ date: todayLocal(), count: 1, expected_user_id: 'owner', client_id: expect.any(String) }));
-    expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ analytics_source: 'quick_log_card' }));
-  });
-
-  it('minus är avaktiverad när det inte finns några ägg idag', () => {
-    renderCard(0, []);
-    expect(screen.getByLabelText('Ta bort ett ägg')).toBeDisabled();
-  });
-
-  it('tar bort senaste ägget när man trycker på minus', async () => {
-    renderCard(3, ['id-senast', 'id-aldre']);
-    fireEvent.click(screen.getByLabelText('Ta bort ett ägg'));
-
-    await waitFor(() => expect(mockDelete).toHaveBeenCalledTimes(1));
-    expect(mockDelete).toHaveBeenCalledWith('id-senast');
-  });
-
-  it('visar feltoast om loggningen misslyckas', async () => {
-    mockCreate.mockRejectedValue(new Error('nätverksfel'));
-    renderCard(0, []);
-    fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-
-    await waitFor(() =>
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Fel', variant: 'destructive' }),
-      ),
-    );
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.owner = 'owner';
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  onlineManager.setOnline(true);
+  mocks.create.mockImplementation(async record => egg({ ...record, id: `saved-${record.client_id}` }));
+  mocks.remove.mockResolvedValue(undefined);
+  mocks.enqueue.mockResolvedValue({});
 });
+afterEach(() => { cleanup(); onlineManager.setOnline(true); vi.restoreAllMocks(); });
 
-describe('QuickEggLogCard – omedelbar loggning', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockDelete.mockResolvedValue({});
-  });
-  afterEach(() => vi.useRealTimers());
-
-  it('visar varje tryck direkt och låser aldrig plusknappen medan servern svarar', () => {
-    mockCreate.mockReturnValue(new Promise(() => {})); // servern svarar aldrig
-    renderCard(2, ['id-1', 'id-2']);
-    const plus = screen.getByLabelText('Lägg till ett ägg');
-
-    for (let i = 0; i < 5; i++) fireEvent.click(plus);
-
-    expect(plus).not.toBeDisabled();
-    expect(count()).toBe('7');
-    expect(mockCreate).toHaveBeenCalledTimes(5);
-    // Varje tryck är en egen registrering: inget kan slås ihop eller dubbelräknas.
-    const ids = mockCreate.mock.calls.map(([record]) => (record as { client_id: string }).client_id);
-    expect(new Set(ids).size).toBe(5);
+describe('QuickEggLogCard', () => {
+  it('saves today with an idempotency key and confirms only after persistence', async () => {
+    let finish!: (value: EggLog) => void;
+    mocks.create.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const { client } = renderCard([egg({ count: 2 })]);
+    fireEvent.click(plus());
+    expect(displayedCount()).toBe('3');
+    expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparar');
+    expect(mocks.success).not.toHaveBeenCalled();
+    const record = mocks.create.mock.calls[0][0];
+    expect(record).toMatchObject({ date: todayLocal(), count: 1, expected_user_id: 'owner', analytics_source: 'quick_log_card', client_id: expect.any(String) });
+    await act(async () => finish(egg({ ...record, id: 'new' })));
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('3 ägg i dag · sparat'));
+    expect(client.getQueryData<EggLog[]>(['eggs'])).toHaveLength(2);
+    expect(mocks.success).toHaveBeenCalledTimes(1);
   });
 
-  it('fyller äggkartongen, lägger till en rad efter sex och räknar resten', () => {
-    mockCreate.mockReturnValue(new Promise(() => {}));
-    renderCard(4, ['a']);
-    expect(filledSlots()).toBe(4);
-    expect(document.querySelectorAll('.egg-carton__slot')).toHaveLength(6);
+  it('retains fast taps when replies arrive in another order and a farm member also logs', async () => {
+    const waiting: { record: Record<string, unknown>; resolve: (value: EggLog) => void }[] = [];
+    mocks.create.mockImplementation(record => new Promise(resolve => waiting.push({ record, resolve })));
+    const { client } = renderCard([egg({ count: 2 })]);
+    for (let i = 0; i < 3; i++) fireEvent.click(plus());
+    expect(plus()).not.toBeDisabled();
+    expect(displayedCount()).toBe('5');
+    expect(new Set(waiting.map(item => item.record.client_id)).size).toBe(3);
+    await act(async () => waiting[2].resolve(egg({ ...waiting[2].record, id: 'third' })));
+    await waitFor(() => expect(displayedCount()).toBe('5'));
+    await act(async () => client.setQueryData<EggLog[]>(['eggs'], old => [egg({ id: 'peer', user_id: 'another-member' }), ...old!]));
+    await waitFor(() => expect(displayedCount()).toBe('6'));
+    await act(async () => {
+      waiting[1].resolve(egg({ ...waiting[1].record, id: 'second' }));
+      waiting[0].resolve(egg({ ...waiting[0].record, id: 'first' }));
+    });
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('6 ägg i dag · sparat'));
+    expect(client.getQueryData<EggLog[]>(['eggs'])?.reduce((sum, row) => sum + row.count, 0)).toBe(6);
+  });
 
-    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-    expect(filledSlots()).toBe(7);
-    expect(document.querySelectorAll('.egg-carton__slot')).toHaveLength(12);
+  it('preserves hen attribution and excludes roosters', async () => {
+    renderCard([egg({ hen_id: 'greta' })], { hens });
+    fireEvent.click(screen.getByRole('button', { name: 'Logga ett ägg från Blanka' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Logga ett ägg från Greta, 1 i dag' }));
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('sparat'));
+    expect(mocks.create).toHaveBeenNthCalledWith(1, expect.objectContaining({ hen_id: 'blanka', count: 1 }));
+    expect(screen.getByRole('button', { name: 'Logga ett ägg från Blanka, 1 i dag' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Logga ett ägg från Greta, 2 i dag' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Olle/ })).toBeNull();
+    expect(displayedCount()).toBe('3');
+  });
 
-    for (let i = 0; i < 7; i++) fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-    expect(filledSlots()).toBe(12);
+  it('fills a second carton row and shows the remaining eggs', () => {
+    renderCard([egg({ count: 14 })]);
+    expect(document.querySelectorAll('.quick-egg-log__slot.is-filled')).toHaveLength(12);
     expect(screen.getByText('+2')).toBeInTheDocument();
   });
 
-  it('tar tillbaka ägget och säger till när sparandet misslyckas', async () => {
-    mockCreate.mockRejectedValue(new Error('behörighet saknas'));
-    renderCard(1, ['id-1']);
-    fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-    expect(count()).toBe('2');
-
-    await waitFor(() => expect(count()).toBe('1'));
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Fel', description: 'behörighet saknas' }));
+  it('rolls back a rejected save and never signals success', async () => {
+    mocks.create.mockRejectedValue(new Error('behörighet saknas'));
+    renderCard([egg()]);
+    fireEvent.click(plus());
+    expect(displayedCount()).toBe('2');
+    await waitFor(() => expect(displayedCount()).toBe('1'));
+    expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparandet misslyckades');
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'behörighet saknas', variant: 'destructive' }));
+    expect(mocks.success).not.toHaveBeenCalled();
   });
 
-  it('håller minus låst tills alla tryck är sparade', async () => {
-    let finish: (value: unknown) => void = () => {};
-    mockCreate.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-    renderCard(1, ['id-1']);
-    fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-    expect(screen.getByLabelText('Ta bort ett ägg')).toBeDisabled();
-
-    await act(async () => { finish({}); });
-    await waitFor(() => expect(screen.getByLabelText('Ta bort ett ägg')).not.toBeDisabled());
+  it('persists an egg-free day offline without pausing the mutation', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    const { client } = renderCard([], { allowZeroDay: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Inga ägg idag' }));
+    await waitFor(() => expect(mocks.enqueue).toHaveBeenCalledWith(expect.objectContaining({ count: 0, date: todayLocal(), user_id: 'owner' })));
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparat på enheten'));
+    expect(client.getQueryData<EggLog[]>(['eggs'])).toHaveLength(1);
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Inga ägg idag' })).toBeNull();
   });
 
-  it('loggar ägget på hönan man trycker på och visar hennes antal', () => {
-    mockCreate.mockReturnValue(new Promise(() => {}));
-    renderCard(1, ['id-1'], { hens: HENS, todayByHen: { 'hen-greta': 1 } });
-
-    fireEvent.click(screen.getByRole('button', { name: /Logga ett ägg från Blanka/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Logga ett ägg från Greta/ }));
-
-    expect(mockCreate).toHaveBeenNthCalledWith(1, expect.objectContaining({ hen_id: 'hen-blanka', count: 1, date: todayLocal() }));
-    expect(mockCreate).toHaveBeenNthCalledWith(2, expect.objectContaining({ hen_id: 'hen-greta' }));
-    expect(screen.getByRole('button', { name: 'Logga ett ägg från Blanka, 1 i dag' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Logga ett ägg från Greta, 2 i dag' })).toBeInTheDocument();
-    expect(count()).toBe('3');
+  it('keeps only one cached row when an uncertain server save is queued offline', async () => {
+    const { client } = renderCard();
+    mocks.create.mockImplementation(async record => {
+      client.setQueryData(['eggs'], [egg({ ...record, id: 'accepted-remotely' })]);
+      throw new Error('Failed to fetch');
+    });
+    fireEvent.click(plus());
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('1 ägg i dag · sparat'));
+    expect(displayedCount()).toBe('1');
+    expect(client.getQueryData<EggLog[]>(['eggs'])).toHaveLength(1);
+    expect(mocks.enqueue.mock.calls[0][0].client_id).toBe(mocks.create.mock.calls[0][0].client_id);
   });
 
-  it('skickar inget hen_id från plusknappen och visar inga tuppar bland värparna', () => {
-    mockCreate.mockReturnValue(new Promise(() => {}));
-    renderCard(0, [], { hens: HENS });
-    fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-
-    expect(mockCreate.mock.calls[0][0]).not.toHaveProperty('hen_id');
-    expect(screen.queryByRole('button', { name: /Olle/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Logga ett ägg från/ })).toHaveLength(2);
+  it('reports a local storage failure without keeping the optimistic egg', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mocks.enqueue.mockRejectedValue(new Error('Lagringsutrymmet är fullt'));
+    const { client } = renderCard();
+    fireEvent.click(plus());
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparandet misslyckades'));
+    expect(displayedCount()).toBe('0');
+    expect(client.getQueryData<EggLog[]>(['eggs'])).toHaveLength(0);
+    expect(mocks.success).not.toHaveBeenCalled();
   });
 
-  it('sammanfattar dagen först när tryckandet har stannat av och allt är sparat', async () => {
-    vi.useFakeTimers();
-    mockCreate.mockResolvedValue({});
-    renderCard(3, ['a'], { yesterdayEggs: 3, streak: 46 });
-
-    fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-    fireEvent.click(screen.getByLabelText('Lägg till ett ägg'));
-    expect(screen.queryByTestId('egg-day-summary')).not.toBeInTheDocument();
-
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
-    expect(screen.queryByTestId('egg-day-summary')).not.toBeInTheDocument();
-    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
-
-    expect(screen.getByTestId('egg-day-summary')).toHaveTextContent('3 ägg i dag · lika många som i går · 46 dagar i rad');
+  it('blocks corrections until saves are confirmed and excludes local-only rows', () => {
+    mocks.create.mockReturnValue(new Promise(() => {}));
+    renderCard([egg({ id: 'pending-local' })]);
+    expect(screen.getByRole('button', { name: 'Ta bort ett ägg' })).toBeDisabled();
+    fireEvent.click(plus());
+    expect(screen.getByRole('button', { name: 'Ta bort ett ägg' })).toBeDisabled();
   });
+
+  it('corrects the supplied latest saved row', async () => {
+    renderCard([egg({ id: 'latest', count: 3 }), egg({ id: 'older' })]);
+    fireEvent.click(screen.getByRole('button', { name: 'Ta bort ett ägg' }));
+    await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith('latest'));
+  });
+
+  it('explains an offline correction immediately and releases the button', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    renderCard([egg()]);
+    const minus = screen.getByRole('button', { name: 'Ta bort ett ägg' });
+    fireEvent.click(minus);
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Synka loggningarna innan du korrigerar antalet.' })));
+    await waitFor(() => expect(minus).not.toBeDisabled());
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  it('discards late cache writes when the signed-in owner changes', async () => {
+    let finish!: (row: EggLog) => void;
+    mocks.create.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const view = renderCard();
+    fireEvent.click(plus());
+    mocks.owner = 'another-owner';
+    view.refresh();
+    await act(async () => finish(egg({ id: 'old-owners-row' })));
+    expect(view.client.getQueryData<EggLog[]>(['eggs'])).toEqual([]);
+    expect(displayedCount()).toBe('0');
+  });
+  it('keeps new-day taps when yesterday’s save completes after midnight', async () => {
+    const today = vi.spyOn(datetime, 'todayLocal').mockReturnValue('2026-12-05');
+    const waiting: { record: Record<string, unknown>; resolve: (value: EggLog) => void }[] = [];
+    mocks.create.mockImplementation(record => new Promise(resolve => waiting.push({ record, resolve })));
+    const view = renderCard([egg({ count: 2 })]);
+    fireEvent.click(plus());
+    today.mockReturnValue('2026-12-06');
+    view.refresh();
+    expect(displayedCount()).toBe('0');
+    fireEvent.click(plus());
+    expect(displayedCount()).toBe('1');
+    await act(async () => waiting[0].resolve(egg({ ...waiting[0].record, id: 'yesterday' })));
+    expect(displayedCount()).toBe('1');
+    expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparar');
+    await act(async () => waiting[1].resolve(egg({ ...waiting[1].record, id: 'today' })));
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('1 ägg i dag · sparat'));
+    expect(waiting.map(item => item.record.date)).toEqual(['2026-12-05', '2026-12-06']);
+  });
+
+  it('hands a queued row over to the server without double-counting or a stale sync message', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const view = renderCard();
+    fireEvent.click(plus());
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparat på enheten'));
+    const local = view.client.getQueryData<EggLog[]>(['eggs'])![0];
+    await act(async () => view.client.setQueryData(['eggs'], [{ ...local, id: 'server-row', pending: false }]));
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('1 ägg i dag · sparat'));
+    expect(displayedCount()).toBe('1');
+  });
+
+  it.each(['owner', 'another-owner'])('checks the %s session after leaving the card before a late result', async (nextOwner) => {
+    let finish!: (row: EggLog) => void;
+    mocks.create.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const view = renderCard();
+    fireEvent.click(plus());
+    view.unmount();
+    mocks.owner = nextOwner;
+    await act(async () => finish(egg({ id: 'late-row' })));
+    expect(view.client.getQueryData<EggLog[]>(['eggs'])).toHaveLength(nextOwner === 'owner' ? 1 : 0);
+  });
+
+  it.each(['minus', 'zero'])('locks %s synchronously for two clicks in the same browser turn and releases on failure', async (action) => {
+    const request = action === 'minus' ? mocks.remove : mocks.create;
+    const failures: ((error: Error) => void)[] = [];
+    request.mockImplementation(() => new Promise((_resolve, reject) => failures.push(reject)));
+    renderCard(action === 'minus' ? [egg({ count: 2 })] : [], { allowZeroDay: true });
+    const button = screen.getByRole('button', { name: action === 'minus' ? 'Ta bort ett ägg' : 'Inga ägg idag' });
+    act(() => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(button).toBeDisabled();
+    await act(async () => failures[0](new Error('behörighet saknas')));
+    await waitFor(() => expect(button).not.toBeDisabled());
+    fireEvent.click(button);
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    await act(async () => failures[1](new Error('behörighet saknas')));
+  });
+
 });
