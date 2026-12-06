@@ -198,25 +198,28 @@ it.each(["UTC", "Europe/Stockholm"])("bounds guest access, repeated rounds and r
     [day]
   );
   await db.exec("set role anon");
-  expect(await scalar("select read_care_pass($1)->>'morning'", [key])).toBe(
-    "Vatten"
-  );
-  expect(await scalar("select read_care_pass($1)->>'day'", [key])).toBe(day);
-  await expect(db.query("select * from care_passes")).rejects.toThrow();
-  await expect(
-    scalar("select complete_care_round($1,$2::date-1,'morning',3,'')", [key, day])
-  ).rejects.toThrow(/Dagen har ändrats/);
-  expect(
-    await scalar("select complete_care_round($1,$2::date,'morning',3,'')", [
-      key, day,
-    ])
-  ).toBe(true);
-  expect(
-    await scalar("select complete_care_round($1,$2::date,'morning',3,'')", [
-      key, day,
-    ])
-  ).toBe(false);
-  await db.exec("reset role");
+  try {
+    expect(await scalar("select read_care_pass($1)->>'morning'", [key])).toBe(
+      "Vatten"
+    );
+    expect(await scalar("select read_care_pass($1)->>'day'", [key])).toBe(day);
+    await expect(db.query("select * from care_passes")).rejects.toThrow();
+    await expect(
+      scalar("select complete_care_round($1,$2::date-1,'morning',3,'')", [key, day])
+    ).rejects.toThrow(/Dagen har ändrats/);
+    expect(
+      await scalar("select complete_care_round($1,$2::date,'morning',3,'')", [
+        key, day,
+      ])
+    ).toBe(true);
+    expect(
+      await scalar("select complete_care_round($1,$2::date,'morning',3,'')", [
+        key, day,
+      ])
+    ).toBe(false);
+  } finally {
+    await db.exec("reset role");
+  }
   expect(await scalar("select sum(count)::int from egg_logs")).toBe(before + 3);
   await db.query("update care_passes set revoked_at=now() where token=$1", [
     key,

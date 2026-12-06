@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci --registry=https://registry.npmjs.org/ --replace-registry-host=always",
+  "installCommand": "npm ci --registry=https://registry.npmjs.org/ --replace-registry-host=npm.mirrors.msh.team",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
