@@ -47,6 +47,16 @@ function AccountCache({ accountId, children }: Props) {
       // depend on which copy of the query core gets resolved at build time.
       dehydrateOptions: { shouldDehydrateQuery: q =>
         q.state.status === 'success' && PERSISTED_KEYS.has(String(q.queryKey[0])) },
+    }} onSuccess={() => {
+      // The saved copy is written at most once a second and counts as fresh for a
+      // minute. Opened again right after a save, the app would show the farm from
+      // before it. Show the copy at once, and read the farm again when online.
+      if (navigator.onLine) {
+        void client.invalidateQueries({
+          predicate: q => PERSISTED_KEYS.has(String(q.queryKey[0])),
+          refetchType: 'none',
+        });
+      }
     }}>
       {children}
     </PersistQueryClientProvider>
