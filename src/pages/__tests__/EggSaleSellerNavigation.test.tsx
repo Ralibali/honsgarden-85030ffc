@@ -1,10 +1,11 @@
 import type { ComponentType, ReactNode } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EggSaleDashboard from '../EggSaleDashboard';
 import EggSaleCustomize from '../EggSaleCustomize';
+import { useSellerPickupBookings } from '@/hooks/useEggSaleSellerData';
 
 const mock = vi.hoisted(() => ({
   listings: [] as Record<string, unknown>[],
@@ -13,26 +14,48 @@ const mock = vi.hoisted(() => ({
   refetch: vi.fn(),
   update: vi.fn(),
   toast: vi.fn(),
+  read: vi.fn(),
+  authId: 'seller',
+  missingSnapshot: false,
 }));
 
-vi.mock('@/hooks/useEggSaleSellerData', () => ({ useSellerListings: () => ({ data: mock.listings, isLoading: false, isError: mock.isError, refetch: mock.refetch }) }));
+vi.mock('@/hooks/useEggSaleSellerData', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/hooks/useEggSaleSellerData')>(),
+  useSellerListings: () => ({ data: mock.listings, isLoading: false, isError: mock.isError, refetch: mock.refetch }),
+}));
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'seller' } }) }));
 vi.mock('@/hooks/use-toast', () => ({ toast: (...args: unknown[]) => mock.toast(...args) }));
 vi.mock('@/components/PlusFeatureGate', () => ({ default: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/components/egg-sales/PriceTiersEditor', () => ({ default: ({ listing }: { listing: { id: string } }) => <p data-testid="price-listing">{listing.id}</p> }));
 vi.mock('@/components/egg-sales/BulkPriceTiersPanel', () => ({ default: () => null }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
-  auth: { getUser: async () => ({ data: { user: { id: 'seller' } }, error: null }) },
+  auth: { getUser: async () => ({ data: { user: { id: mock.authId } }, error: null }) },
   rpc: async () => ({ data: { views: 10, unique_visitors: 5 }, error: null }),
   from: (table: string) => {
     const filters: Record<string, unknown> = {};
     let update: unknown;
+    let fields = '';
+    let start = 0;
+    let end: number | undefined;
+    let signal: AbortSignal | undefined;
     const query = {
-      select: () => query,
+      select: (value: string) => { fields = value; return query; },
       eq: (key: string, value: unknown) => { filters[key] = value; return query; },
+      is: (key: string, value: unknown) => { filters[key] = value; return query; },
       order: () => query,
+      range: (from: number, to: number) => { start = from; end = to + 1; return query; },
+      abortSignal: (value: AbortSignal) => { signal = value; return query; },
+      returns: () => query,
       update: (payload: unknown) => { update = payload; return query; },
       single: async () => { mock.update(table, update, filters); return { data: { id: filters.id }, error: null }; },
-      then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: table === 'public_egg_sale_bookings' ? mock.bookings[String(filters.listing_id)] || [] : [], error: null }).then(resolve),
+      then: (resolve: (value: unknown) => unknown) => {
+        mock.read({ table, fields, filters, start, signal });
+        if (mock.missingSnapshot && fields.includes('eggs_per_pack_snapshot')) {
+          return Promise.resolve({ data: null, error: { code: '42703', message: 'column eggs_per_pack_snapshot does not exist' } }).then(resolve);
+        }
+        const rows = table === 'public_egg_sale_bookings' ? mock.bookings[String(filters.listing_id)] || [] : [];
+        return Promise.resolve({ data: rows.slice(start, end), error: null }).then(resolve);
+      },
     };
     return query;
   },
@@ -54,6 +77,8 @@ function show(Page: ComponentType, url: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   mock.isError = false;
+  mock.authId = 'seller';
+  mock.missingSnapshot = false;
   mock.listings = [
     { id: 'a', user_id: 'seller', title: 'Solbacka', slug: 'solbacka', eggs_per_pack: 12, price_per_pack: 60, theme: { headline: 'Solbackas ägg' }, sections: [] },
     { id: 'b', user_id: 'seller', title: 'Björkbacka', slug: 'bjorkbacka', eggs_per_pack: 6, price_per_pack: 30, theme: { headline: 'Björkbackas ägg' }, sections: [] },
@@ -66,6 +91,48 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('seller page selection', () => {
+  it('returns to the same pickup list after opening the matching booking', async () => {
+    show(EggSaleDashboard, '/app/egg-sales/dashboard?listing=b&tab=pickups&period=unscheduled');
+    expect(screen.getByRole('tab', { name: 'Hämtlista' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('Kund B')).toBeVisible();
+    expect(screen.queryByText('Kund A')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /öppna bokning.*Kund B/i }));
+    const card = await screen.findByRole('group', { name: 'Bokning för Kund B' });
+    await waitFor(() => expect(card).toHaveFocus());
+    expect(screen.getByTestId('location')).toHaveTextContent('tab=bookings&period=unscheduled&booking=order-b');
+    fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
+    expect(await screen.findByText('Kund B')).toBeVisible();
+    expect(screen.getByTestId('location')).toHaveTextContent('listing=b&tab=pickups&period=unscheduled');
+    expect(screen.getByRole('tab', { name: 'Hämtlista' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('paginates private pickup rows with a minimal projection on the legacy schema', async () => {
+    mock.missingSnapshot = true;
+    mock.bookings.b = Array.from({ length: 501 }, (_, i) => ({ id: String(i), status: 'reserved' }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useSellerPickupBookings('b'), {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    await waitFor(() => expect(result.current.data).toHaveLength(501));
+    const reads = mock.read.mock.calls.map(([read]) => read);
+    expect(reads.map(read => read.start)).toEqual([0, 0, 500]);
+    expect(reads[0].fields).toContain('eggs_per_pack_snapshot');
+    expect(reads[1].fields).not.toContain('eggs_per_pack_snapshot');
+    for (const read of reads) {
+      expect(read.filters).toMatchObject({ listing_id: 'b', seller_user_id: 'seller', picked_up_at: null });
+      expect(read.fields).toContain('egg_sale_pickup_slots(starts_at,ends_at,label)');
+      expect(read.fields).not.toMatch(/\*|phone|email|token|customer_message/);
+      expect(read.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it('stops before reading customer names if the active session has changed', async () => {
+    mock.authId = 'different-seller';
+    show(EggSaleDashboard, '/app/egg-sales/dashboard?listing=b&tab=pickups');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Hämtlistan kunde inte hämtas');
+    expect(mock.read).not.toHaveBeenCalled();
+  });
+
   it('opens the requested listing and tab, updates the URL and follows browser history', async () => {
     show(EggSaleDashboard, '/app/egg-sales/dashboard?listing=b&tab=prices&source=overview');
     expect(screen.getByRole('button', { name: 'Björkbacka' })).toHaveAttribute('aria-pressed', 'true');
