@@ -1,5 +1,6 @@
+import { listPlusSubscriptions, verifiedCustomers } from "../_shared/billingIdentity.ts";
 import { readBundleAccess } from '../_shared/bundleEntitlement.ts';
-import { isPlusSubscription, plusPriceIds } from "../_shared/stripeBilling.ts";
+import { plusPriceIds } from "../_shared/stripeBilling.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -118,51 +119,24 @@ serve(async (req) => {
       .maybeSingle();
     if (profileError) throw new Error(`Profile lookup failed: ${profileError.message}`);
 
-    let customerId: string | null = profile?.stripe_customer_id ?? null;
-
-    if (customerId) {
-      try {
-        const customer = await stripe.customers.retrieve(customerId);
-        if ((customer as Stripe.DeletedCustomer).deleted) customerId = null;
-      } catch {
-        customerId = null;
-      }
+    const identity = await verifiedCustomers(stripe, user, profile?.stripe_customer_id, plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY")));
+    if (identity.ids.length > 1 || identity.needsReview) {
+      return json({ error: "Fakturakontot behöver verifieras innan ett nytt köp kan startas." }, 409);
     }
-
-    if (!customerId) {
-      const list = await stripe.customers.list({ email: user.email, limit: 10 });
-      const matching = list.data.find((customer: Stripe.Customer) => customer.metadata?.supabase_user_id === user.id)
-        ?? list.data.find((customer: Stripe.Customer) => !customer.metadata?.supabase_user_id);
-      customerId = matching?.id ?? null;
-    }
-
+    let customerId = identity.ids[0];
     if (!customerId) {
       const created = await stripe.customers.create({
         email: user.email,
-        metadata: { supabase_user_id: user.id },
-      });
+        metadata: { supabase_user_id: user.id, billing_app: "honsgarden" },
+      }, { idempotencyKey: `honsgarden-customer-${user.id}-${profile?.stripe_customer_id ?? "new"}` });
       customerId = created.id;
     }
-
     const { error: saveCustomerError } = await supabaseAdmin
-      .from("profiles")
-      .update({ stripe_customer_id: customerId })
-      .eq("user_id", user.id);
-    if (saveCustomerError) throw new Error(`Could not save Stripe customer: ${saveCustomerError.message}`);
+      .from("profiles").update({ stripe_customer_id: customerId }).eq("user_id", user.id);
+    if (saveCustomerError) throw new Error("Could not persist verified billing identity");
 
-    await stripe.customers.update(customerId, {
-      email: user.email,
-      metadata: { supabase_user_id: user.id },
-    });
-
-    const existing = await stripe.subscriptions.list({
-      customer: customerId,
-      status: "all",
-      limit: 100,
-    });
-    const blocking = existing.data.find(
-      (subscription: Stripe.Subscription) => isPlusSubscription(subscription, plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY"))) && ["active", "trialing", "past_due", "paused"].includes(subscription.status),
-    );
+    const existing = await listPlusSubscriptions(stripe, [customerId], plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY")));
+    const blocking = existing.find(subscription => ["active", "trialing", "past_due", "paused"].includes(subscription.status));
 
     if (blocking) {
       const portal = await stripe.billingPortal.sessions.create({

@@ -1,110 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { stripeEntitlement, type StripeLookup } from '../../../supabase/functions/_shared/premiumExpiry';
+import { listPlusSubscriptions, verifiedCustomers } from '../../../supabase/functions/_shared/billingIdentity';
+import { stripeEntitlement } from '../../../supabase/functions/_shared/premiumExpiry';
 
-const NOW = new Date('2026-11-10T12:00:00Z');
-const epoch = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
-const sub = (status: string, endsAt: string) => ({
-  status,
-  items: { data: [{ current_period_end: epoch(endsAt), price: { id: 'price_plus' } }] },
+const now = new Date('2026-11-10T12:00:00Z');
+const user = { id: 'fixture-owner', email: 'fixture@example.invalid' };
+const price = 'price_plus';
+const end = '2026-12-15T00:00:00.000Z';
+const customer = (id: string, owner = '') => ({ id, metadata: { supabase_user_id: owner } });
+const sub = (status: string, limit = end, product = price, owner = user.id) => ({
+  status, metadata: { supabase_user_id: owner },
+  items: { data: [{ price: { id: product }, current_period_end: Date.parse(limit) / 1000 }] },
 });
-
-/** Stripe i minnet: kunder per e-post, prenumerationer per kund-id. */
-function fakeStripe(data: {
-  byEmail?: Record<string, string[]>;
-  subscriptions?: Record<string, ReturnType<typeof sub>[]>;
-  failFor?: Record<string, unknown>;
-}) {
-  const calls: string[] = [];
-  const stripe: StripeLookup = {
+function fixture(customers: ReturnType<typeof customer>[], rows: Record<string, ReturnType<typeof sub>[]>) {
+  return {
     customers: {
-      list: async ({ email }) => {
-        calls.push(`customers:${email}`);
-        return { data: (data.byEmail?.[email] ?? []).map((id) => ({ id })) };
-      },
+      retrieve: async (id: string) => customers.find(c => c.id === id) ?? { deleted: true },
+      list: () => customers,
     },
-    subscriptions: {
-      list: async ({ customer, status }) => {
-        calls.push(`subscriptions:${customer}:${status}`);
-        if (data.failFor?.[customer]) throw data.failFor[customer];
-        return { data: data.subscriptions?.[customer] ?? [] };
-      },
-    },
-  };
-  return { stripe, calls };
+    subscriptions: { list: ({ customer }: { customer: string }) => rows[customer] ?? [] },
+  } as unknown as Parameters<typeof verifiedCustomers>[0];
 }
-
-describe('stripeEntitlement', () => {
-  it('hittar en betalande kund via sparat kund-id även när e-posten inte matchar', async () => {
-    const { stripe } = fakeStripe({
-      byEmail: {},
-      subscriptions: { cus_saved: [sub('active', '2026-12-01T00:00:00Z')] },
-    });
-    const result = await stripeEntitlement(stripe, { email: 'ny-adress@example.test', stripe_customer_id: 'cus_saved' }, NOW);
-    expect(result).toEqual({ entitled: true, periodEnd: '2026-12-01T00:00:00.000Z' });
+describe('betalidentitet och utgången Plus', () => {
+  it('bevarar verifierad betalning efter e-postbyte', async () => {
+    const stripe = fixture([customer('saved', user.id)], { saved: [sub('active')] });
+    const identity = await verifiedCustomers(stripe, { ...user, email: null }, 'saved', [price]);
+    expect(identity).toEqual({ ids: ['saved'], needsReview: false });
+    expect(stripeEntitlement(await listPlusSubscriptions(stripe, identity.ids, [price]), now)).toEqual({ entitled: true, periodEnd: end });
   });
-
-  it('räknar provperiod och förfallen betalning inom perioden som åtkomst', async () => {
-    for (const status of ['trialing', 'past_due']) {
-      const { stripe } = fakeStripe({
-        byEmail: { 'a@example.test': ['cus_a'] },
-        subscriptions: { cus_a: [sub(status, '2026-11-20T00:00:00Z')] },
-      });
-      const result = await stripeEntitlement(stripe, { email: 'a@example.test' }, NOW);
-      expect(result.entitled, status).toBe(true);
-      expect(result.periodEnd, status).toBe('2026-11-20T00:00:00.000Z');
-    }
+  it('binder ett äldre sparat konto genom abonnemangets ägar-ID och produkt', async () => {
+    const stripe = fixture([customer('legacy')], { legacy: [sub('active')] });
+    expect(await verifiedCustomers(stripe, user, 'legacy', [price])).toEqual({ ids: ['legacy'], needsReview: false });
   });
-
-  it('ger ingen åtkomst för avslutade, obetalda eller utgångna prenumerationer', async () => {
-    const { stripe } = fakeStripe({
-      byEmail: { 'a@example.test': ['cus_a'] },
-      subscriptions: {
-        cus_a: [
-          sub('canceled', '2026-12-01T00:00:00Z'),
-          sub('unpaid', '2026-12-01T00:00:00Z'),
-          sub('incomplete', '2026-12-01T00:00:00Z'),
-          sub('past_due', '2026-11-01T00:00:00Z'),
-        ],
-      },
-    });
-    expect(await stripeEntitlement(stripe, { email: 'a@example.test' }, NOW)).toEqual({ entitled: false, periodEnd: null });
+  it('kräver avstämning om en adressmatch saknar ägare eller den sparade ägaren avviker', async () => {
+    expect(await verifiedCustomers(fixture([customer('legacy')], {}), user, null, [price])).toEqual({ ids: [], needsReview: true });
+    expect(await verifiedCustomers(fixture([customer('moved','other')], {}), user, 'moved', [price])).toEqual({ ids: [], needsReview: true });
   });
-
-  it('väljer det senaste slutdatumet när flera kunder och prenumerationer finns', async () => {
-    const { stripe, calls } = fakeStripe({
-      byEmail: { 'a@example.test': ['cus_saved', 'cus_dubblett'] },
-      subscriptions: {
-        cus_saved: [sub('canceled', '2027-01-01T00:00:00Z'), sub('active', '2026-11-15T00:00:00Z')],
-        cus_dubblett: [sub('active', '2026-12-15T00:00:00Z')],
-      },
-    });
-    const result = await stripeEntitlement(stripe, { email: 'a@example.test', stripe_customer_id: 'cus_saved' }, NOW);
-    expect(result).toEqual({ entitled: true, periodEnd: '2026-12-15T00:00:00.000Z' });
-    // Samma kund via id och e-post frågas bara en gång.
-    expect(calls.filter((call) => call.startsWith('subscriptions:cus_saved'))).toHaveLength(1);
+  it('hanterar borttaget kund-ID och väljer bevisad ny kund', async () => {
+    expect(await verifiedCustomers(fixture([customer('new',user.id)], {}), user, 'old', [price])).toEqual({ ids: ['new'], needsReview: false });
   });
-
-  it('går vidare till e-postuppslaget när det sparade kund-id:t är raderat i Stripe', async () => {
-    const { stripe } = fakeStripe({
-      byEmail: { 'a@example.test': ['cus_ny'] },
-      subscriptions: { cus_ny: [sub('active', '2026-12-01T00:00:00Z')] },
-      failFor: { cus_raderad: { code: 'resource_missing', statusCode: 404 } },
-    });
-    const result = await stripeEntitlement(stripe, { email: 'a@example.test', stripe_customer_id: 'cus_raderad' }, NOW);
-    expect(result.entitled).toBe(true);
+  it('kräver Plus-pris för löpande, prov- och förfallen betalning', async () => {
+    const stripe = fixture([], { saved: [sub('active',end,'other'), sub('trialing'),sub('past_due'),sub('active')] });
+    const valid = await listPlusSubscriptions(stripe, ['saved','saved'], [price]);
+    expect(valid).toHaveLength(3);
+    for (const row of valid) expect(stripeEntitlement([row], now)).toEqual({ entitled: true, periodEnd: end });
+    expect(await listPlusSubscriptions(stripe,['saved'],['unknown'])).toEqual([]);
   });
-
-  it('kastar vidare andra Stripe-fel så att ingen nedgraderas på en gissning', async () => {
-    const { stripe } = fakeStripe({
-      byEmail: { 'a@example.test': ['cus_a'] },
-      failFor: { cus_a: Object.assign(new Error('rate limited'), { statusCode: 429 }) },
-    });
-    await expect(stripeEntitlement(stripe, { email: 'a@example.test' }, NOW)).rejects.toThrow('rate limited');
+  it('avslutade, obetalda och utgångna abonnemang ger ingen förlängning', () => {
+    expect(stripeEntitlement([sub('canceled'),sub('unpaid'),sub('incomplete'),sub('past_due','2026-11-01')],now)).toEqual({ entitled:false, periodEnd:null });
   });
-
-  it('svarar nej utan att fråga Stripe när profilen varken har e-post eller kund-id', async () => {
-    const { stripe, calls } = fakeStripe({});
-    expect(await stripeEntitlement(stripe, { email: null, stripe_customer_id: null }, NOW)).toEqual({ entitled: false, periodEnd: null });
-    expect(calls).toEqual([]);
+  it('bevarar längsta förfallodatum och kräver ingen leverantörsfråga utan konto', async () => {
+    expect(stripeEntitlement([sub('active','2026-11-20'),sub('active',end)],now).periodEnd).toBe(end);
+    expect(await verifiedCustomers(fixture([], {}), { ...user,email:null },null,[price])).toEqual({ids:[],needsReview:false});
+  });
+  it('låter ett tillfälligt leverantörsfel avbryta nedgradering', async () => {
+    const stripe=fixture([],{}); stripe.customers.retrieve = (()=>{throw Error('rate limited');}) as typeof stripe.customers.retrieve;
+    await expect(verifiedCustomers(stripe,user,'saved',[price])).rejects.toThrow('rate limited');
   });
 });

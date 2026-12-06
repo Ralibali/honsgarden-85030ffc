@@ -1,3 +1,5 @@
+import { plusPriceIds } from "../_shared/stripeBilling.ts";
+import { verifiedCustomers } from "../_shared/billingIdentity.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
@@ -70,14 +72,11 @@ serve(async (req) => {
       .maybeSingle();
     if (profileError) return json({ error: "Could not load billing profile" }, 503);
 
-    let customerId: string | null = profile?.stripe_customer_id ?? null;
-    if (!customerId) {
-      const customers = await stripe.customers.list({ email: user.email, limit: 10 });
-      const matching = customers.data.find((customer) => customer.metadata?.supabase_user_id === user.id)
-        ?? customers.data[0];
-      customerId = matching?.id ?? null;
+    const identity = await verifiedCustomers(stripe, user, profile?.stripe_customer_id, plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY")));
+    if (identity.ids.length !== 1 || identity.needsReview) {
+      return json({ error: "Fakturakontot behöver verifieras före åtkomst till kundportalen." }, 409);
     }
-    if (!customerId) return json({ error: "No Stripe customer found" }, 404);
+    const customerId = identity.ids[0];
 
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: customerId,
