@@ -93,19 +93,6 @@
   letter-spacing: .12em;
 }
 
-/* Shared quick egg interaction only; positioning belongs to Today/Ägg. */
-.honsgarden-app-shell #quick-egg-log > * {
-  overflow: hidden;
-}
-
-.honsgarden-app-shell #quick-egg-log button {
-  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease;
-}
-
-.honsgarden-app-shell #quick-egg-log button:active {
-  transform: scale(.96);
-}
-
 @media (max-width: 767px) {
   .honsgarden-app-shell main#main-content {
     padding-left: 14px;

@@ -11,7 +11,6 @@ vi.mock('./App.tsx', async () => {
 vi.mock('./lib/initGa4', () => ({}));
 vi.mock('./i18n', () => ({}));
 vi.mock('@/lib/errorLogger', () => ({ installGlobalErrorHandlers: vi.fn() }));
-vi.mock('@/lib/farmAtmosphereRuntime', () => ({ installFarmAtmosphereRuntime: vi.fn() }));
 vi.mock('@/lib/pwaUpdate', () => ({ isStandalonePwa: () => false, recoverStalePwaShell: vi.fn() }));
 
 afterEach(() => { vi.restoreAllMocks(); document.body.innerHTML = ''; });
