@@ -23,8 +23,8 @@ export default function CoopDoor() {
   });
   const mine = doors.data?.some((d) => d.mine);
   return (
-    <section className="rounded-xl border p-3 space-y-2 text-sm">
-      <h3 className="font-semibold">Hönsluckan</h3>
+    <section className="coop-door mt-5 border-t border-border pt-4 space-y-2 text-sm">
+      <h3>Hönsluckan</h3>
       {doors.isError ? (
         <button onClick={() => void doors.refetch()}>
           Status kunde inte hämtas. Försök igen
@@ -58,7 +58,7 @@ export default function CoopDoor() {
           if (!e.currentTarget.open) setKey("");
         }}
       >
-        <summary>Anslut en lucka via API</summary>
+        <summary className="min-h-11 cursor-pointer py-3 text-primary">Anslut en hönslucka</summary>
         <div className="space-y-2 pt-2">
           <p>
             Använd en styrenhet eller brygga som kan läsa luckans lägesgivare

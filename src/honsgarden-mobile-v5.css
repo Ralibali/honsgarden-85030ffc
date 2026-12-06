@@ -103,18 +103,6 @@
   background: linear-gradient(180deg, rgba(22,39,29,.99) 72%, rgba(22,39,29,.84), transparent);
 }
 
-.hg-more-sheet__eyebrow {
-  color: #647654;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-
-.dark .hg-more-sheet__eyebrow {
-  color: #9fbd96;
-}
-
 .hg-more-sheet__close {
   width: 34px;
   height: 34px;

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 
 // Kör migrationen mot en lokal Postgres med enkla ersättare för pg_cron,
@@ -97,21 +97,28 @@ const NO_SECRET = `
 const NOT_HTTP = `DELETE FROM public.client_error_logs WHERE created_at < now() - interval '30 days'`;
 
 let db: PGlite | undefined;
+// Kall WASM-/databasstart hör till fixturen. Varje test får en egen databas;
+// migrationen och dess kontroller behåller testets vanliga tidsgräns.
+beforeEach(async () => {
+  db = new PGlite();
+  await db.exec(STUBS);
+}, 30000);
+
 afterEach(async () => {
   await db?.close();
   db = undefined;
 });
 
 async function setup(options: { vault?: string; jobs: Record<string, string> }) {
-  db = new PGlite();
-  await db.exec(STUBS);
+  const target = db;
+  if (!target) throw new Error("Testdatabasen är inte initierad");
   if (options.vault) {
-    await db.query("insert into vault.secrets (name, secret) values ('CRON_SECRET', $1)", [options.vault]);
+    await target.query("insert into vault.secrets (name, secret) values ('CRON_SECRET', $1)", [options.vault]);
   }
   for (const [name, command] of Object.entries(options.jobs)) {
-    await db.query("insert into cron.job (jobname, schedule, command) values ($1, '0 9 * * *', $2)", [name, command]);
+    await target.query("insert into cron.job (jobname, schedule, command) values ($1, '0 9 * * *', $2)", [name, command]);
   }
-  return db;
+  return target;
 }
 
 async function migrate(target: PGlite) {

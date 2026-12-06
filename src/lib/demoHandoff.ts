@@ -22,7 +22,7 @@ export function mapAppPathToDemoFeature(pathname: string): AnalyticsDemoFeature 
   if (/^\/app\/feed(?![a-z])/.test(path)) return 'feed';
   if (/^\/app\/finance/.test(path)) return 'finance';
   if (/^\/app\/(calendar|tasks|reminders|hatching)/.test(path)) return 'calendar';
-  if (/^\/app\/(community|marknad)/.test(path)) return 'marketplace';
+  if (/^\/app\/(community|marknad|egg-sales)(?:\/|$)/.test(path)) return 'marketplace';
   if (/^\/app\/agda/.test(path)) return 'agda_preview';
   if (/^\/app\/(statistics|overview|weekly-report|year-report|smart-report|rapporter)/.test(path)) {
     return 'reports_preview';

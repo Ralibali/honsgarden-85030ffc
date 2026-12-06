@@ -33,6 +33,7 @@ function renderDialog() {
 
 describe('AppComingSoonDialog – PWA-prompt under onboarding', () => {
   beforeEach(() => {
+    window.history.replaceState({}, '', '/app');
     localStorage.clear();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     mockGetHens.mockReset();
@@ -40,7 +41,17 @@ describe('AppComingSoonDialog – PWA-prompt under onboarding', () => {
   });
 
   afterEach(() => {
+    window.history.replaceState({}, '', '/');
     vi.useRealTimers();
+  });
+
+  it.each(['/app/egg-sales', '/app/egg-sales/dashboard', '/app/egg-sales/anpassa', '/app/forsaljningsjournal'])('avbryter inte försäljning på %s med en installationsdialog', async (path) => {
+    window.history.replaceState({}, '', path);
+    mockGetHens.mockResolvedValue([{ id: 'hen-1' }]);
+    mockGetEggs.mockResolvedValue([{ id: 'egg-1' }]);
+    renderDialog();
+    await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+    expect(screen.queryByText(/kommer snart som app/i)).not.toBeInTheDocument();
   });
 
   it('visas inte automatiskt innan första hönan är tillagd', async () => {

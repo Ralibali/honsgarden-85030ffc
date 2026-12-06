@@ -5,24 +5,11 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
+import { useSellerBookings, useSellerListings } from '@/hooks/useEggSaleSellerData';
+import QueryNotice from '@/components/QueryNotice';
+import { formatSellerKr, journalSalesOutsideBookings } from '@/lib/eggSalesSeller';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronUp, Minus, Package, ShoppingBasket, TrendingUp, Wallet } from 'lucide-react';
-
-type Booking = {
-  total_price_sek?: number | null;
-  payment_status?: string;
-  id: string;
-  listing_id: string;
-  packs: number | null;
-  status: string | null;
-  created_at: string | null;
-};
-
-type Listing = {
-  id: string;
-  price_per_pack: number | null;
-};
 
 const RANGE_DAYS = 30;
 
@@ -33,22 +20,16 @@ function startOfDay(date: Date) {
 }
 
 function formatKr(value: number) {
-  return `${Math.round(value).toLocaleString('sv-SE')} kr`;
+  return formatSellerKr(value);
 }
 
 function formatShortDate(date: Date) {
   return date.toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
 }
 
-async function getCurrentUserId() {
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) throw new Error('Du behöver vara inloggad.');
-  return data.user.id;
-}
-
 function comparisonSentence(current: number, previous: number, noun: string) {
   if (current === 0 && previous === 0) return `Inga ${noun} ännu – här börjar historiken när första bokningen kommer.`;
-  if (previous === 0 && current > 0) return `Första ${noun} har börjat komma in. Fin start.`;
+  if (previous === 0 && current > 0) return `Inga ${noun} registrerades i föregående period.`;
   const diff = current - previous;
   if (diff > 0) return `${diff} fler ${noun} än under de 30 dagarna innan.`;
   if (diff < 0) return `${Math.abs(diff)} färre ${noun} än under de 30 dagarna innan.`;
@@ -58,44 +39,16 @@ function comparisonSentence(current: number, previous: number, noun: string) {
 export default function EggSalesOverview() {
   const [showChart, setShowChart] = useState(false);
 
-  const { data: listings = [] } = useQuery({
-    queryKey: ['egg-sales-overview-listings'],
-    queryFn: async () => {
-      const userId = await getCurrentUserId();
-      const { data, error } = await (supabase as any)
-        .from('public_egg_sale_listings')
-        .select('id, price_per_pack')
-        .eq('user_id', userId);
-      if (error) throw error;
-      return (data || []) as Listing[];
-    },
-    refetchInterval: 60_000,
-  });
-
-  const { data: bookings = [] } = useQuery({
-    queryKey: ['egg-sales-overview-bookings'],
-    queryFn: async () => {
-      const userId = await getCurrentUserId();
-      const since = new Date();
-      since.setDate(since.getDate() - RANGE_DAYS * 2);
-      const { data, error } = await (supabase as any)
-        .from('public_egg_sale_bookings')
-        .select('*')
-        .eq('seller_user_id', userId)
-        .gte('created_at', since.toISOString())
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      return (data || []) as Booking[];
-    },
-    refetchInterval: 30_000,
-  });
+  const listingsQuery = useSellerListings();
+  const bookingsQuery = useSellerBookings();
+  const listings = useMemo(() => listingsQuery.data || [], [listingsQuery.data]);
+  const bookings = useMemo(() => bookingsQuery.data || [], [bookingsQuery.data]);
 
   const { data: manualSales = [] } = useQuery({ queryKey: ['egg-sales-journal'], queryFn: getSyncedEggSales });
 
   const priceFor = useMemo(() => {
-    const map = new Map<string, number>();
-    listings.forEach((listing) => map.set(listing.id, Number(listing.price_per_pack || 0)));
-    return (listingId: string) => map.get(listingId) ?? 0;
+    const map = new Map(listings.map((listing) => [listing.id, listing]));
+    return (listingId: string) => map.get(listingId);
   }, [listings]);
 
   const { series, current, previous } = useMemo(() => {
@@ -119,11 +72,11 @@ export default function EggSalesOverview() {
     const previousPeriod = { bookings: 0, packs: 0, value: 0, manual: 0, eggs: 0 };
 
     bookings.forEach((booking) => {
-      if (!booking.created_at || booking.status === 'cancelled' || booking.payment_status === 'refunded') return;
+      if (!booking.created_at || ['cancelled', 'no_show', 'refunded'].includes(booking.status) || booking.payment_status === 'refunded') return;
 
       const created = startOfDay(new Date(booking.created_at));
       const packs = Number(booking.packs || 0);
-      const value = bookingTotal(booking,{price_per_pack:priceFor(booking.listing_id)});
+      const value = bookingTotal(booking, priceFor(booking.listing_id));
 
       if (created > today) return;
       if (created >= periodStart) {
@@ -145,7 +98,7 @@ export default function EggSalesOverview() {
     });
 
     const previousKey = format(previousStart, 'yyyy-MM-dd');
-    for (const sale of manualSales) {
+    for (const sale of journalSalesOutsideBookings(manualSales, bookings)) {
       if (sale.date < previousKey || sale.date > days[days.length - 1].key) continue;
       const bucket = buckets.get(sale.date);
       const period = bucket ? currentPeriod : previousPeriod;
@@ -171,13 +124,15 @@ export default function EggSalesOverview() {
   const previousAverage = (previous.bookings + previous.manual) > 0 ? previous.value / (previous.bookings + previous.manual) : 0;
   const valueChange = current.value - previous.value;
 
+  if (listingsQuery.isError || bookingsQuery.isError) return <QueryNotice title="Kunde inte hämta försäljningen" onRetry={() => { void listingsQuery.refetch(); void bookingsQuery.refetch(); }} />;
+  if (listingsQuery.isPending || bookingsQuery.isPending) return <QueryNotice loading title="Hämtar försäljningen…" />;
+
   return (
     <Card className="egg-shop-story border-primary/20 overflow-hidden">
       <CardContent className="p-5 sm:p-7 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="max-w-2xl">
-            <p className="data-label">Så går det i Äggboden</p>
-            <h1 className="font-serif text-2xl sm:text-3xl text-foreground mt-1">Din lilla äggförsäljning, på ett ställe</h1>
+            <h2 className="font-serif text-2xl text-foreground">Senaste 30 dagarna</h2>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mt-2">
               De senaste 30 dagarna har du haft <strong className="text-foreground">{current.bookings} {current.bookings === 1 ? 'bokning' : 'bokningar'}</strong> och registrerat <strong>{current.manual} {current.manual === 1 ? 'manuell försäljning' : 'manuella försäljningar'} ({current.eggs} ägg)</strong>. Bokningarna omfattar <strong className="text-foreground">{current.packs} {current.packs === 1 ? 'karta' : 'kartor'}</strong>. Sammanlagt värde är <strong className="text-foreground">{formatKr(current.value)}</strong>.
             </p>
@@ -199,14 +154,14 @@ export default function EggSalesOverview() {
           <ReadableStat
             icon={Package}
             value={current.packs}
-            label="kartor sålda"
+            label="kartor bokade"
             sentence={comparisonSentence(current.packs, previous.packs, 'kartor')}
           />
           <ReadableStat
             icon={Wallet}
             value={formatKr(averageOrder)}
-            label="per försäljning i snitt"
-            sentence={previousAverage > 0 ? `Tidigare låg snittet på ${formatKr(previousAverage)}.` : 'Snittordern växer fram när fler bokningar kommer in.'}
+            label="värde per bokning eller direktförsäljning"
+            sentence={previousAverage > 0 ? `Tidigare låg snittet på ${formatKr(previousAverage)}.` : 'Bokningsvärdet omfattar även obetalda bokningar.'}
           />
         </div>
 
@@ -215,6 +170,7 @@ export default function EggSalesOverview() {
             type="button"
             variant="ghost"
             onClick={() => setShowChart((value) => !value)}
+            aria-expanded={showChart}
             className="w-full justify-between h-11 px-1 sm:px-2 hover:bg-transparent"
           >
             <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground">

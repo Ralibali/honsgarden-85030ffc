@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -14,7 +14,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import BookingStatusActions from '@/components/egg-sales/BookingStatusActions';
 import PriceTiersEditor from '@/components/egg-sales/PriceTiersEditor';
 import BulkPriceTiersPanel from '@/components/egg-sales/BulkPriceTiersPanel';
-import { bookingTotal, atomicEggOrdersEnabled, normalizeTiers } from '@/lib/eggSalePricing';
+import { bookingTotal, atomicEggOrdersEnabled } from '@/lib/eggSalePricing';
+import { isEggPaymentDue, isUnpaidEggPickup } from '@/lib/eggOrderStatus';
+import { useSellerListings } from '@/hooks/useEggSaleSellerData';
+import { localCalendarDate } from '@/lib/datetime';
+import { addDaysIso } from '@/lib/isoDay';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -75,51 +79,48 @@ export default function EggSaleDashboardPage() {
 
 function Dashboard() {
   const navigate = useNavigate();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { data: listings = [], isLoading } = useQuery<Row[]>({
-    queryKey: ['dashboard-listings'],
-    queryFn: async () => {
-      const userId = await currentUserId();
-      const { data, error } = await (supabase as any)
-        .from('public_egg_sale_listings')
-        .select('*')
-        .eq('user_id', userId)
-        .order('updated_at', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    },
-  });
-
-  useEffect(() => {
-    if (!selectedId && listings[0]) setSelectedId(listings[0].id);
-  }, [listings, selectedId]);
+  const [params, setParams] = useSearchParams();
+  const selectedId = params.get('listing');
+  const requestedTab = params.get('tab');
+  const tab = requestedTab && ['bookings', 'slots', 'prices', 'waitlist', 'subscriptions', 'stats'].includes(requestedTab) ? requestedTab : 'bookings';
+  const { data: listings = [], isLoading, isError, refetch } = useSellerListings();
+  const setView = (listingId: string, nextTab: string) => {
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set('listing', listingId);
+      next.set('tab', nextTab);
+      return next;
+    });
+  };
 
   if (isLoading) return <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin" /></div>;
+  if (isError && !listings.length) return <Card><CardContent className="space-y-3 p-6"><p role="alert">Säljsidorna kunde inte hämtas.</p><Button variant="outline" onClick={() => void refetch()}>Försök igen</Button></CardContent></Card>;
   if (!listings.length) return <Card><CardContent className="p-8 text-center"><p className="mb-3">Du har ingen säljsida ännu.</p><Button onClick={() => navigate('/app/egg-sales')}>Skapa säljsida</Button></CardContent></Card>;
 
   const listing = listings.find((item) => item.id === selectedId) || listings[0];
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 pb-12">
+      {isError && <p role="alert" className="text-sm text-destructive">Säljsidorna kunde inte uppdateras. <button className="underline" onClick={() => void refetch()}>Försök igen</button></p>}
       <div>
         <Button variant="ghost" size="sm" onClick={() => navigate('/app/egg-sales')}><ArrowLeft className="mr-1 h-4 w-4" />Tillbaka</Button>
         <h1 className="font-serif text-3xl">Säljarens kontrollrum</h1>
         <p className="text-sm text-muted-foreground">Från ny bokning till betald och hämtad.</p>
       </div>
 
-      {listings.length > 1 && <Card><CardContent className="flex flex-wrap gap-2 p-3">{listings.map((item) => <Button key={item.id} size="sm" variant={item.id === listing.id ? 'default' : 'outline'} onClick={() => setSelectedId(item.id)}>{item.title || 'Säljsida'}</Button>)}</CardContent></Card>}
+      {listings.length > 1 && <Card><CardContent className="flex flex-wrap gap-2 p-3">{listings.map((item) => <Button key={item.id} size="sm" className="min-h-11" aria-pressed={item.id === listing.id} variant={item.id === listing.id ? 'default' : 'outline'} onClick={() => setView(item.id, tab)}>{item.title || 'Säljsida'}</Button>)}</CardContent></Card>}
 
-      <Tabs defaultValue="bookings">
-        <TabsList className="grid w-full grid-cols-6">
-          <TabsTrigger value="bookings"><PackageCheck className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Bokningar</span></TabsTrigger>
-          <TabsTrigger value="slots"><Calendar className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Tider</span></TabsTrigger>
-          <TabsTrigger value="prices"><Tag className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Priser</span></TabsTrigger>
-          <TabsTrigger value="waitlist"><Users className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Väntelista</span></TabsTrigger>
-          <TabsTrigger value="subscriptions"><Repeat className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Abonnemang</span></TabsTrigger>
-          <TabsTrigger value="stats"><BarChart3 className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Statistik</span></TabsTrigger>
+      <Tabs value={tab} onValueChange={(next) => setView(listing.id, next)}>
+        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-6 [&>button]:min-h-11 [&>button]:gap-1 [&>button]:text-xs">
+          <TabsTrigger value="bookings"><PackageCheck className="h-4 w-4" aria-hidden="true" /><span>Bokningar</span></TabsTrigger>
+          <TabsTrigger value="slots"><Calendar className="h-4 w-4" aria-hidden="true" /><span>Tider</span></TabsTrigger>
+          <TabsTrigger value="prices"><Tag className="h-4 w-4" aria-hidden="true" /><span>Priser</span></TabsTrigger>
+          <TabsTrigger value="waitlist"><Users className="h-4 w-4" aria-hidden="true" /><span>Väntelista</span></TabsTrigger>
+          <TabsTrigger value="subscriptions"><Repeat className="h-4 w-4" aria-hidden="true" /><span>Abonnemang</span></TabsTrigger>
+          <TabsTrigger value="stats"><BarChart3 className="h-4 w-4" aria-hidden="true" /><span>Statistik</span></TabsTrigger>
         </TabsList>
-        <TabsContent value="bookings"><BookingsBoard listing={listing} /></TabsContent>
-        <TabsContent value="slots"><SlotsPanel listing={listing} /></TabsContent>
+        <TabsContent value="bookings"><BookingsBoard key={listing.id} listing={listing} /></TabsContent>
+        <TabsContent value="slots"><SlotsPanel key={listing.id} listing={listing} /></TabsContent>
         <TabsContent value="prices" className="space-y-4">
           <PriceTiersEditor listing={listing as any} />
           {listings.length > 1 && <BulkPriceTiersPanel listings={listings as any} />}
@@ -185,9 +186,8 @@ function BookingsBoard({ listing }: { listing: Row }) {
   const selectedIds = Array.from(selected);
   const toggle = (id: string) => setSelected((current) => { const next = new Set(current); next.has(id) ? next.delete(id) : next.add(id); return next; });
 
-  const unpaidPickups = useMemo(() => (bookings as Row[]).filter((b) =>
-    b.picked_up_at && b.payment_status !== 'paid' && !b.cancelled_at
-  ).sort((a, b) => new Date(a.picked_up_at).getTime() - new Date(b.picked_up_at).getTime()), [bookings]);
+  const unpaidPickups = useMemo(() => bookings.filter(isUnpaidEggPickup)
+    .sort((a, b) => new Date(a.picked_up_at).getTime() - new Date(b.picked_up_at).getTime()), [bookings]);
 
   const sendReminder = useMutation({
     mutationFn: async (bookingId: string) => {
@@ -274,7 +274,7 @@ function BookingsBoard({ listing }: { listing: Row }) {
       {STATUS_COLUMNS.map((column) => <section key={column.key} className="min-h-40 rounded-2xl border bg-muted/20 p-2.5"><div className="mb-2 flex items-center justify-between"><h3 className="font-serif">{column.label}</h3><Badge variant="secondary">{groups[column.key].length}</Badge></div><div className="space-y-2">{groups[column.key].map((booking: Row) => {
         const token = booking.egg_sale_booking_tokens?.token;
         const url = token ? `${window.location.origin}/bestallning/${token}` : null;
-        return <Card key={booking.id}><CardContent className="space-y-2 p-3"><div className="flex gap-2"><Checkbox checked={selected.has(booking.id)} onCheckedChange={() => toggle(booking.id)} /><div className="min-w-0"><p className="truncate text-sm font-medium">{booking.customer_name}</p><p className="text-xs text-muted-foreground">{booking.packs} kartor · {kr(bookingTotal(booking,listing))}</p><p className="text-xs text-muted-foreground">{dt(booking.egg_sale_pickup_slots?.starts_at)}</p></div></div>{booking.customer_message && <p className="line-clamp-2 text-xs italic text-muted-foreground">”{booking.customer_message}”</p>}<BookingStatusActions bookingId={booking.id} status={booking.status} paymentStatus={booking.payment_status} busy={update.isPending} onChange={(id, status, paymentStatus) => update.mutate({ ids: [id], status, paymentStatus })} />{url && <div className="flex gap-1"><Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => navigator.clipboard.writeText(url).then(() => toast({ title: 'Orderlänken är kopierad' }))}><Copy className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-7 w-7" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a></Button></div>}</CardContent></Card>;
+        return <Card key={booking.id}><CardContent className="space-y-2 p-3"><div className="flex gap-2"><Checkbox aria-label={`Välj bokning för ${booking.customer_name}`} checked={selected.has(booking.id)} onCheckedChange={() => toggle(booking.id)} /><div className="min-w-0"><p className="truncate text-sm font-medium">{booking.customer_name}</p><p className="text-xs text-muted-foreground">{booking.packs} kartor · {kr(bookingTotal(booking,listing))}</p><p className="text-xs text-muted-foreground">{dt(booking.egg_sale_pickup_slots?.starts_at)}</p></div></div>{booking.customer_message && <p className="line-clamp-2 text-xs italic text-muted-foreground">”{booking.customer_message}”</p>}<BookingStatusActions bookingId={booking.id} status={booking.status} paymentStatus={booking.payment_status} busy={update.isPending} onChange={(id, status, paymentStatus) => update.mutate({ ids: [id], status, paymentStatus })} />{url && <div className="flex gap-1"><Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => navigator.clipboard.writeText(url).then(() => toast({ title: 'Orderlänken är kopierad' }))}><Copy className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-7 w-7" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a></Button></div>}</CardContent></Card>;
       })}</div></section>)}
     </div>
   </div>;
@@ -361,15 +361,13 @@ function StatsPanel({ listing }: { listing: Row }) {
 
   const since = useMemo(() => Date.now() - days * 24 * 60 * 60 * 1000, [days]);
   const inWindow = useMemo(() => bookings.filter((b) => new Date(b.created_at).getTime() >= since), [bookings, since]);
-  const tiers = normalizeTiers(listing.price_tiers);
-  const fallback = Number(listing.price_per_pack || 0);
   const eggsPerPack = Number(listing.eggs_per_pack || 0);
 
   const active = inWindow.filter((b) => !['cancelled', 'refunded'].includes(b.status));
   const paid = active.filter((b) => b.payment_status === 'paid');
   const pickedUp = active.filter((b) => b.status === 'picked_up');
   const cancelled = inWindow.filter((b) => b.status === 'cancelled' || b.cancelled_at);
-  const pendingPay = active.filter((b) => b.payment_status !== 'paid' && b.status !== 'cancelled');
+  const pendingPay = active.filter(isEggPaymentDue);
   const revenue = paid.reduce((sum, b) => sum + bookingTotal(b,listing), 0);
   const pendingValue = pendingPay.reduce((sum, b) => sum + bookingTotal(b,listing), 0);
   const totalPacks = active.reduce((sum, b) => sum + Number(b.packs || 0), 0);
@@ -382,14 +380,13 @@ function StatsPanel({ listing }: { listing: Row }) {
 
   // 14-day mini sparkline of bookings
   const last14 = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const today = localCalendarDate(new Date());
     const buckets: { date: string; count: number }[] = [];
     for (let i = 13; i >= 0; i--) {
-      const d = new Date(today.getTime() - i * 86400000);
-      buckets.push({ date: d.toISOString().slice(0, 10), count: 0 });
+      buckets.push({ date: addDaysIso(today, -i)!, count: 0 });
     }
     bookings.forEach((b) => {
-      const key = new Date(b.created_at).toISOString().slice(0, 10);
+      const key = localCalendarDate(b.created_at);
       const bucket = buckets.find((x) => x.date === key);
       if (bucket) bucket.count += 1;
     });

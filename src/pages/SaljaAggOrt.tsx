@@ -1,4 +1,4 @@
-import { ortHasSupply } from '@/lib/sitemapPolicy';
+import { isPublicEggSaleListing, ortHasSupply } from '@/lib/sitemapPolicy';
 import React, { lazy, Suspense, useMemo } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -9,6 +9,9 @@ import LandingNavbar from '@/components/LandingNavbar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { ContentSources } from '@/components/content/ContentSources';
+import { LastReviewed } from '@/components/content/ContentTrust';
+import { EGG_SALE_REVIEWED, EGG_SALE_SOURCES } from '@/data/eggSaleContentSources';
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from '@/components/ui/accordion';
@@ -42,8 +45,8 @@ const makeFadeUp = (prefersReduced: boolean) => (delay = 0): object => prefersRe
 const steps = [
   { icon: ShoppingBag, title: 'Skapa din säljsida', body: 'Lägg upp pris, antal kartor och hämtadress.' },
   { icon: Megaphone, title: 'Dela länken lokalt', body: 'Sprid den i lokala Facebook-grupper, på Blocket eller i bygdebrevet.' },
-  { icon: CalendarClock, title: 'Köpare bokar själva', body: 'De väljer dag och antal – du får mejl och notis direkt.' },
-  { icon: CreditCard, title: 'Få betalt med Swish', body: 'Pengarna går rakt till ditt konto utan mellanhand.' },
+  { icon: CalendarClock, title: 'Köpare bokar själva', body: 'De väljer antal och hämtning. Du följer bokningen i Agdas äggbod.' },
+  { icon: CreditCard, title: 'Få betalt med Swish', body: 'Köparen betalar till dig. Kontrollera betalningen och markera den som betald.' },
 ];
 
 export default function SaljaAggOrt() {
@@ -57,9 +60,9 @@ export default function SaljaAggOrt() {
     enabled: !!ort,
     queryFn: async () => {
       const { data, error } = await supabase.from('public_egg_sale_listings')
-        .select('slug,title,location').eq('is_active', true).ilike('location', `%${ort!.name}%`);
+        .select('slug,title,location,is_active,expires_at').eq('is_active', true).ilike('location', `%${ort!.name}%`);
       if (error) throw error;
-      return (data ?? []).filter(row => row.slug && ortHasSupply(ort!.slug, [row.location ?? '']));
+      return (data ?? []).filter(row => isPublicEggSaleListing(row) && ortHasSupply(ort!.slug, [row.location ?? '']));
     },
   });
   const sellerCount = sellers.length;
@@ -100,28 +103,6 @@ export default function SaljaAggOrt() {
           name: f.question,
           acceptedAnswer: { '@type': 'Answer', text: f.answer },
         })),
-      },
-      {
-        '@type': 'LocalBusiness',
-        name: 'Hönsgården',
-        url: 'https://honsgarden.se',
-        description: `Plattform för lokal äggförsäljning i ${ort.name}`,
-        areaServed: {
-          '@type': 'City',
-          name: ort.name,
-          address: { '@type': 'PostalAddress', addressRegion: ort.lan, addressCountry: 'SE' },
-        },
-        priceRange: 'Gratis',
-        hasOfferCatalog: {
-          '@type': 'OfferCatalog',
-          name: `Äggförsäljning i ${ort.name}`,
-          itemListElement: [{
-            '@type': 'Offer',
-            itemOffered: { '@type': 'Service', name: `Säljsida för ägg i ${ort.name}` },
-            price: '0',
-            priceCurrency: 'SEK',
-          }],
-        },
       },
       {
         '@type': 'SiteNavigationElement',
@@ -171,8 +152,8 @@ export default function SaljaAggOrt() {
     .slice(0, 6);
 
   const content = buildOrtContent(ort);
-  const images = buildOrtImages(ort);
-  const henImg = buildOrtHenImage(ort);
+  const images = buildOrtImages();
+  const henImg = buildOrtHenImage();
 
   return (
     <div className="min-h-dvh bg-background flex flex-col">
@@ -205,10 +186,10 @@ export default function SaljaAggOrt() {
                   <span className="text-primary italic underline decoration-primary/25 underline-offset-[6px]">
                     {ort.name}
                   </span>{' '}
-                  – gratis säljsida på 2 minuter
+                  – egen säljsida
                 </h1>
                 <p className="text-base sm:text-lg text-muted-foreground mb-8 leading-relaxed max-w-2xl">
-                  Skapa en lokal säljsida för {ort.name}. Köpare bokar själva, betalar med Swish och du behåller hela försäljningen – inga avgifter.
+                  Skapa en säljsida med pris, lager och hämtinformation för {ort.name}. Ta emot bokningar och följ betalning och hämtning i Agdas äggbod.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Button
@@ -262,24 +243,24 @@ export default function SaljaAggOrt() {
           </div>
         </section>
 
-        {/* Lokal kontext - djuplodande SEO-innehåll */}
+        {/* Vägledning och information om lokalt utbud */}
         <section className="py-14 sm:py-20">
           <div className="container max-w-3xl mx-auto px-5 sm:px-6">
             <motion.div {...fadeUp()} className="space-y-12 text-foreground">
               <div className="space-y-5 pt-8 border-t border-border/40">
-                <h2 className="font-serif text-2xl sm:text-3xl leading-tight">Sälja ägg i {ort.name} – så ser läget ut idag</h2>
+                <h2 className="font-serif text-2xl sm:text-3xl leading-tight">Börja sälja ägg i {ort.name}</h2>
                 <p className="text-[15px] sm:text-base leading-relaxed text-muted-foreground">{content.intro}</p>
                 <p className="text-[15px] sm:text-base leading-relaxed text-muted-foreground">{content.marknadAvsnitt}</p>
               </div>
 
               <div className="space-y-4">
-                <h2 className="font-serif text-2xl sm:text-3xl">Så resonerar köpare av lokala ägg i {ort.name}</h2>
+                <h2 className="font-serif text-2xl sm:text-3xl">Information som hjälper köparen</h2>
                 <p className="text-[15px] leading-relaxed text-muted-foreground">{content.saResonerarKöpare}</p>
                 <p className="text-[15px] leading-relaxed text-muted-foreground">{content.vardagsexempel}</p>
               </div>
 
               <div className="space-y-4" id="priser">
-                <h2 className="font-serif text-2xl sm:text-3xl">Vad får man för ägg i {ort.name}?</h2>
+                <h2 className="font-serif text-2xl sm:text-3xl">Sätt pris på dina ägg</h2>
                 <p className="text-[15px] leading-relaxed text-muted-foreground">{content.prisIOrt}</p>
                 <ul className="space-y-2.5 pt-2">
                   {content.prisTips.map((t) => (
@@ -306,16 +287,15 @@ export default function SaljaAggOrt() {
               </figure>
 
               <div className="space-y-4">
-                <h2 className="font-serif text-2xl sm:text-3xl">Så får du fler kunder i {ort.name}</h2>
+                <h2 className="font-serif text-2xl sm:text-3xl">Dela din säljsida i {ort.name}</h2>
                 <p className="text-[15px] leading-relaxed text-muted-foreground">{content.saSäljerDuMer}</p>
               </div>
 
               <div className="space-y-4" id="leverans">
                 <h2 className="font-serif text-2xl sm:text-3xl">Hämtning, leverans och logistik i {ort.name}</h2>
                 <p className="text-[15px] leading-relaxed text-muted-foreground">
-                  En av de vanligaste orsakerna till att hönsägare i {ort.name} tappar köpare är otydlig logistik.
-                  Med en tydlig hämtdag och en sval plats för avhämtning slipper både du och köparen onödigt
-                  pingande. Här är några konkreta tips som funkar bra i {ort.lan}:
+                  Beskriv var hämtningen sker och vilka tider du kan lämna ut äggen.
+                  Kontrollera att informationen stämmer innan du delar din länk.
                 </p>
                 <ul className="space-y-2.5 pt-2">
                   {content.leveransTips.map((t) => (
@@ -358,11 +338,10 @@ export default function SaljaAggOrt() {
               <div className="space-y-4" id="regler">
                 <h2 className="font-serif text-2xl sm:text-3xl">Hygien, märkning och regler i korthet</h2>
                 <p className="text-[15px] leading-relaxed text-muted-foreground">
-                  För småskalig försäljning av ägg direkt från gård i Sverige (under 350 värphöns) räcker det i
-                  de flesta fall att registrera primärproduktion hos Länsstyrelsen i {ort.lan}. Du behöver inte
-                  stämpla varje ägg, men du ansvarar för att hanteringen är hygienisk och spårbar. Köpare i
-                  {' '}{ort.name} förväntar sig idag ren förpackning, tydligt värpdatum och svar på enkla frågor
-                  om uppfödning. Följ dessa råd så ligger du tryggt:
+                  Platsen där du håller hönsen ska registreras hos Jordbruksverket. Kontrollera också
+                  om livsmedelsverksamheten ska registreras hos länsstyrelsen. Kraven på bland annat
+                  märkning beror på omfattningen och hur du säljer. Myndighetslänkarna nedan hjälper
+                  dig att hitta reglerna för just din försäljningsväg.
                 </p>
                 <ul className="space-y-2.5 pt-2">
                   {content.hygienTips.map((t) => (
@@ -374,21 +353,20 @@ export default function SaljaAggOrt() {
                 </ul>
               </div>
 
+              <div className="space-y-3">
+                <ContentSources sources={EGG_SALE_SOURCES} heading="Källor och myndighetsinformation" />
+                <LastReviewed date={EGG_SALE_REVIEWED} />
+              </div>
+
               <div className="space-y-4" id="sasong">
-                <h2 className="font-serif text-2xl sm:text-3xl">Säsong och klimat i {ort.region}</h2>
+                <h2 className="font-serif text-2xl sm:text-3xl">När tillgången på ägg ändras</h2>
                 <p className="text-[15px] leading-relaxed text-muted-foreground">{content.klimatNot}</p>
-                <p className="text-[15px] leading-relaxed text-muted-foreground">
-                  Många framgångsrika säljare i {ort.name} arbetar med en kort säsongsbeskrivning på säljsidan,
-                  där de förklarar varför värpningen varierar över året. Det skapar trovärdighet och
-                  förebygger irriterade köpare när det blir lägre tillgång under vintern.
-                </p>
               </div>
 
               <div className="space-y-4">
                 <h2 className="font-serif text-2xl sm:text-3xl">Vanliga frågor från köpare i {ort.name}</h2>
                 <p className="text-[15px] leading-relaxed text-muted-foreground">
-                  Genom att svara på de här frågorna direkt på säljsidan halverar du antalet sms du behöver
-                  besvara, och de flesta köpare bokar direkt utan att behöva höra av sig först:
+                  Kontrollera att köparen kan hitta svar på de här frågorna innan bokning:
                 </p>
                 <ul className="space-y-2.5 pt-2">
                   {content.vanligaFragor.map((q) => (
@@ -439,11 +417,12 @@ export default function SaljaAggOrt() {
               <h2 className="font-serif text-2xl sm:text-3xl mb-6">Det här får du med Hönsgården i {ort.name}</h2>
               <ul className="space-y-3">
                 {[
-                  `En egen säljsida som syns när någon i ${ort.name} googlar “sälja ägg ${ort.name.toLowerCase()}”.`,
-                  `Bokningssystem så köpare väljer dag och antal kartor utan sms-pingla.`,
-                  `Swish-betalning direkt till dig – ingen provision, inga dolda avgifter.`,
-                  `Lager och kundlista så du vet exakt hur mycket du har att sälja just nu.`,
-                  `Notiser och mejl när någon bokar, även om du är ute i hönsgården.`,
+                  `En egen säljsida med en länk du kan dela i ${ort.name}.`,
+                  'Bokning med antal förpackningar och information om hämtning.',
+                  'Ditt Swish-nummer för betalning direkt till dig.',
+                  'Översikt över lager, bokningar och kunder.',
+                  'Status för betalning och hämtning som du uppdaterar när köpet genomförs.',
+
                 ].map((b) => (
                   <li key={b} className="flex items-start gap-2.5 text-[15px] text-foreground">
                     <Check className="h-5 w-5 text-primary shrink-0 mt-0.5" />
@@ -493,8 +472,7 @@ export default function SaljaAggOrt() {
                   Fler orter i {ort.lan}
                 </h2>
                 <p className="text-sm text-muted-foreground mb-5 max-w-2xl">
-                  Vi har lokala säljsidor för fler orter i {ort.lan} – jämför priser och efterfrågan
-                  i området innan du sätter ditt eget pris i {ort.name}:
+                  Här finns vägledning och länkar till registrerat utbud på fler orter i {ort.lan}:
                 </p>
                 <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-2 list-none p-0">
                   {sammaLan.map((n) => (
@@ -516,11 +494,10 @@ export default function SaljaAggOrt() {
             {storstader.length > 0 && (
               <div>
                 <h2 className="font-serif text-xl sm:text-2xl mb-2">
-                  Populära orter i hela Sverige
+                  Fler orter i Sverige
                 </h2>
                 <p className="text-sm text-muted-foreground mb-5 max-w-2xl">
-                  Sälja ägg är populärt i hela landet. Se hur efterfrågan ser ut i några av Sveriges
-                  största städer:
+                  Hitta ortssidor för fler delar av landet:
                 </p>
                 <ul className="flex flex-wrap gap-2 list-none p-0">
                   {storstader.map((n) => (
@@ -597,7 +574,7 @@ export default function SaljaAggOrt() {
                 Vanliga frågor om att sälja ägg i {ort.name}
               </h2>
               <p className="text-sm text-muted-foreground max-w-xl mx-auto">
-                Snabba svar på det hönsägare i {ort.lan} oftast undrar innan de börjar sälja sina ägg lokalt.
+                Om bokning, prissättning och regler för din försäljning.
               </p>
             </motion.div>
 
@@ -608,7 +585,18 @@ export default function SaljaAggOrt() {
                     {f.question}
                   </AccordionTrigger>
                   <AccordionContent className="text-[15px] text-muted-foreground leading-relaxed pb-5">
-                    {f.answer}
+                    <p>{f.answer}</p>
+                    {f.sources && (
+                      <ul className="mt-3 space-y-1">
+                        {f.sources.map((source) => (
+                          <li key={source.href}>
+                            <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+                              {source.publisher}: {source.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </AccordionContent>
                 </AccordionItem>
               ))}
@@ -624,8 +612,7 @@ export default function SaljaAggOrt() {
               Redo att sälja dina ägg i {ort.name}?
             </h2>
             <p className="text-muted-foreground mb-7 max-w-xl mx-auto">
-              Skapa kontot på 30 sekunder, sätt pris och hämtadress – så är din säljsida igång inför nästa
-              veckas leverans.
+              Skapa ett konto och lägg till pris, lager och hämtinformation. Dela sedan länken med dina köpare.
             </p>
             <Button asChild size="lg" className="h-12 px-8 text-base gap-2 shadow-[0_8px_30px_hsl(var(--primary)/0.3)]">
               <Link to="/login?mode=register&source=ort_page_cta">

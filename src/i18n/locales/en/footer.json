@@ -1,5 +1,6 @@
 {
   "tagline": "An app for backyard chicken keepers — egg log, flock tracking, statistics, feed cost, calendar, weather, community, AI assistance and a local egg shop.",
+  "newsletter": "Honsgarden newsletter",
   "copyright": "© {{year}} {{brand}}",
   "columns": {
     "product": "Product",
@@ -16,6 +17,7 @@
     "feed_cost": "Feed cost for chickens",
     "hatching_calendar": "Hatching calendar",
     "sell_eggs_agda": "Sell eggs with Agda",
+    "breeds": "Chicken breeds",
     "egg_calculator": "Egg calculator",
     "starting_chickens": "Getting started with chickens",
     "chicken_egg_guides": "Chicken & egg guides",

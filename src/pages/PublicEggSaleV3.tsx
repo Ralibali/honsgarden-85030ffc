@@ -1,27 +1,38 @@
 import { atomicEggOrdersEnabled } from '@/lib/eggSalePricing';
 import ExternalEmbedGate from '@/components/ExternalEmbedGate';
-import { useEffect, useMemo, useState, useRef } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState, useRef, type CSSProperties, type FormEvent } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useSeo } from '@/hooks/useSeo';
-import { BellRing, CheckCircle2, Clock, Copy, Egg, ExternalLink, Loader2, MapPin, MessageCircle, Navigation, Package, Repeat, Share2, ShieldCheck, ShoppingBasket, Sparkles, Star, UserPlus, Wallet } from 'lucide-react';
-import { BG_CLASS, normalizeSections, normalizeTheme } from '@/lib/eggSaleTheme';
+import { ArrowDown, ArrowRight, BellRing, Check, CheckCircle2, Copy, Egg, Loader2, MapPin, Minus, Navigation, Plus, Repeat, Share2, ShieldCheck, Star, Wallet } from 'lucide-react';
+import { normalizeSections, normalizeTheme } from '@/lib/eggSaleTheme';
 import { CustomSectionsRenderer } from '@/components/egg-sales/CustomSectionsRenderer';
 import SwishQR from '@/components/egg-sales/SwishQR';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { formatTierRange, getPricePerPack, normalizeTiers } from '@/lib/eggSalePricing';
 import EggAlertSignup from '@/components/marketing/EggAlertSignup';
+import { trackEvent } from '@/lib/analytics';
+import { isPublicEggSaleListing } from '@/lib/sitemapPolicy';
+import './public-egg-sale.css';
 
 function getParam(params: URLSearchParams, key: string, fallback = '') { return params.get(key)?.trim() || fallback; }
-function copy(text: string) { navigator.clipboard?.writeText(text); toast({ title: 'Kopierat' }); }
-function asKr(v: unknown, fallback = '') { const n = Number(v); return Number.isFinite(n) && n > 0 ? `${Math.round(n)} kr` : fallback; }
+async function copy(text: string) {
+  try { await navigator.clipboard.writeText(text); toast({ title: 'Kopierat' }); }
+  catch { toast({ title: 'Kunde inte kopiera', description: 'Markera och kopiera uppgifterna på sidan.', variant: 'destructive' }); }
+}
+function asKr(v: unknown, fallback = '') { const n = Number(v); return Number.isFinite(n) && n >= 0 ? `${n.toLocaleString('sv-SE', { maximumFractionDigits: 2 })} kr` : fallback; }
+function positivePrice(v: unknown) { const n = Number(String(v ?? '').replace(/[^\d.,-]/g, '').replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; }
+function errorText(error: unknown) { return error && typeof error === 'object' && 'message' in error ? String(error.message) : 'Försök igen om en stund.'; }
+function slotLabel(slot: any) {
+  const start = new Date(slot.starts_at).toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const end = new Date(slot.ends_at).toLocaleTimeString('sv-SE', { timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit' });
+  return `${start}–${end}${slot.label ? ` · ${slot.label}` : ''}`;
+}
 function formatRelativeSv(iso: string): string {
   const then = new Date(iso).getTime();
   if (!Number.isFinite(then)) return '';
@@ -37,6 +48,11 @@ function formatRelativeSv(iso: string): string {
 }
 
 export default function PublicEggSaleV3() {
+  const { slug } = useParams<{ slug?: string }>();
+  return <PublicEggSalePage key={slug || 'preview'} />;
+}
+
+function PublicEggSalePage() {
   const [params] = useSearchParams();
   const { slug } = useParams<{ slug?: string }>();
   const qc = useQueryClient();
@@ -56,8 +72,12 @@ export default function PublicEggSaleV3() {
   const [wlPacks, setWlPacks] = useState('1');
   const [swishConfirm, setSwishConfirm] = useState(false);
   const [bookingConfirm, setBookingConfirm] = useState(false);
-  const [receipt,setReceipt]=useState<{id?:string;reference?:string;token?:string;packs:number;total_price_sek:number;eggs_per_pack:number}|null>(null);
+  const [receipt,setReceipt]=useState<{id?:string;reference?:string;token?:string;packs:number;total_price_sek:number;eggs_per_pack:number;pickup_label?:string}|null>(null);
   const requestAttempt=useRef<{key:string;id:string}|null>(null);
+  const submissionLocks = useRef({ booking: false, waitlist: false, subscription: false });
+  const receiptRef = useRef<HTMLDivElement>(null);
+  const [waitlistSubmitted, setWaitlistSubmitted] = useState(false);
+  const [subscriptionSubmitted, setSubscriptionSubmitted] = useState(false);
   const [subFreq, setSubFreq] = useState<'weekly' | 'biweekly' | 'monthly'>('weekly');
   const isMobile = useIsMobile();
   const [subPacks, setSubPacks] = useState('1');
@@ -65,8 +85,9 @@ export default function PublicEggSaleV3() {
   const [subEmail, setSubEmail] = useState('');
   const [subPhone, setSubPhone] = useState('');
   const [showSub, setShowSub] = useState(false);
+  const [expiryCheck, setExpiryCheck] = useState(0);
 
-  const { data: listing, isLoading: queryLoading, isFetching } = useQuery({
+  const { data: loadedListing, isLoading: queryLoading, isError: listingError, refetch: refetchListing } = useQuery({
     queryKey: ['public-egg-sale-listing-v3', slug],
     enabled: shouldLoadSlug,
     queryFn: async () => {
@@ -76,7 +97,17 @@ export default function PublicEggSaleV3() {
     },
     staleTime: 30_000,
   });
-  const isLoading = shouldLoadSlug && (queryLoading || isFetching);
+  const listingIsPublic = isPublicEggSaleListing(loadedListing);
+  // An accepted receipt remains accessible after expiry; new requests do not.
+  const listing = listingIsPublic || receipt ? loadedListing : null;
+  const isLoading = shouldLoadSlug && queryLoading;
+
+  useEffect(() => {
+    const remainingMs = Date.parse(loadedListing?.expires_at || '') - Date.now();
+    if (!Number.isFinite(remainingMs) || remainingMs <= 0) return;
+    const timer = window.setTimeout(() => setExpiryCheck(value => value + 1), Math.min(remainingMs, 2_147_483_647));
+    return () => window.clearTimeout(timer);
+  }, [loadedListing?.expires_at, expiryCheck]);
 
   const { data: bookedPacks = 0 } = useQuery({
     queryKey: ['public-egg-sale-reserved-packs-v3', listing?.id],
@@ -146,9 +177,10 @@ export default function PublicEggSaleV3() {
   const theme = useMemo(() => normalizeTheme(listing?.theme), [listing?.theme]);
   const sections = useMemo(() => normalizeSections(listing?.sections), [listing?.sections]);
   const accent = theme.accent || '#3A6B35';
-  const bgClass = BG_CLASS[theme.bg || 'cream'] || BG_CLASS.cream;
   const headerStyle = theme.headerStyle || 'classic';
-  const isDark = theme.bg === 'dark';
+  const accentRgb = /^#[\da-f]{6}$/i.test(accent) ? [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16)) : [58, 107, 53];
+  const accentInk = accentRgb[0] * .299 + accentRgb[1] * .587 + accentRgb[2] * .114 > 160 ? '#192d23' : '#fffdf8';
+  const sectionAccent = '#' + accentRgb.map(channel => Math.round(theme.bg === 'dark' ? channel * .4 + 248 * .6 : accentInk === '#192d23' ? channel * .6 : channel).toString(16).padStart(2, '0')).join('');
 
   const sale = useMemo(() => {
     if (listing) return {
@@ -156,7 +188,7 @@ export default function PublicEggSaleV3() {
       title: theme.headline || listing.title || 'Färska ägg till salu',
       description: theme.tagline || listing.description || 'Färska ägg från lokal hönsgård.',
       imageUrl: theme.coverUrl || listing.image_url || '',
-      packs: Number(listing.packs_available ?? 1), size: String(listing.eggs_per_pack || 12), price: String(Math.round(Number(listing.price_per_pack || 60))), location: listing.location || 'Lokalt område', pickup: listing.pickup_info || 'Hämtning efter överenskommelse', contact: listing.contact_info || 'Kontakta säljaren', swish: listing.swish_number || '', swishName: listing.swish_name || '', swishMsg: listing.swish_message || 'Ägg', p6: asKr(listing.p6_price), p12: asKr(listing.p12_price, asKr(listing.price_per_pack)), p30: asKr(listing.p30_price), soldOut: Boolean(listing.sold_out_manually)
+      packs: Number(listing.packs_available ?? 1), size: String(listing.eggs_per_pack || 12), price: String(Number(listing.price_per_pack ?? 60)), location: listing.location || 'Lokalt område', pickup: listing.pickup_info || 'Hämtning efter överenskommelse', contact: listing.contact_info || 'Kontakta säljaren', swish: listing.swish_number || '', swishName: listing.swish_name || '', swishMsg: listing.swish_message || 'Ägg', p6: listing.p6_price == null ? '' : asKr(listing.p6_price), p12: listing.p12_price == null ? '' : asKr(listing.p12_price), p30: listing.p30_price == null ? '' : asKr(listing.p30_price), soldOut: Boolean(listing.sold_out_manually)
     };
     const price = getParam(params, 'price', '60');
     return { id: null, sellerUserId: null, title: getParam(params, 'title', 'Färska ägg till salu'), description: getParam(params, 'desc', 'Färska ägg från lokal hönsgård.'), imageUrl: getParam(params, 'image', ''), packs: Number(getParam(params, 'packs', '6')) || 6, size: getParam(params, 'size', '12'), price, location: getParam(params, 'location', 'Lokalt område'), pickup: getParam(params, 'pickup', 'Hämtning efter överenskommelse'), contact: getParam(params, 'contact', 'Kontakta säljaren'), swish: getParam(params, 'swish', ''), swishName: getParam(params, 'swishName', ''), swishMsg: getParam(params, 'swishMsg', 'Ägg'), p6: getParam(params, 'p6', ''), p12: getParam(params, 'p12', price), p30: getParam(params, 'p30', ''), soldOut: false };
@@ -170,7 +202,6 @@ export default function PublicEggSaleV3() {
   const listingRemaining = Math.max(0,sale.packs-bookedPacks);
   const remaining = basketPacks.data == null ? listingRemaining : Math.min(listingRemaining,basketPacks.data);
   const isSoldOut = sale.soldOut || remaining <= 0;
-  const swishText = sale.swish ? `Swish: ${sale.swish}${sale.swishName ? ` (${sale.swishName})` : ''}\nMeddelande: ${sale.swishMsg}` : 'Kontakta säljaren för betalningsinformation.';
   const reko = listing?.reko_enabled ? {
     group: listing.reko_group_name || 'REKO',
     location: listing.reko_pickup_location || '',
@@ -178,30 +209,27 @@ export default function PublicEggSaleV3() {
   } : null;
   const rekoDateLabel = reko?.nextAt ? reko.nextAt.toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm', weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const rekoTimeLabel = reko?.nextAt ? reko.nextAt.toLocaleTimeString('sv-SE', { timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit' }) : '';
-  const shareText = reko
-    ? `🥚 Färska ägg – utlämning via ${reko.group}${reko.nextAt ? ` ${rekoDateLabel} kl ${rekoTimeLabel}` : ''}${reko.location ? ` (${reko.location})` : ''}\n\n${sale.description}\n\n${sale.size}-pack: ${sale.price} kr · ${remaining} kartor kvar\n\nBoka och läs mer: ${typeof window !== 'undefined' ? window.location.href : ''}`
-    : `${sale.title}\n\n${sale.description}\n\n${sale.size}-pack: ${sale.price} kr\n${remaining} kartor kvar\nHämtas: ${sale.location}\n${sale.pickup}`;
   const tiers = useMemo(() => normalizeTiers(listing?.price_tiers), [listing?.price_tiers]);
   const tierRows = useMemo(
-    () => tiers.map((t) => ({ label: formatTierRange(t), price: `${t.price_per_pack} kr / karta` })),
+    () => tiers.map((t) => ({ label: formatTierRange(t), price: `${asKr(t.price_per_pack)} / karta` })),
     [tiers],
   );
   const sizeRows = [
-    sale.p6 ? { label: '6-pack', price: sale.p6 } : null,
-    { label: `${sale.size}-pack`, price: sale.p12 || `${sale.price} kr` },
-    sale.p30 ? { label: '30-pack', price: sale.p30 } : null,
+    sale.p6 && sale.size !== '6' ? { label: '6-pack', price: sale.p6 } : null,
+    sale.p12 && sale.size !== '12' ? { label: '12-pack', price: sale.p12 } : null,
+    sale.p30 && sale.size !== '30' ? { label: '30-pack', price: sale.p30 } : null,
   ].filter(Boolean) as { label: string; price: string }[];
-  const priceRows = tierRows.length ? tierRows : sizeRows;
-
-  const parseKr = (v: unknown) => {
-    const n = Number(String(v ?? '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  };
-  const basePricePerPack = basketPacks.data != null && listing ? Number(listing.price_per_pack) : parseKr(sale.p12) || parseKr(sale.price);
-  const packCount = Math.max(1, Number(packs) || 1);
+  const basePricePerPack = listing ? Number(listing.price_per_pack ?? 0) : positivePrice(sale.price);
+  const packCount = Number.isInteger(Number(packs)) && Number(packs) > 0 ? Number(packs) : 0;
   const pricePerPack = tiers.length ? getPricePerPack(packCount, tiers, basePricePerPack) : basePricePerPack;
-  const swishAmount = Math.round(packCount * pricePerPack * 100)/100;
-  const swishMsgFull = `${sale.swishMsg || 'Ägg'} ${packCount}x${sale.size}-pack`.slice(0, 50);
+  const orderTotal = Math.round(packCount * pricePerPack * 100)/100;
+  const startingPrice = getPricePerPack(1, tiers, basePricePerPack);
+  const shareText = reko
+    ? `🥚 Färska ägg – utlämning via ${reko.group}${reko.nextAt ? ` ${rekoDateLabel} kl ${rekoTimeLabel}` : ''}${reko.location ? ` (${reko.location})` : ''}\n\n${sale.description}\n\n${sale.size}-pack: ${asKr(startingPrice)} · ${remaining} kartor kvar\n\nBoka och läs mer: ${typeof window !== 'undefined' ? window.location.href : ''}`
+    : `${sale.title}\n\n${sale.description}\n\n${sale.size}-pack: ${asKr(startingPrice)}\n${remaining} kartor kvar\nHämtas: ${sale.location}\n${sale.pickup}`;
+  const paymentPacks = receipt?.packs ?? packCount;
+  const swishAmount = receipt?.total_price_sek ?? orderTotal;
+  const swishMsgFull = `${sale.swishMsg || 'Ägg'} ${receipt?.reference || `${paymentPacks}x${sale.size}-pack`}`.slice(0, 50);
   const swishPayee = (sale.swish || '').replace(/\D/g, '');
   const swishDeepLink = sale.swish
     ? `swish://payment?data=${encodeURIComponent(
@@ -216,19 +244,13 @@ export default function PublicEggSaleV3() {
   const openSwish = () => {
     if (!swishDeepLink) return;
     setSwishConfirm(true);
-    window.location.href = swishDeepLink;
-    setTimeout(() => {
-      // Fallback if Swish app isn't installed: copy details
-      if (document.hasFocus()) {
-        copy(`${swishText}\nBelopp: ${swishAmount} kr`);
-        toast({ title: 'Öppna Swish manuellt', description: `Beloppet ${swishAmount} kr och uppgifterna är kopierade.` });
-      }
-    }, 1200);
+    if (isMobile) window.location.href = swishDeepLink;
   };
 
   const bookingMutation = useMutation({
     mutationFn: async () => {
       if (!listing?.id || !listing?.user_id) throw new Error('Den här säljlistan kan inte ta emot förfrågningar just nu.');
+      if (!isPublicEggSaleListing(listing)) throw new Error('Säljsidan har gått ut.');
       const packAmount = Number(packs);
       if(!Number.isInteger(packAmount)||packAmount<1||packAmount>1000)throw new Error('Ange ett helt antal kartor mellan 1 och 1 000.');
       if (!name.trim()) throw new Error('Skriv ditt namn.');
@@ -236,6 +258,7 @@ export default function PublicEggSaleV3() {
       if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) throw new Error('Skriv en giltig e-postadress.');
       if (packAmount > remaining) throw new Error(`Det finns bara ${remaining} kartor kvar.`);
       if (slots.length > 0 && !pickupSlotId) throw new Error('Välj en hämtningstid.');
+      if (otherPickup && !pickupPersonName.trim()) throw new Error('Skriv namnet på den som hämtar.');
       const payload: any = {
         listing_id: listing.id, seller_user_id: listing.user_id,
         customer_name: name.trim(), customer_phone: phone.trim(), customer_email: email.trim(),
@@ -247,36 +270,46 @@ export default function PublicEggSaleV3() {
         payload.pickup_person_phone = pickupPersonPhone.trim() || null;
       }
       const customer={name:name.trim(),phone:phone.trim(),email:email.trim(),message:message.trim(),pickup_name:payload.pickup_person_name||'',pickup_phone:payload.pickup_person_phone||''};
-      const request={p_listing_id:listing.id,p_customer:customer,p_packs:packAmount,p_expected_total:swishAmount,p_slot:pickupSlotId||null};
+      const request={p_listing_id:listing.id,p_customer:customer,p_packs:packAmount,p_expected_total:orderTotal,p_slot:pickupSlotId||null};
       const key=JSON.stringify(request);
       if(requestAttempt.current?.key!==key)requestAttempt.current={key,id:crypto.randomUUID()};
       let inserted:any;
-      if(atomicEggOrdersEnabled){
-        const {data,error}=await (supabase as any).rpc('create_egg_order',{...request,p_request_id:requestAttempt.current.id});
-        if(error)throw error;inserted=data;
-      }else{
-        // Compatible with the existing anonymous INSERT policy: never request seller-only SELECT.
-        if (basketPacks.data != null) {
-          payload.basket_request_id = requestAttempt.current.id;
-          payload.basket_amount = swishAmount;
+      trackEvent('Egg Booking Started');
+      try {
+        if(atomicEggOrdersEnabled){
+          const {data,error}=await (supabase as any).rpc('create_egg_order',{...request,p_request_id:requestAttempt.current.id});
+          if(error)throw error;
+          if (!data || !Number.isFinite(Number(data.total_price_sek))) throw new Error('Bokningen kunde inte bekräftas. Försök igen med samma uppgifter.');
+          inserted=data;
+        }else{
+          // Compatible with the existing anonymous INSERT policy: never request seller-only SELECT.
+          if (basketPacks.data != null) {
+            payload.basket_request_id = requestAttempt.current.id;
+            payload.basket_amount = orderTotal;
+          }
+          const {error}=await (supabase as any).from('public_egg_sale_bookings').insert(payload);
+          if(error)throw error;
+          inserted={packs:packAmount,total_price_sek:orderTotal,eggs_per_pack:Number(sale.size)};
         }
-        const {error}=await (supabase as any).from('public_egg_sale_bookings').insert(payload);
-        if(error)throw error;
-        inserted={packs:packAmount,total_price_sek:swishAmount,eggs_per_pack:Number(sale.size)};
+      } catch (error) {
+        trackEvent('Egg Booking Failed');
+        throw error;
       }
+      trackEvent('Egg Booking Created');
       // Notify the seller by email — fire and forget, never block the booking.
       // Only the booking_id is sent; the edge function reads all customer/pickup
       // data straight from the stored booking row.
       try {
         if (inserted?.id && !inserted.duplicate) {
-          await supabase.functions.invoke('notify-seller-booking', {
+          void supabase.functions.invoke('notify-seller-booking', {
             body: { booking_id: inserted.id },
-          });
+          }).catch(notifyErr => console.warn('notify-seller-booking failed (non-blocking)', notifyErr));
         }
       } catch (notifyErr) {
         console.warn('notify-seller-booking failed (non-blocking)', notifyErr);
       }
-      return inserted;
+      const selectedSlot = slots.find(slot => slot.id === pickupSlotId);
+      return { ...inserted, packs: Number(inserted.packs), total_price_sek: Number(inserted.total_price_sek), eggs_per_pack: Number(inserted.eggs_per_pack), pickup_label: selectedSlot ? slotLabel(selectedSlot) : reko?.nextAt ? `${rekoDateLabel} kl ${rekoTimeLabel}${reko.location ? ` · ${reko.location}` : ''}` : sale.pickup };
     },
     onSuccess: async (confirmed) => {
       setReceipt(confirmed);requestAttempt.current=null;
@@ -286,50 +319,65 @@ export default function PublicEggSaleV3() {
       await qc.invalidateQueries({queryKey:['public-basket-packs',listing?.id]});
       await qc.invalidateQueries({ queryKey: ['public-egg-sale-reserved-packs-v3', listing?.id] });
       await qc.invalidateQueries({ queryKey: ['public-egg-sale-slots-v3', listing?.id] });
-      toast({ title: 'Bokningsförfrågan är skickad 🥚', description: 'Säljaren återkommer för att bekräfta tillgång och hämtning.' });
     },
-    onError: (e: any) => toast({ title: 'Kunde inte skicka förfrågan', description: e.message, variant: 'destructive' }),
+    onSettled: () => { submissionLocks.current.booking = false; },
   });
 
   const waitlistMutation = useMutation({
     mutationFn: async () => {
       if (!listing?.id || !listing?.user_id) throw new Error('Kan inte anmäla intresse just nu.');
+      if (!isPublicEggSaleListing(listing)) throw new Error('Säljsidan har gått ut.');
       if (!wlName.trim()) throw new Error('Skriv ditt namn.');
       if (!wlEmail.trim() && !wlPhone.trim()) throw new Error('Lämna e-post eller telefon så vi kan höra av oss.');
+      if (wlEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wlEmail.trim())) throw new Error('Skriv en giltig e-postadress.');
+      if (!Number.isInteger(Number(wlPacks)) || Number(wlPacks) < 1 || Number(wlPacks) > 1000) throw new Error('Ange ett helt antal kartor mellan 1 och 1 000.');
       const { error } = await (supabase as any).from('egg_sale_waitlist').insert({
         listing_id: listing.id,
         seller_user_id: listing.user_id,
         customer_name: wlName.trim(),
         customer_email: wlEmail.trim() || null,
         customer_phone: wlPhone.trim() || null,
-        packs_wanted: Math.max(1, Number(wlPacks) || 1),
+        packs_wanted: Number(wlPacks),
       });
       if (error) throw error;
     },
-    onSuccess: () => { setWlName(''); setWlEmail(''); setWlPhone(''); setWlPacks('1'); toast({ title: 'Du är på väntelistan 🔔', description: 'Vi mejlar dig så fort det finns ägg i lager igen.' }); },
-    onError: (e: any) => toast({ title: 'Kunde inte anmäla intresse', description: e.message, variant: 'destructive' }),
+    onSuccess: () => { setWlName(''); setWlEmail(''); setWlPhone(''); setWlPacks('1'); setWaitlistSubmitted(true); },
+    onSettled: () => { submissionLocks.current.waitlist = false; },
   });
 
   const subscriptionMutation = useMutation({
     mutationFn: async () => {
       if (!listing?.id || !listing?.user_id) throw new Error('Abonnemang kan inte skapas just nu.');
+      if (!isPublicEggSaleListing(listing)) throw new Error('Säljsidan har gått ut.');
       if (!subName.trim()) throw new Error('Skriv ditt namn.');
       if (!subEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subEmail.trim())) throw new Error('Skriv en giltig e-postadress.');
+      if (!Number.isInteger(Number(subPacks)) || Number(subPacks) < 1 || Number(subPacks) > 1000) throw new Error('Ange ett helt antal kartor mellan 1 och 1 000.');
       const intervalDays = subFreq === 'weekly' ? 7 : subFreq === 'biweekly' ? 14 : 30;
       const next = new Date(Date.now() + intervalDays * 24 * 60 * 60 * 1000).toISOString();
       const { error } = await (supabase as any).from('egg_sale_subscriptions').insert({
         listing_id: listing.id, seller_user_id: listing.user_id,
         customer_name: subName.trim(), customer_email: subEmail.trim(), customer_phone: subPhone.trim() || null,
-        packs: Math.max(1, Number(subPacks) || 1), frequency: subFreq, next_run_at: next, status: 'active',
+        packs: Number(subPacks), frequency: subFreq, next_run_at: next, status: 'paused',
       });
       if (error) throw error;
     },
     onSuccess: () => {
       setSubName(''); setSubEmail(''); setSubPhone(''); setSubPacks('1'); setShowSub(false);
-      toast({ title: 'Abonnemang skapat 🔁', description: 'Din första leverans bokas vid nästa intervall. Säljaren hör av sig.' });
+      setSubscriptionSubmitted(true);
     },
-    onError: (e: any) => toast({ title: 'Kunde inte starta abonnemang', description: e.message, variant: 'destructive' }),
+    onSettled: () => { submissionLocks.current.subscription = false; },
   });
+
+  const submit = (kind: 'booking' | 'waitlist' | 'subscription', event: FormEvent) => {
+    event.preventDefault();
+    if (submissionLocks.current[kind]) return;
+    submissionLocks.current[kind] = true;
+    ({ booking: bookingMutation, waitlist: waitlistMutation, subscription: subscriptionMutation })[kind].mutate();
+  };
+
+  useEffect(() => {
+    if (bookingConfirm) receiptRef.current?.focus();
+  }, [bookingConfirm]);
 
   // Realtime: uppdatera "kartor kvar" direkt när någon bokar/avbokar
   useEffect(() => {
@@ -365,7 +413,7 @@ export default function PublicEggSaleV3() {
   const seoTitle = `${seoTitleBase.length > 50 ? seoTitleBase.slice(0, 50) : seoTitleBase} | Hönsgården`.slice(0, 70);
   const seoDescriptionRaw = sale.description?.replace(/\s+/g, ' ').trim() || 'Färska ägg från lokal hönsgård. Boka, hämta och betala enkelt via Hönsgården.';
   const seoDescription = (seoDescriptionRaw.length < 60
-    ? `${seoDescriptionRaw} Hämtas i ${sale.location}. ${sale.size} ägg per karta för ${sale.price} kr.`
+    ? `${seoDescriptionRaw} Hämtas i ${sale.location}. ${sale.size} ägg per karta för ${asKr(startingPrice)}.`
     : seoDescriptionRaw
   ).slice(0, 158);
 
@@ -382,17 +430,10 @@ export default function PublicEggSaleV3() {
   const productId = `${seoUrl}#product`;
   const offerId = `${seoUrl}#offer`;
 
-  // priceValidUntil — recommended for Offer; default 60 days out
-  const priceValidUntil = (() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 60);
-    return d.toISOString().slice(0, 10);
-  })();
-
-  const priceNumber = Math.max(0, Math.round(Number(sale.price) || 0));
+  const priceNumber = Math.max(0, startingPrice);
   const safePrice = String(priceNumber);
 
-  const seoJsonLd = listing
+  const seoJsonLd = listingIsPublic && listing
     ? [
         {
           '@type': 'Product',
@@ -410,7 +451,6 @@ export default function PublicEggSaleV3() {
             url: seoUrl,
             priceCurrency: 'SEK',
             price: safePrice,
-            priceValidUntil,
             availability: isSoldOut ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
             itemCondition: 'https://schema.org/NewCondition',
             areaServed: { '@type': 'Place', name: sale.location },
@@ -452,320 +492,231 @@ export default function PublicEggSaleV3() {
     ogType: 'product',
     ogImage: seoOgImage,
     ogImageAlt: sale.title,
-    noindex: !listing, // hide query-string preview pages from indexing
+    noindex: !listingIsPublic, // previews and expired listings stay out of the index
     jsonLd: seoJsonLd,
   });
 
-  if (isLoading) return <main className="min-h-dvh noise-bg px-4 py-8 flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></main>;
-  if (shouldLoadSlug && !listing) return <main className="min-h-dvh noise-bg px-4 py-8 flex items-center justify-center"><Card className="max-w-md"><CardContent className="p-6 text-center space-y-3"><Egg className="h-10 w-10 mx-auto text-muted-foreground" /><h1 className="font-serif text-2xl">Säljlistan hittades inte</h1><p className="text-sm text-muted-foreground">Den kan vara pausad, borttagen eller felstavad.</p><Button variant="outline" onClick={() => window.open('https://honsgarden.se', '_blank')}>Till Hönsgården.se</Button></CardContent></Card></main>;
+  if (isLoading) return <main className="egg-sale-page egg-sale-state" aria-busy="true"><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /><p role="status">Hämtar säljsidan…</p></main>;
+  if (shouldLoadSlug && !listing) return (
+    <main className="egg-sale-page egg-sale-state">
+      <Egg className="h-8 w-8" aria-hidden="true" />
+      <h1>{listingError ? 'Säljsidan kunde inte laddas' : loadedListing?.expires_at ? 'Säljsidan har gått ut' : 'Säljsidan hittades inte'}</h1>
+      <p>{listingError ? 'Kontrollera anslutningen och försök igen.' : loadedListing?.expires_at ? 'Den tar inte längre emot bokningar. Du kan hitta andra säljare på kartan.' : 'Den kan vara pausad, borttagen eller felstavad.'}</p>
+      {listingError && <Button onClick={() => refetchListing()}>Försök igen</Button>}
+      <Link to="/karta">Hitta ägg nära dig <ArrowRight size={16} aria-hidden="true" /></Link>
+    </main>
+  );
 
-  const lowStock = !isSoldOut && remaining > 0 && remaining <= 3;
   const reviewCount = (publicReviews as any[]).length;
-  const avgRating = reviewCount > 0 ? (publicReviews as any[]).reduce((s, r) => s + Number(r.rating || 0), 0) / reviewCount : 0;
-
-  return <main className={`min-h-dvh ${bgClass} px-4 py-8 sm:py-12`} style={{ ['--theme-accent' as any]: accent }}>
-    <div className="mx-auto max-w-2xl space-y-6 animate-fade-in">
-
-    {/* Hero */}
-    {headerStyle === 'hero' && sale.imageUrl ? (
-      <div className="relative mx-auto -mt-4 sm:-mt-6 overflow-hidden rounded-3xl border shadow-lg" style={{ borderColor: `${accent}33` }}>
-        <img src={sale.imageUrl} alt={sale.title} className="w-full h-72 sm:h-96 object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 text-white space-y-2">
-          {theme.logoUrl && <img src={theme.logoUrl} alt="Logo" className="h-10 w-10 rounded-xl bg-white/90 p-1 object-contain" />}
-          <Badge className="bg-white/95 text-foreground border-0 shadow-sm"><Sparkles className="h-3 w-3 mr-1" style={{ color: accent }} /> Lokal äggförsäljning</Badge>
-          {isVerified && <Badge className="bg-green-600 text-white border-0 shadow-sm ml-1"><ShieldCheck className="h-3 w-3 mr-1" /> Verifierad säljare</Badge>}
-          <h1 className="font-serif text-3xl sm:text-4xl leading-tight">{sale.title}</h1>
-          <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">{sale.description}</p>
-          {reviewCount > 0 && (
-            <div className="inline-flex items-center gap-2 text-sm rounded-full bg-white/95 text-foreground px-3 py-1.5 shadow-sm">
-              <div className="flex">{[1,2,3,4,5].map((n) => <Star key={n} className={`h-3.5 w-3.5 ${n <= Math.round(avgRating) ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/30'}`} />)}</div>
-              <span className="text-muted-foreground"><strong className="text-foreground">{avgRating.toFixed(1)}</strong> · {reviewCount} {reviewCount === 1 ? 'recension' : 'recensioner'}</span>
-            </div>
-          )}
-        </div>
-      </div>
-    ) : (
-    <div className="text-center space-y-5">
-      {headerStyle !== 'minimal' && (
-      <div className="relative mx-auto max-w-xl">
-        <div aria-hidden="true" className="absolute -inset-6 blur-2xl rounded-[2rem]" style={{ background: `radial-gradient(circle, ${accent}26 0%, transparent 70%)` }} />
-        {sale.imageUrl
-          ? <img src={sale.imageUrl} alt={sale.title} className="relative mx-auto h-60 w-full rounded-3xl object-cover border shadow-lg" style={{ borderColor: `${accent}26` }} />
-          : <div className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-card border shadow-sm" style={{ borderColor: `${accent}33` }}><Egg className="h-9 w-9" style={{ color: accent }} /></div>}
-        <div className="relative -mt-4 flex flex-wrap items-center justify-center gap-2">
-          <Badge className="bg-card text-foreground border shadow-sm" style={{ borderColor: `${accent}40` }}>
-            <Sparkles className="h-3 w-3 mr-1" style={{ color: accent }} /> Lokal äggförsäljning
-          </Badge>
-          {isVerified && <Badge className="bg-green-600 text-white border-0 shadow-sm"><ShieldCheck className="h-3 w-3 mr-1" /> Verifierad säljare</Badge>}
-          {lowStock && <Badge className="bg-warning/15 text-warning border-warning/30 shadow-sm">Endast {remaining} kvar</Badge>}
-          {isSoldOut && <Badge className="bg-destructive/15 text-destructive border-destructive/30 shadow-sm">Slutsålt</Badge>}
-          {reko && (
-            <Badge className="bg-white text-foreground border shadow-sm" style={{ borderColor: `${accent}60` }}>
-              📦 REKO · {reko.group}{reko.nextAt ? ` · ${rekoDateLabel}` : ''}
-            </Badge>
-          )}
-        </div>
-      </div>
-      )}
-      {theme.logoUrl && <img src={theme.logoUrl} alt="Logo" className="mx-auto h-12 w-12 rounded-xl border bg-card p-1 object-contain" />}
-      <div className="space-y-2.5">
-        <h1 className={`font-serif text-3xl sm:text-4xl leading-tight ${isDark ? 'text-white' : 'text-foreground'}`}>{sale.title}</h1>
-        <p className={`leading-relaxed max-w-xl mx-auto ${isDark ? 'text-stone-200' : 'text-muted-foreground'}`}>{sale.description}</p>
-        {reviewCount > 0 && (
-          <div className="inline-flex items-center gap-2 text-sm rounded-full bg-card border border-border px-3 py-1.5 shadow-sm">
-            <div className="flex">{[1,2,3,4,5].map((n) => <Star key={n} className={`h-3.5 w-3.5 ${n <= Math.round(avgRating) ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/30'}`} />)}</div>
-            <span className="text-muted-foreground"><strong className="text-foreground">{avgRating.toFixed(1)}</strong> · {reviewCount} {reviewCount === 1 ? 'recension' : 'recensioner'}</span>
-          </div>
-        )}
+  const avgRating = reviewCount > 0 ? (publicReviews as any[]).reduce((sum, review) => sum + Number(review.rating || 0), 0) / reviewCount : 0;
+  const pickupLocation = reko?.location || sale.location;
+  const sellerHeading = (
+    <div className="egg-sale-heading">
+      {theme.logoUrl && <img className="egg-sale-logo" src={theme.logoUrl} alt="" width="48" height="48" />}
+      <div>
+        <p className="egg-sale-eyebrow"><MapPin size={14} aria-hidden="true" />{sale.location}</p>
+        <h1>{sale.title}</h1>
       </div>
     </div>
-    )}
-
-    {/* Swish confirmation */}
-    {swishConfirm && (
-      <Card className="border-green-200 shadow-md bg-green-50/80 overflow-hidden">
-        <CardContent className="p-5 sm:p-6 space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
-              <CheckCircle2 className="h-5 w-5 text-green-600" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg text-green-800">Betalningsförfrågan skickad</h2>
-              <p className="text-sm text-green-700">Öppna Swish-appen och godkänn betalningen.</p>
-            </div>
-          </div>
-          <div className="rounded-xl border bg-white/70 p-4 space-y-2">
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Mottagare</span><strong>{sale.swishName || sale.swish}</strong></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Belopp</span><strong className="text-green-700">{swishAmount} kr</strong></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Antal</span><strong>{packCount} × {sale.size}-pack</strong></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Meddelande</span><strong className="truncate max-w-[140px]">{swishMsgFull}</strong></div>
-          </div>
-          {!isMobile && swishDeepLink && (
-            <div className="flex flex-col items-center gap-1.5 rounded-xl border bg-white/70 p-3">
-              <SwishQR value={swishDeepLink} size={160} />
-              <p className="text-[11px] text-green-700">Skanna med Swish-appen på din telefon</p>
-            </div>
-          )}
-          <div className="flex items-start gap-2 text-xs text-green-700">
-            <Clock className="h-4 w-4 shrink-0 mt-0.5" />
-            <p>Efter att du betalat via Swish, be säljaren bekräfta mottagningen. Har du inte Swish installerat? Uppgifterna finns kopierade.</p>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="rounded-lg" onClick={() => copy(`Swish: ${sale.swish}\nBelopp: ${swishAmount} kr\nMeddelande: ${swishMsgFull}`)}><Copy className="h-3.5 w-3.5 mr-1.5" /> Kopiera uppgifter</Button>
-            <Button variant="ghost" size="sm" className="rounded-lg text-green-700 hover:text-green-800 hover:bg-green-100" onClick={() => setSwishConfirm(false)}>Stäng</Button>
-          </div>
-        </CardContent>
-      </Card>
-    )}
-
-    {/* Booking confirmation */}
-    {bookingConfirm && (
-      <Card className="border-primary/20 shadow-md bg-primary/5 overflow-hidden">
-        <CardContent className="p-5 sm:p-6 space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-              <CheckCircle2 className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg text-foreground">Förhandsbokning mottagen</h2>
-              <p className="text-sm text-muted-foreground">Säljaren återkommer med bekräftelse.</p>
-            </div>
-          </div>
-          <div className="rounded-xl border bg-card/70 p-4 space-y-2">
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Säljare</span><strong>{sale.title}</strong></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Antal</span><strong>{receipt?.packs} × {receipt?.eggs_per_pack}-pack</strong></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Pris vid bokningen</span><strong>{receipt?.total_price_sek.toLocaleString('sv-SE')} kr</strong></div>
-            <div className="flex justify-between text-sm"><span className="text-muted-foreground">Hämtas</span><strong>{sale.location}</strong></div>
-          </div>
-          <div className="flex items-start gap-2 text-xs text-muted-foreground">
-            <Clock className="h-4 w-4 shrink-0 mt-0.5" />
-            <p>Ingen betalning har ännu skett. Säljaren kontaktar dig för att bekräfta tillgång och hämtning. Du betalar först vid upphämtning.</p>
-          </div>
-          {receipt?.reference&&<p className="text-sm">Bokningsnummer: <strong>{receipt.reference}</strong></p>}
-          {receipt?.token&&<a className="inline-block underline text-sm" href={`/bestallning/${receipt.token}`}>Öppna min beställning</a>}
-          <Button variant="ghost" size="sm" className="rounded-lg" onClick={() => setBookingConfirm(false)}>Stäng</Button>
-        </CardContent>
-      </Card>
-    )}
-
-    {/* Stats + details */}
-    <Card className="border-primary/15 shadow-md bg-gradient-to-br from-primary/8 via-card to-accent/5 overflow-hidden">
-      <CardContent className="p-5 sm:p-6 space-y-5">
-        <div className="grid grid-cols-3 gap-3 text-center">
-          <InfoStat label="ägg/karta" value={sale.size} />
-          <InfoStat label="pris/karta" value={`${sale.price} kr`} accent />
-          <InfoStat label="kartor kvar" value={isSoldOut ? 0 : remaining} warn={isSoldOut} highlight={lowStock} />
+  );
+  const paymentDetails = sale.swish && (
+    <details className="egg-sale-disclosure egg-sale-payment" open={swishConfirm || undefined}>
+      <summary><Wallet size={16} aria-hidden="true" /> Betalning med Swish</summary>
+      <div className="egg-sale-disclosure-body">
+        <p>Stäm av tillgång och hämtning med säljaren innan du betalar.</p>
+        <dl className="egg-sale-receipt-lines">
+          <div><dt>Mottagare</dt><dd>{sale.swishName || sale.swish}</dd></div>
+          {sale.swishName && <div><dt>Swishnummer</dt><dd>{sale.swish}</dd></div>}
+          <div><dt>Belopp{receipt ? ' för bokningen' : ''}</dt><dd>{asKr(swishAmount)}</dd></div>
+          <div><dt>Meddelande</dt><dd>{swishMsgFull}</dd></div>
+        </dl>
+        <div className="egg-sale-button-row">
+          <Button type="button" className="egg-sale-primary" onClick={openSwish} disabled={!swishAmount}>
+            <Wallet size={16} aria-hidden="true" /> {isMobile ? 'Öppna Swish' : 'Visa Swish-kod'}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => copy(`Swish: ${sale.swish}\nBelopp: ${asKr(swishAmount)}\nMeddelande: ${swishMsgFull}`)}><Copy size={16} aria-hidden="true" /> Kopiera</Button>
         </div>
-        {isSoldOut && <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-center"><p className="font-serif text-lg">Slutsålt just nu</p><p className="text-sm text-muted-foreground">Anmäl dig till väntelistan nedan – du får mejl så fort nya ägg finns.</p></div>}
-        {(socialProof && (socialProof.bookings_today > 0 || socialProof.last_booked_at)) && (
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground -mt-1">
-            {socialProof.bookings_today > 0 && (
-              <span>🔥 {socialProof.bookings_today} {socialProof.bookings_today === 1 ? 'bokning' : 'bokningar'} idag</span>
-            )}
-            {socialProof.last_booked_at && (
-              <span>Senast bokad {formatRelativeSv(socialProof.last_booked_at)}</span>
-            )}
+        {swishConfirm && (
+          <div className="egg-sale-swish" role="status">
+            {!isMobile && <SwishQR value={swishDeepLink} size={160} />}
+            <p>{isMobile ? 'Kontrollera mottagare och belopp i Swish-appen.' : 'Skanna koden med Swish-appen och kontrollera uppgifterna.'} Betalningen godkänner du där. Säljaren bekräftar att den kommit fram.</p>
           </div>
         )}
-        <div className="rounded-2xl border bg-card/80 p-4 space-y-3"><Row icon={Package} title="Prislista">{priceRows.map((r) => <div key={r.label} className="flex justify-between text-sm"><span className="text-muted-foreground">{r.label}</span><strong>{r.price}</strong></div>)}</Row><Row icon={MapPin} title="Hämtning"><p className="text-sm text-muted-foreground">{sale.location}</p><p className="text-xs text-muted-foreground">{sale.pickup}</p>{listing?.latitude && listing?.longitude && (<div className="mt-2 rounded-xl border overflow-hidden aspect-video bg-muted"><ExternalEmbedGate service="OpenStreetMap"><iframe title="Karta till hämtning" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(listing.longitude)-0.01}%2C${Number(listing.latitude)-0.01}%2C${Number(listing.longitude)+0.01}%2C${Number(listing.latitude)+0.01}&layer=mapnik&marker=${Number(listing.latitude)}%2C${Number(listing.longitude)}`} className="w-full h-full border-0" loading="lazy" referrerPolicy="no-referrer" /></ExternalEmbedGate></div>)}{mapsDirectionsUrl && (<a href={mapsDirectionsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline mt-1.5"><Navigation className="h-3.5 w-3.5" /> Vägbeskrivning i Google Maps</a>)}</Row><Row icon={MessageCircle} title="Kontakt"><p className="text-sm text-muted-foreground whitespace-pre-wrap">{sale.contact}</p></Row><a href="/karta" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline pt-1"><MapPin className="h-4 w-4" /> Se alla säljare på kartan</a></div>
-        <Card className="border-primary/20 bg-primary/5 shadow-none"><CardContent className="p-4 space-y-3"><Row icon={Wallet} title="Betala med Swish"><p className="text-sm text-muted-foreground whitespace-pre-wrap">{swishText}</p>{sale.swish && pricePerPack > 0 && (<div className="mt-2 flex items-center justify-between rounded-xl border bg-background/70 px-3 py-2"><div className="text-xs text-muted-foreground">Att betala för {packCount} × {sale.size}-pack</div><div className="font-serif text-lg">{swishAmount} kr</div></div>)}</Row>{sale.swish && (<div className="grid grid-cols-1 sm:grid-cols-2 gap-2"><Button className="w-full rounded-xl" onClick={openSwish} disabled={!swishAmount}><Wallet className="h-4 w-4 mr-2" /> Öppna Swish ({swishAmount} kr)</Button><Button variant="outline" className="w-full rounded-xl" onClick={() => copy(`${swishText}\nBelopp: ${swishAmount} kr`)}><Copy className="h-4 w-4 mr-2" /> Kopiera uppgifter</Button></div>)}{sale.swish && <p className="text-[11px] text-muted-foreground">Beloppet räknas ut från antal kartor du valt ovan. Du kan justera summan i Swish innan du godkänner.</p>}</CardContent></Card>
-        {listing?.id && (
-          <Card className="shadow-sm border-primary/15"><CardContent className="p-4 sm:p-5 space-y-3">
-            {isSoldOut ? (
+      </div>
+    </details>
+  );
+
+  return (
+    <main id="main-content" className="egg-sale-page" data-background={theme.bg || 'cream'} data-header={headerStyle} style={{ '--theme-accent': accent, '--sale-button-ink': accentInk } as CSSProperties}>
+      <div className="egg-sale-shell">
+        <header className="egg-sale-masthead">
+          <Link to="/salja-agg" className="egg-sale-brand">Agdas äggbod<span>En del av Hönsgården</span></Link>
+          <button type="button" className="egg-sale-text-button" onClick={share}><Share2 size={16} aria-hidden="true" /> Dela sidan</button>
+        </header>
+
+        <div className="egg-sale-layout">
+          <section className="egg-sale-story" aria-label="Om säljsidan">
+            {headerStyle !== 'minimal' && sale.imageUrl && (
+              <div className="egg-sale-cover">
+                <img src={sale.imageUrl} alt={sale.title} loading="eager" decoding="async" />
+                {headerStyle === 'hero' && sellerHeading}
+              </div>
+            )}
+            <div className="egg-sale-story-body">
+              {(headerStyle !== 'hero' || !sale.imageUrl) && sellerHeading}
+              <p className="egg-sale-description">{sale.description}</p>
+              {(isVerified || reviewCount > 0) && (
+                <div className="egg-sale-trust">
+                  {isVerified && <span><ShieldCheck size={15} aria-hidden="true" /> Verifierad säljare</span>}
+                  {reviewCount > 0 && <a href="#egg-reviews"><Star size={15} aria-hidden="true" /> {avgRating.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} · {reviewCount} {reviewCount === 1 ? 'recension' : 'recensioner'}</a>}
+                </div>
+              )}
+              <div className="egg-sale-price-strip">
+                <div><strong>{asKr(priceNumber)}</strong><span>{sale.size} ägg per karta</span></div>
+                <p className="egg-sale-stock" data-empty={isSoldOut}><span aria-hidden="true" />{isSoldOut ? 'Slutsålt just nu' : `${remaining} ${remaining === 1 ? 'karta' : 'kartor'} kvar`}</p>
+              </div>
+              <div className="egg-sale-pickup">
+                <MapPin size={19} aria-hidden="true" />
+                <div>
+                  <h2>{reko ? `Hämtning via ${reko.group}` : 'Hämtning'}</h2>
+                  <p>{pickupLocation}</p>
+                  {reko?.nextAt && <p className="egg-sale-pickup-time">{rekoDateLabel} kl {rekoTimeLabel}</p>}
+                  <p className="egg-sale-secondary">{sale.pickup}</p>
+                  {mapsDirectionsUrl && <a href={mapsDirectionsUrl} target="_blank" rel="noopener noreferrer" className="egg-sale-inline-link"><Navigation size={14} aria-hidden="true" /> Vägbeskrivning</a>}
+                </div>
+              </div>
+              {listing?.id && !bookingConfirm && <a className="egg-sale-jump" href="#egg-booking">{isSoldOut ? 'Anmäl intresse' : 'Boka ägg'}<ArrowDown size={16} aria-hidden="true" /></a>}
+              {socialProof && socialProof.last_booked_at && <p className="egg-sale-activity">Senast bokad {formatRelativeSv(socialProof.last_booked_at)}{socialProof.bookings_today > 0 ? ` · ${socialProof.bookings_today} ${socialProof.bookings_today === 1 ? 'bokning' : 'bokningar'} i dag` : ''}</p>}
+            </div>
+          </section>
+
+          <section id="egg-booking" className="egg-sale-order" aria-labelledby="egg-booking-title">
+            {bookingConfirm && receipt ? (
+              <div className="egg-sale-receipt" role="status" tabIndex={-1} ref={receiptRef}>
+                <CheckCircle2 size={28} aria-hidden="true" />
+                <h2 id="egg-booking-title">Bokningsförfrågan skickad</h2>
+                <p>Säljaren bekräftar tillgång och hämtning.</p>
+                <dl className="egg-sale-receipt-lines">
+                  <div><dt>Antal</dt><dd>{receipt.packs} {receipt.packs === 1 ? 'karta' : 'kartor'} · {receipt.packs * receipt.eggs_per_pack} ägg</dd></div>
+                  <div><dt>Pris vid bokningen</dt><dd>{asKr(receipt.total_price_sek)}</dd></div>
+                  <div><dt>Hämtas</dt><dd>{pickupLocation}</dd></div>
+                  {receipt.pickup_label && <div><dt>Hämtning</dt><dd>{receipt.pickup_label}</dd></div>}
+                  {receipt.reference && <div><dt>Bokningsnummer</dt><dd>{receipt.reference}</dd></div>}
+                </dl>
+                <p className="egg-sale-secondary">Ingen betalning har skett här.</p>
+                {receipt.token && <Link className="egg-sale-portal-link" to={`/bestallning/${receipt.token}`}>Öppna min beställning <ArrowRight size={16} aria-hidden="true" /></Link>}
+                {paymentDetails}
+                <button type="button" className="egg-sale-text-button" onClick={() => { setBookingConfirm(false); setSwishConfirm(false); setReceipt(null); }}>Boka fler ägg</button>
+              </div>
+            ) : listing?.id ? isSoldOut ? (
               <>
-                <h2 className="font-serif text-base flex items-center gap-2"><BellRing className="h-4 w-4 text-primary" aria-hidden="true" /> Anmäl dig till väntelistan</h2>
-                <p className="text-xs text-muted-foreground">Få ett mejl direkt när säljaren har ägg i lager igen.</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Input aria-label="Namn" value={wlName} onChange={(e) => setWlName(e.target.value)} placeholder="Namn *" />
-                  <Input aria-label="E-post för notis" type="email" value={wlEmail} onChange={(e) => setWlEmail(e.target.value)} placeholder="E-post (för notis)" />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Input aria-label="Telefon (valfritt)" value={wlPhone} onChange={(e) => setWlPhone(e.target.value)} placeholder="Telefon (valfritt)" />
-                  <Input aria-label="Önskat antal kartor" type="number" min="1" value={wlPacks} onChange={(e) => setWlPacks(e.target.value)} placeholder="Önskat antal kartor" />
-                </div>
-                <Button size="lg" onClick={() => waitlistMutation.mutate()} disabled={waitlistMutation.isPending} className="w-full rounded-xl shadow-sm">
-                  <BellRing className="h-4 w-4 mr-2" aria-hidden="true" /> {waitlistMutation.isPending ? 'Skickar...' : 'Anmäl mig'}
-                </Button>
+                <BellRing className="egg-sale-order-icon" size={24} aria-hidden="true" />
+                <h2 id="egg-booking-title">När det finns ägg igen</h2>
+                {waitlistSubmitted ? <div role="status" className="egg-sale-success"><Check size={19} aria-hidden="true" /><div><strong>Du står på väntelistan</strong><p>Säljaren kan kontakta dig när fler ägg finns.</p></div></div> : (
+                  <form onSubmit={event => submit('waitlist', event)} className="egg-sale-form">
+                    <p className="egg-sale-secondary">Lämna e-post eller telefon så säljaren kan nå dig.</p>
+                    <fieldset disabled={waitlistMutation.isPending}>
+                      <div className="egg-sale-field"><label htmlFor="waitlist-name">Namn</label><Input id="waitlist-name" autoComplete="name" required maxLength={120} value={wlName} onChange={event => setWlName(event.target.value)} /></div>
+                      <div className="egg-sale-field"><label htmlFor="waitlist-email">E-post</label><Input id="waitlist-email" autoComplete="email" type="email" maxLength={254} value={wlEmail} onChange={event => setWlEmail(event.target.value)} /></div>
+                      <div className="egg-sale-form-row">
+                        <div className="egg-sale-field"><label htmlFor="waitlist-phone">Telefon</label><Input id="waitlist-phone" autoComplete="tel" type="tel" maxLength={40} value={wlPhone} onChange={event => setWlPhone(event.target.value)} /></div>
+                        <div className="egg-sale-field"><label htmlFor="waitlist-packs">Önskat antal kartor</label><Input id="waitlist-packs" type="number" min="1" max="1000" step="1" required value={wlPacks} onChange={event => setWlPacks(event.target.value)} /></div>
+                      </div>
+                      {waitlistMutation.isError && <p className="egg-sale-error" role="alert">{errorText(waitlistMutation.error)}</p>}
+                      <Button type="submit" className="egg-sale-primary egg-sale-submit" disabled={waitlistMutation.isPending}>{waitlistMutation.isPending ? 'Skickar…' : 'Anmäl intresse'}</Button>
+                    </fieldset>
+                  </form>
+                )}
               </>
             ) : (
               <>
-                <h2 className="font-serif text-base flex items-center gap-2"><ShoppingBasket className="h-4 w-4 text-primary" aria-hidden="true" /> Boka ägg</h2>
-                <p className="text-xs text-muted-foreground">Säljaren bekräftar din bokning och återkommer om hämtning.</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Input aria-label="Ditt namn" value={name} onChange={(e) => setName(e.target.value)} placeholder="Namn *" />
-                  <Input aria-label="Telefonnummer" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Telefon *" />
-                </div>
-                <Input aria-label="E-postadress för bekräftelse" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-post * (för bekräftelse)" />
-                <Input aria-label="Antal kartor" type="number" min="1" max={remaining} value={packs} onChange={(e) => setPacks(e.target.value)} placeholder="Antal kartor" />
-
-                {slots.length > 0 && (
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-medium flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> Välj hämtningstid *</label>
-                    <select
-                      className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-                      value={pickupSlotId}
-                      onChange={(e) => setPickupSlotId(e.target.value)}
-                    >
-                      <option value="">– Välj tid –</option>
-                      {slots.map((s) => {
-                        const full = s.current_bookings >= s.max_bookings;
-                        const dateStr = new Date(s.starts_at).toLocaleString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-                        const endStr = new Date(s.ends_at).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-                        return <option key={s.id} value={s.id} disabled={full}>{dateStr}–{endStr}{s.label ? ` · ${s.label}` : ''}{full ? ' (Fullt)' : ` (${s.max_bookings - s.current_bookings} kvar)`}</option>;
-                      })}
-                    </select>
-                  </div>
-                )}
-
-                <div className="rounded-xl border bg-muted/30 p-3 space-y-2">
-                  <label className="flex items-center gap-2 text-sm cursor-pointer">
-                    <input type="checkbox" checked={otherPickup} onChange={(e) => setOtherPickup(e.target.checked)} className="rounded" />
-                    <UserPlus className="h-3.5 w-3.5" /> Någon annan hämtar åt mig
-                  </label>
-                  {otherPickup && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <Input aria-label="Hämtarens namn" value={pickupPersonName} onChange={(e) => setPickupPersonName(e.target.value)} placeholder="Hämtarens namn" />
-                      <Input aria-label="Hämtarens telefon" value={pickupPersonPhone} onChange={(e) => setPickupPersonPhone(e.target.value)} placeholder="Hämtarens telefon" />
+                <p className="egg-sale-eyebrow">{sale.size}-pack</p>
+                <h2 id="egg-booking-title">Boka ägg</h2>
+                <form onSubmit={event => submit('booking', event)} className="egg-sale-form">
+                  <fieldset disabled={bookingMutation.isPending}>
+                    <div className="egg-sale-quantity-row">
+                      <div className="egg-sale-field">
+                        <label htmlFor="booking-packs">Antal kartor</label>
+                        <div className="egg-sale-stepper">
+                          <button type="button" aria-label="Minska antal kartor" disabled={packCount <= 1} onClick={() => setPacks(String(Math.max(1, packCount - 1)))}><Minus size={16} aria-hidden="true" /></button>
+                          <Input id="booking-packs" type="number" inputMode="numeric" min="1" max={Math.min(remaining, 1000)} step="1" required value={packs} onChange={event => setPacks(event.target.value)} />
+                          <button type="button" aria-label="Öka antal kartor" disabled={packCount >= Math.min(remaining, 1000)} onClick={() => setPacks(String(Math.min(remaining, 1000, packCount + 1)))}><Plus size={16} aria-hidden="true" /></button>
+                        </div>
+                      </div>
+                      <div className="egg-sale-total" aria-live="polite"><span>{packCount > 0 ? `${packCount * Number(sale.size)} ägg` : 'Summa'}</span><strong>{packCount > 0 ? asKr(orderTotal) : '—'}</strong></div>
                     </div>
-                  )}
-                </div>
-
-                <Textarea aria-label="Meddelande till säljaren" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Meddelande, t.ex. önskad hämtningstid" />
-                <Button size="lg" onClick={() => bookingMutation.mutate()} disabled={bookingMutation.isPending} className="w-full rounded-xl shadow-sm text-base">
-                  <CheckCircle2 className="h-5 w-5 mr-2" aria-hidden="true" /> {bookingMutation.isPending ? 'Skickar bokning...' : 'Skicka bokningsförfrågan'}
-                </Button>
-                <p className="text-[11px] text-muted-foreground text-center">Ingen betalning sker här – endast en förfrågan till säljaren.</p>
+                    {tierRows.length > 0 && <details className="egg-sale-disclosure egg-sale-tiers"><summary>Mängdpriser · {asKr(pricePerPack)} per karta</summary><dl className="egg-sale-receipt-lines">{tierRows.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.price}</dd></div>)}</dl></details>}
+                    <div className="egg-sale-form-row">
+                      <div className="egg-sale-field"><label htmlFor="booking-name">Ditt namn</label><Input id="booking-name" autoComplete="name" required maxLength={120} value={name} onChange={event => setName(event.target.value)} /></div>
+                      <div className="egg-sale-field"><label htmlFor="booking-phone">Telefonnummer</label><Input id="booking-phone" autoComplete="tel" type="tel" required minLength={3} maxLength={40} value={phone} onChange={event => setPhone(event.target.value)} /></div>
+                    </div>
+                    <div className="egg-sale-field"><label htmlFor="booking-email">E-post för bekräftelse</label><Input id="booking-email" autoComplete="email" type="email" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} /></div>
+                    {slots.length > 0 && <div className="egg-sale-field"><label htmlFor="booking-slot">Hämtningstid</label><select id="booking-slot" required value={pickupSlotId} onChange={event => setPickupSlotId(event.target.value)}><option value="">Välj tid</option>{slots.map(slot => { const full = slot.current_bookings >= slot.max_bookings; return <option key={slot.id} value={slot.id} disabled={full}>{slotLabel(slot)}{full ? ' · Fullt' : ''}</option>; })}</select></div>}
+                    <details className="egg-sale-disclosure egg-sale-options">
+                      <summary>Hämtare och meddelande <span>(valfritt)</span></summary>
+                      <div className="egg-sale-disclosure-body">
+                        <label className="egg-sale-checkbox"><input type="checkbox" checked={otherPickup} onChange={event => setOtherPickup(event.target.checked)} /> Någon annan hämtar åt mig</label>
+                        {otherPickup && <div className="egg-sale-form-row"><div className="egg-sale-field"><label htmlFor="pickup-name">Hämtarens namn</label><Input id="pickup-name" required maxLength={120} value={pickupPersonName} onChange={event => setPickupPersonName(event.target.value)} /></div><div className="egg-sale-field"><label htmlFor="pickup-phone">Hämtarens telefon <span>(valfritt)</span></label><Input id="pickup-phone" type="tel" maxLength={40} value={pickupPersonPhone} onChange={event => setPickupPersonPhone(event.target.value)} /></div></div>}
+                        <div className="egg-sale-field"><label htmlFor="booking-message">Meddelande till säljaren</label><Textarea id="booking-message" maxLength={2000} value={message} onChange={event => setMessage(event.target.value)} placeholder="Till exempel önskad hämtningstid" /></div>
+                      </div>
+                    </details>
+                    {bookingMutation.isError && <p className="egg-sale-error" role="alert">{errorText(bookingMutation.error)}</p>}
+                    <Button type="submit" className="egg-sale-primary egg-sale-submit" disabled={bookingMutation.isPending}>{bookingMutation.isPending ? <><Loader2 className="animate-spin" size={17} aria-hidden="true" /> Skickar bokning…</> : <>Skicka bokningsförfrågan <ArrowRight size={17} aria-hidden="true" /></>}</Button>
+                    <p className="egg-sale-form-note">Säljaren bekräftar din bokning. Du betalar efter överenskommelse.</p>
+                  </fieldset>
+                </form>
+              </>
+            ) : (
+              <>
+                <h2 id="egg-booking-title">Kontakta säljaren</h2>
+                <p className="egg-sale-secondary">{sale.contact}</p>
+                <p>Stäm av antal kartor och hämtning med säljaren.</p>
+                {paymentDetails}
               </>
             )}
-          </CardContent></Card>
-        )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><Button variant="secondary" onClick={() => copy(shareText)}><Copy className="h-4 w-4 mr-2" /> Kopiera info</Button><Button variant="outline" onClick={share}><Share2 className="h-4 w-4 mr-2" /> Dela sidan</Button></div>
-      </CardContent>
-    </Card>
-    {listing?.id && !isSoldOut && (
-      <Card className="border-primary/15 bg-gradient-to-br from-primary/5 to-accent/5 shadow-sm">
-        <CardContent className="p-4 sm:p-5 space-y-3">
-          {!showSub ? (
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div className="flex items-start gap-3 flex-1 min-w-0">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 shrink-0"><Repeat className="h-5 w-5 text-primary" /></div>
-                <div>
-                  <h2 className="font-serif text-base">Starta äggabonnemang</h2>
-                  <p className="text-xs text-muted-foreground">Få färska ägg automatiskt – varje vecka, varannan vecka eller månad.</p>
-                </div>
-              </div>
-              <Button size="sm" variant="outline" onClick={() => setShowSub(true)} className="rounded-xl shrink-0">Sätt upp</Button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between"><h2 className="font-serif text-base flex items-center gap-2"><Repeat className="h-4 w-4 text-primary" /> Ditt äggabonnemang</h2><Button size="sm" variant="ghost" onClick={() => setShowSub(false)}>Avbryt</Button></div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-xs font-medium block mb-1">Frekvens</label>
-                  <select value={subFreq} onChange={(e) => setSubFreq(e.target.value as any)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
-                    <option value="weekly">Varje vecka</option>
-                    <option value="biweekly">Varannan vecka</option>
-                    <option value="monthly">Varje månad</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs font-medium block mb-1">Antal kartor / leverans</label>
-                  <Input type="number" min="1" value={subPacks} onChange={(e) => setSubPacks(e.target.value)} />
-                </div>
-              </div>
-              <Input value={subName} onChange={(e) => setSubName(e.target.value)} placeholder="Namn *" />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Input type="email" value={subEmail} onChange={(e) => setSubEmail(e.target.value)} placeholder="E-post *" />
-                <Input type="tel" value={subPhone} onChange={(e) => setSubPhone(e.target.value)} placeholder="Telefon (valfritt)" />
-              </div>
-              <Button onClick={() => subscriptionMutation.mutate()} disabled={subscriptionMutation.isPending} className="w-full rounded-xl">
-                <Repeat className="h-4 w-4 mr-2" /> {subscriptionMutation.isPending ? 'Skapar...' : 'Starta abonnemang'}
-              </Button>
-              <p className="text-[11px] text-muted-foreground text-center">Säljaren bekräftar varje leverans. Du kan avsluta när som helst via mejl.</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    )}
-    <CustomSectionsRenderer sections={sections} accent={accent} />
-    {(publicReviews as any[]).length > 0 && (() => {
-      const avg = (publicReviews as any[]).reduce((s, r) => s + Number(r.rating || 0), 0) / (publicReviews as any[]).length;
-      return (
-        <Card><CardContent className="p-4 space-y-3">
-          <div className="flex items-center gap-3">
-            <p className="stat-number text-2xl text-amber-700">{avg.toFixed(1)}</p>
-            <div>
-              <div className="flex">{[1,2,3,4,5].map((n) => <Star key={n} className={`h-4 w-4 ${n <= Math.round(avg) ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/40'}`} />)}</div>
-              <p className="text-xs text-muted-foreground">{(publicReviews as any[]).length} recension(er) från kunder</p>
-            </div>
-          </div>
-          <div className="space-y-2">
-            {(publicReviews as any[]).slice(0, 5).map((r: any) => (
-              <div key={r.id} className="rounded-2xl border p-3 space-y-1">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">{r.customer_name}</p>
-                  <div className="flex">{[1,2,3,4,5].map((n) => <Star key={n} className={`h-3 w-3 ${n <= Number(r.rating) ? 'fill-amber-500 text-amber-500' : 'text-muted-foreground/40'}`} />)}</div>
-                </div>
-                {r.comment && <p className="text-sm text-muted-foreground italic">"{r.comment}"</p>}
-              </div>
-            ))}
-          </div>
-        </CardContent></Card>
-      );
-    })()}
-    <Card><CardContent className="p-4 flex gap-3"><ShieldCheck className="h-5 w-5 text-primary shrink-0" /><div><p className="text-sm font-medium">Tips till köpare</p><p className="text-sm text-muted-foreground">Bokningen är en förfrågan. Kontakta säljaren för att bekräfta tillgång, hämtning och betalning innan du Swishar.</p></div></CardContent></Card>
-    <EggAlertSignup
-      source="public-egg-sale"
-      utmCampaign={sale.location ? `egg-alert-sale-${(sale.location || '').toLowerCase().replace(/\s+/g,'-')}` : 'egg-alert-sale'}
-      ortName={sale.location || null}
-    />
-    <details className="rounded-2xl border bg-card/60 p-4 text-center"><summary className="cursor-pointer list-none text-xs text-muted-foreground">Skapad med <strong>Hönsgården.se</strong></summary><div className="pt-4 space-y-3"><Sparkles className="h-5 w-5 mx-auto text-primary" /><p className="text-sm font-medium">Vill du också sälja ägg enklare?</p><p className="text-xs text-muted-foreground">Med Hönsgården kan du logga ägg, skapa säljannonser, dela försäljningssidor och hålla koll på betalningar.</p><Button variant="outline" size="sm" onClick={() => window.open('https://honsgarden.se', '_blank')}><ExternalLink className="h-3.5 w-3.5 mr-2" /> Besök Hönsgården.se</Button></div></details>
-  </div></main>;
+          </section>
+        </div>
+
+        <div className="egg-sale-more">
+          <section className="egg-sale-details" aria-labelledby="egg-details-title">
+            <h2 id="egg-details-title">Kontakt och hämtning</h2>
+            <div className="egg-sale-details-row"><h3>Kontakt</h3><p className="egg-sale-preserve">{sale.contact}</p></div>
+            {sizeRows.length > 0 && <div className="egg-sale-details-row"><h3>Fler förpackningar</h3><div><dl className="egg-sale-receipt-lines">{sizeRows.map(row => <div key={row.label}><dt>{row.label}</dt><dd>{row.price}</dd></div>)}</dl><p className="egg-sale-secondary">Fråga säljaren om tillgång och bokning.</p></div></div>}
+            {listing?.latitude != null && listing?.longitude != null && <details className="egg-sale-disclosure"><summary><MapPin size={16} aria-hidden="true" /> Visa karta till hämtning</summary><div className="egg-sale-map"><ExternalEmbedGate service="OpenStreetMap"><iframe title="Karta till hämtning" src={`https://www.openstreetmap.org/export/embed.html?bbox=${Number(listing.longitude)-0.01}%2C${Number(listing.latitude)-0.01}%2C${Number(listing.longitude)+0.01}%2C${Number(listing.latitude)+0.01}&layer=mapnik&marker=${Number(listing.latitude)}%2C${Number(listing.longitude)}`} loading="lazy" referrerPolicy="no-referrer" /></ExternalEmbedGate></div></details>}
+            {!bookingConfirm && listing?.id && paymentDetails}
+            <div className="egg-sale-share-links"><button type="button" className="egg-sale-text-button" onClick={() => copy(shareText)}><Copy size={15} aria-hidden="true" /> Kopiera säljinformation</button><Link to="/karta">Fler säljare på kartan <ArrowRight size={15} aria-hidden="true" /></Link></div>
+          </section>
+
+          {listingIsPublic && listing?.id && !isSoldOut && <section className="egg-sale-subscription" aria-labelledby="egg-subscription-title">
+            <Repeat size={21} aria-hidden="true" />
+            <h2 id="egg-subscription-title">Ägg lite oftare?</h2>
+            {subscriptionSubmitted ? <div role="status" className="egg-sale-success"><Check size={18} aria-hidden="true" /><div><strong>Önskemålet är sparat</strong><p>Säljaren bekräftar upplägg och hämtning. Inga återkommande bokningar är startade.</p></div></div> : <>
+              <p className="egg-sale-secondary">Berätta hur ofta du vill köpa, så kan säljaren stämma av ett upplägg med dig.</p>
+              {!showSub ? <button type="button" className="egg-sale-inline-link" onClick={() => setShowSub(true)}>Fråga om regelbundna köp <ArrowRight size={16} aria-hidden="true" /></button> : (
+                <form className="egg-sale-form" onSubmit={event => submit('subscription', event)}>
+                  <fieldset disabled={subscriptionMutation.isPending}>
+                    <div className="egg-sale-form-row">
+                      <div className="egg-sale-field"><label htmlFor="subscription-frequency">Hur ofta?</label><select id="subscription-frequency" value={subFreq} onChange={event => setSubFreq(event.target.value as typeof subFreq)}><option value="weekly">Varje vecka</option><option value="biweekly">Varannan vecka</option><option value="monthly">Varje månad</option></select></div>
+                      <div className="egg-sale-field"><label htmlFor="subscription-packs">Kartor per gång</label><Input id="subscription-packs" type="number" min="1" max="1000" step="1" required value={subPacks} onChange={event => setSubPacks(event.target.value)} /></div>
+                    </div>
+                    <div className="egg-sale-field"><label htmlFor="subscription-name">Namn</label><Input id="subscription-name" autoComplete="name" required maxLength={120} value={subName} onChange={event => setSubName(event.target.value)} /></div>
+                    <div className="egg-sale-field"><label htmlFor="subscription-email">E-post</label><Input id="subscription-email" autoComplete="email" type="email" required maxLength={254} value={subEmail} onChange={event => setSubEmail(event.target.value)} /></div>
+                    <div className="egg-sale-field"><label htmlFor="subscription-phone">Telefon <span>(valfritt)</span></label><Input id="subscription-phone" autoComplete="tel" type="tel" maxLength={40} value={subPhone} onChange={event => setSubPhone(event.target.value)} /></div>
+                    {subscriptionMutation.isError && <p className="egg-sale-error" role="alert">{errorText(subscriptionMutation.error)}</p>}
+                    <Button type="submit" className="egg-sale-primary egg-sale-submit" disabled={subscriptionMutation.isPending}>{subscriptionMutation.isPending ? 'Skickar…' : 'Skicka önskemål'}</Button>
+                    <button type="button" className="egg-sale-text-button" onClick={() => setShowSub(false)}>Avbryt</button>
+                  </fieldset>
+                </form>
+              )}
+            </>}
+          </section>}
+        </div>
+
+        {sections.length > 0 && <div className="egg-sale-custom"><CustomSectionsRenderer sections={sections} accent={sectionAccent} /></div>}
+        {reviewCount > 0 && <section id="egg-reviews" className="egg-sale-reviews" aria-labelledby="egg-reviews-title"><header><h2 id="egg-reviews-title">Från köparna</h2><p><Star size={16} aria-hidden="true" /> {avgRating.toLocaleString('sv-SE', { maximumFractionDigits: 1 })} av 5 · {reviewCount} {reviewCount === 1 ? 'recension' : 'recensioner'}</p></header><div className="egg-sale-review-grid">{(publicReviews as any[]).slice(0, 5).map(review => <figure key={review.id}><figcaption>{review.customer_name}<span aria-label={`${Number(review.rating)} av 5 stjärnor`}>{[1,2,3,4,5].map(n => <Star key={n} size={13} aria-hidden="true" fill={n <= Number(review.rating) ? 'currentColor' : 'none'} />)}</span></figcaption>{review.comment && <blockquote>{review.comment}</blockquote>}</figure>)}</div></section>}
+        <div className="egg-sale-alert"><EggAlertSignup source="public-egg-sale" utmCampaign={sale.location ? `egg-alert-sale-${sale.location.toLowerCase().replace(/\s+/g,'-')}` : 'egg-alert-sale'} ortName={sale.location || null} /></div>
+        <footer className="egg-sale-footer"><Link to="/salja-agg">Agdas äggbod <span>av Hönsgården</span></Link><Link to="/login?mode=register">Skapa en egen säljsida <ArrowRight size={15} aria-hidden="true" /></Link></footer>
+      </div>
+    </main>
+  );
 }
-function InfoStat({ label, value, warn, highlight, accent }: { label: string; value: string | number; warn?: boolean; highlight?: boolean; accent?: boolean }) {
-  const bg = warn ? 'bg-destructive/5 border-destructive/20' : highlight ? 'bg-warning/5 border-warning/30' : accent ? 'bg-primary/8 border-primary/25 shadow-sm' : 'bg-card/90 border-border';
-  const tone = warn ? 'text-destructive' : highlight ? 'text-warning' : accent ? 'text-primary' : 'text-foreground';
-  return <div className={`rounded-2xl border p-4 transition-colors ${bg}`}><p className={`text-2xl font-bold tabular-nums ${tone}`}>{value}</p><p className="data-label text-[10px] mt-1">{label}</p></div>;
-}
-function Row({ icon: Icon, title, children }: { icon: any; title: string; children: React.ReactNode }) { return <section className="flex gap-3 border-b border-border/40 last:border-0 pb-3 last:pb-0"><Icon className="h-5 w-5 text-primary shrink-0 mt-0.5" aria-hidden="true" /><div className="flex-1"><h2 className="text-sm font-medium font-serif">{title}</h2>{children}</div></section>; }

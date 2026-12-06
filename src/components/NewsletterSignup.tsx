@@ -47,10 +47,10 @@ export default function NewsletterSignup({ variant = 'card', title, description 
 
   if (success) {
     return (
-      <div className={variant === 'card' ? 'rounded-2xl border border-border/30 bg-gradient-to-br from-primary/5 via-card to-accent/5 p-6 sm:p-8 text-center' : 'text-center py-4'}>
-        <CheckCircle2 className="h-8 w-8 text-primary mx-auto mb-2" />
-        <p className="font-serif text-lg text-foreground">Tack för din prenumeration!</p>
-        <p className="text-sm text-muted-foreground mt-1">Du får våra bästa tips direkt i inkorgen.</p>
+      <div role="status" className={variant === 'card' ? 'rounded-2xl border border-border/30 bg-gradient-to-br from-primary/5 via-card to-accent/5 p-6 sm:p-8 text-center' : 'py-2 text-[#00372d]'}>
+        {variant === 'card' && <CheckCircle2 className="h-8 w-8 text-primary mx-auto mb-2" aria-hidden="true" />}
+        <p className="font-serif text-lg">Tack för din prenumeration!</p>
+        <p className="mt-1 text-sm">Du får våra bästa tips direkt i inkorgen.</p>
       </div>
     );
   }
@@ -61,13 +61,14 @@ export default function NewsletterSignup({ variant = 'card', title, description 
         <Input
           type="email"
           placeholder="din@epost.se"
+          autoComplete="email"
           aria-label="E-postadress"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="flex-1 bg-background text-foreground placeholder:text-muted-foreground border-border"
+          className="h-11 min-w-0 flex-1 rounded-lg border-[#00372d]/40 bg-white text-[#00372d] placeholder:text-[#526b62]"
           required
         />
-        <Button type="submit" disabled={loading} className="shrink-0">
+        <Button type="submit" disabled={loading} aria-label="Prenumerera" className="h-11 shrink-0 rounded-full bg-[#00372d] text-white hover:bg-[#175548]">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Prenumerera'}
         </Button>
       </form>

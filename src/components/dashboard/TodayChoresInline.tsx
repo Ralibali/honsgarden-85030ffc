@@ -1,74 +1,158 @@
+import { useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Circle } from 'lucide-react';
+import { Check, ChevronRight, Loader2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { hapticSuccess } from '@/lib/haptics';
 import { toast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
 import { trackEvent } from '@/lib/analytics';
+import './daily-rhythm.css';
 
 interface ChoreRow {
   id: string;
   title: string;
   completed?: boolean;
+  completionId?: string;
+  completedBy?: string;
+  completedAt?: string;
 }
 
-const MAX_CHIPS = 4;
+interface ChoreChange {
+  id: string;
+  complete: boolean;
+  completionId?: string;
+}
 
-/**
- * Dagens sysslor att bocka av direkt på Idag – ett tryck, utan att lämna
- * vyn. Uppdateras optimistiskt och rullas tillbaka om sparningen misslyckas.
- */
+const MAX_ROWS = 5;
+const CHORES_KEY = ['daily-chores'] as const;
+const MUTATION_KEY = ['today-chore-completion'] as const;
+
+function completionText(chore: ChoreRow): string | undefined {
+  if (!chore.completed) return undefined;
+  const date = chore.completedAt ? new Date(chore.completedAt) : null;
+  const time = date && Number.isFinite(date.getTime())
+    ? date.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
+    : undefined;
+  return [chore.completedBy, time ? `kl. ${time}` : undefined].filter(Boolean).join(' · ') || undefined;
+}
+
+/** Avbockning och ångra delar samma rad, så fokus och kvittot finns kvar. */
 export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
   const queryClient = useQueryClient();
-  const pending = chores.filter((c) => !c.completed);
-  const doneToday = chores.length - pending.length;
+  const { user } = useAuth();
+  const idPrefix = useId();
+  // Ref-låset stoppar också ett andra klick innan React hunnit rendera sparläget.
+  const savingIds = useRef(new Set<string>());
+  const serverPendingIds = useRef(new Set<string>());
+  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
 
-  const complete = useMutation({
-    mutationFn: (choreId: string) => api.completeChore(choreId),
-    onMutate: async (choreId) => {
-      await queryClient.cancelQueries({ queryKey: ['daily-chores'] });
-      const previous = queryClient.getQueryData<ChoreRow[]>(['daily-chores']);
-      queryClient.setQueryData<ChoreRow[]>(['daily-chores'], (old) => (old ?? []).map((c) => (c.id === choreId ? { ...c, completed: true } : c)));
-      hapticSuccess();
+  const change = useMutation({
+    mutationKey: MUTATION_KEY,
+    networkMode: 'always',
+    mutationFn: ({ id, complete, completionId }: ChoreChange) => {
+      if (!navigator.onLine) throw new Error('Du är offline. Anslut till internet och försök igen.');
+      return complete ? api.completeChore(id) : api.uncompleteChore(id, completionId);
+    },
+    onMutate: async ({ id, complete }) => {
+      await queryClient.cancelQueries({ queryKey: CHORES_KEY });
+      const current = queryClient.getQueryData<ChoreRow[]>(CHORES_KEY) ?? chores;
+      const previous = current.find((chore) => chore.id === id);
+      queryClient.setQueryData<ChoreRow[]>(CHORES_KEY, (old = current) => old.map((chore) => chore.id === id
+        ? { ...chore, completed: complete, completionId: undefined, completedBy: undefined, completedAt: undefined }
+        : chore));
       return { previous };
     },
-    onError: (err: Error, _choreId, context) => {
-      if (context?.previous) queryClient.setQueryData(['daily-chores'], context.previous);
-      toast({ title: 'Kunde inte bocka av', description: err.message, variant: 'destructive' });
+    onError: (error: Error, { id, complete }, context) => {
+      const previous = context?.previous;
+      if (previous) {
+        // Återställ bara denna rads status. En annan syssla kan redan ha sparats.
+        queryClient.setQueryData<ChoreRow[]>(CHORES_KEY, (old) => old?.map((chore) => chore.id === id
+          ? {
+              ...chore,
+              completed: previous.completed,
+              completionId: previous.completionId,
+              completedBy: previous.completedBy,
+              completedAt: previous.completedAt,
+            }
+          : chore));
+      }
+      toast({ title: complete ? 'Kunde inte bocka av' : 'Kunde inte ångra', description: error.message, variant: 'destructive' });
     },
-    onSuccess: () => trackEvent('Today Chore Completed', {}),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['daily-chores'] }),
+    onSuccess: (_result, { complete }) => {
+      hapticSuccess();
+      if (complete) trackEvent('Today Chore Completed', {});
+    },
+    onSettled: async (_result, _error, { id }) => {
+      serverPendingIds.current.delete(id);
+      try {
+        // Vänta in parallella ändringar innan serverdata ersätter optimismen.
+        // Då kan en tidig refetch inte visa en fortfarande sparande rad som ogjord.
+        if (serverPendingIds.current.size === 0) {
+          await queryClient.invalidateQueries({ queryKey: CHORES_KEY });
+        }
+      } finally {
+        savingIds.current.delete(id);
+        setPendingIds(new Set(savingIds.current));
+      }
+    },
   });
 
-  if (chores.length === 0) return null;
+  const canUndo = (chore: ChoreRow) => Boolean(chore.completionId) || user?.id === 'demo-user';
+  const toggle = (chore: ChoreRow) => {
+    if (savingIds.current.has(chore.id) || (chore.completed && !canUndo(chore))) return;
+    savingIds.current.add(chore.id);
+    serverPendingIds.current.add(chore.id);
+    setPendingIds(new Set(savingIds.current));
+    change.mutate({ id: chore.id, complete: !chore.completed, completionId: chore.completionId });
+  };
 
-  if (pending.length === 0) {
-    return (
-      <p className="flex items-center gap-2 px-1 pt-3 text-xs font-medium text-success">
-        <Check className="h-4 w-4" aria-hidden="true" />
-        Alla {doneToday} sysslor är gjorda idag – snyggt jobbat!
-      </p>
-    );
-  }
+  if (chores.length === 0) return null;
+  const completedCount = chores.filter((chore) => chore.completed).length;
 
   return (
-    <div className="pt-3" aria-label="Bocka av dagens sysslor">
-      <ul className="flex flex-wrap gap-2" role="list">
-        {pending.slice(0, MAX_CHIPS).map((chore) => (
-          <li key={chore.id}>
-            <button
-              type="button"
-              onClick={() => complete.mutate(chore.id)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium text-foreground shadow-sm transition active:scale-95"
-              aria-label={`Bocka av ${chore.title}`}
-            >
-              <Circle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              {chore.title}
-            </button>
-          </li>
-        ))}
+    <div className="daily-chores">
+      <div className="daily-chores__summary">
+        <p aria-live="polite" aria-atomic="true">{completedCount} av {chores.length} klara</p>
+        <span className="daily-chores__progress" aria-hidden="true"><span style={{ width: `${completedCount / chores.length * 100}%` }} /></span>
+      </div>
+      <ul className="daily-chores__list" aria-label="Dagens sysslor">
+        {chores.slice(0, MAX_ROWS).map((chore) => {
+          const saving = pendingIds.has(chore.id);
+          const undoAvailable = canUndo(chore);
+          const readOnly = Boolean(chore.completed && !undoAvailable);
+          const metadata = saving ? 'Sparar…' : completionText(chore) ?? (readOnly ? 'Klar' : undefined);
+          const metadataId = `${idPrefix}-${chore.id}-completion`;
+          return (
+            <li key={chore.id}>
+              <label className={`daily-chores__row${chore.completed ? ' is-complete' : ''}${saving ? ' is-saving' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(chore.completed)}
+                  aria-disabled={saving || undefined}
+                  aria-readonly={readOnly || undefined}
+                  onChange={() => toggle(chore)}
+                  aria-label={chore.completed ? undoAvailable ? `Ångra ${chore.title}` : `${chore.title}, klar` : `Bocka av ${chore.title}`}
+                  aria-describedby={metadata ? metadataId : undefined}
+                  aria-busy={saving || undefined}
+                />
+                <span className="daily-chores__check" aria-hidden="true">
+                  {saving ? <Loader2 className="daily-rhythm__spinner" size={14} /> : chore.completed ? <Check size={15} strokeWidth={2.5} /> : null}
+                </span>
+                <span className="daily-chores__copy">
+                  <span className="daily-chores__title">{chore.title}</span>
+                  {metadata && <small id={metadataId}>{metadata}</small>}
+                </span>
+                {chore.completed && undoAvailable && !saving && <span className="daily-chores__undo" aria-hidden="true">Ångra</span>}
+              </label>
+            </li>
+          );
+        })}
       </ul>
-      {pending.length > MAX_CHIPS && (
-        <p className="px-1 pt-2 text-xs text-muted-foreground">+{pending.length - MAX_CHIPS} till under Gården</p>
+      {chores.length > MAX_ROWS && (
+        <Link to="/app/tasks" className="daily-rhythm__link daily-chores__all">
+          Visa alla {chores.length} sysslor <ChevronRight size={15} aria-hidden="true" />
+        </Link>
       )}
     </div>
   );

@@ -81,13 +81,14 @@ async function sendForBooking(
 ): Promise<{ ok: boolean; reason?: string }> {
   const { data: b, error } = await supabase
     .from("public_egg_sale_bookings")
-    .select("id, listing_id, customer_name, customer_email, total_price_sek, packs, payment_status, cancelled_at, picked_up_at, payment_reminder_last_sent_at, payment_reminder_count")
+    .select("id, listing_id, customer_name, customer_email, total_price_sek, packs, status, payment_status, cancelled_at, picked_up_at, payment_reminder_last_sent_at, payment_reminder_count")
     .eq("id", bookingId)
     .maybeSingle();
   if (error || !b) return { ok: false, reason: "not_found" };
   if (!b.customer_email) return { ok: false, reason: "no_email" };
-  if (b.cancelled_at) return { ok: false, reason: "cancelled" };
+  if (b.cancelled_at || ['cancelled', 'no_show', 'refunded'].includes(b.status)) return { ok: false, reason: "closed" };
   if (b.payment_status === "paid") return { ok: false, reason: "already_paid" };
+  if (b.payment_status !== "unpaid" || b.status === "paid") return { ok: false, reason: "payment_not_due" };
   if (!b.picked_up_at) return { ok: false, reason: "not_picked_up" };
 
   if (!opts.force) {
@@ -215,7 +216,7 @@ Deno.serve(async (req) => {
   const { data: candidates, error: cErr } = await service
     .from("public_egg_sale_bookings")
     .select("id, payment_reminder_last_sent_at, payment_reminder_count")
-    .neq("payment_status", "paid")
+    .eq("payment_status", "unpaid")
     .is("cancelled_at", null)
     .not("picked_up_at", "is", null)
     .not("customer_email", "is", null)
@@ -233,7 +234,7 @@ Deno.serve(async (req) => {
   let sent = 0, errors = 0;
   for (const b of due) {
     const r = await sendForBooking(service, b.id);
-    if (r.ok) sent++; else if (r.reason && !["too_soon", "too_soon_after_pickup", "max_reached", "already_paid"].includes(r.reason)) errors++;
+    if (r.ok) sent++; else if (r.reason && !["too_soon", "too_soon_after_pickup", "max_reached", "already_paid", "payment_not_due", "closed"].includes(r.reason)) errors++;
   }
 
   return new Response(JSON.stringify({ found: due.length, sent, errors }), {

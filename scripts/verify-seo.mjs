@@ -224,6 +224,24 @@ if (!homeRoot.includes('aria-label="Huvudnavigation"') || !homeRoot.includes('da
 for (const href of ['/blogg', '/priser', '/marknad', '/verktyg/aggkalkylator', '/agglogg', '/salja-agg', '/om-oss', '/integritet']) {
   if (!homeRoot.includes(`href="${href}"`)) throw new Error(`Startsidans HTML saknar länken ${href}`);
 }
+// Verify each blog renderer includes the same usable navigation before JavaScript.
+const tagDirectories = existsSync('dist/blogg/tagg')
+  ? readdirSync('dist/blogg/tagg', { withFileTypes: true }).filter(entry => entry.isDirectory())
+  : [];
+const blogNavigationPages = [
+  '/blogg',
+  '/blogg/kategori/nyborjare',
+  '/blogg/foder-till-hons-guide',
+  ...tagDirectories.slice(0, 1).map(entry => '/blogg/tagg/' + entry.name),
+];
+for (const path of blogNavigationPages) {
+  const root = extractRootInnerHtml(readPage(path));
+  if ((root.match(/aria-label="Huvudnavigation"/g) || []).length !== 1
+    || (root.match(/data-landing-footer/g) || []).length !== 1
+    || !root.includes('<summary') || !root.includes('href="/login?mode=login"')) {
+    throw new Error(`${path}: gemensam meny eller sidfot saknas i HTML`);
+  }
+}
 const toolPages = [
   ['/verktyg/aggkalkylator', 'Äggkalkylator'],
   ['/verktyg/vad-kostar-hons', 'Vad kostar det att skaffa höns?'],

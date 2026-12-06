@@ -56,7 +56,7 @@ describe('STATIC_PAGES /salja-agg first-byte SEO', () => {
     expect(staticPage.description).toBe(useSeo.description);
     expect(staticPage.title).toBe('Sälja ägg lokalt med Swish – gratis säljsida | Hönsgården');
     expect(staticPage.description).toBe(
-      'Sälja ägg från egna höns? Skapa en gratis säljsida med bokning och Swish-betalning på 2 minuter. Få stamkunder, hantera lager och äggförsäljning enkelt med Hönsgården.',
+      'Skapa en säljsida för ägg från egna höns. Visa pris, lager och hämtinfo, ta emot bokningar och följ betalning och hämtning i Agdas äggbod.',
     );
   });
 

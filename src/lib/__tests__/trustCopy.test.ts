@@ -1,4 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
+import { createElement } from 'react';
+import { cleanup, render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import SaljaAgg from '@/pages/SaljaAgg';
+
+vi.mock('@/hooks/useSeo', () => ({ useSeo: () => undefined }));
+vi.mock('@/components/LandingNavbar', () => ({ default: () => null }));
+vi.mock('@/components/LandingFooter', () => ({ default: () => null }));
+vi.mock('@/components/StickyMobileCTA', () => ({ default: () => null }));
+vi.mock('@/components/landing/AiPitchGenerator', () => ({ default: () => null }));
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -6,38 +16,52 @@ const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
 const TODAY = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date());
 
-describe('trust copy – SaljaAgg (swarm A)', () => {
-  const saljaAgg = read('src/pages/SaljaAgg.tsx');
+describe('trust copy – rendered SaljaAgg', () => {
+  let page: HTMLElement;
+  beforeEach(() => {
+    page = render(createElement(MemoryRouter, null, createElement(SaljaAgg))).container;
+  });
+  afterEach(cleanup);
+  const text = () => (page.textContent || '').replace(/\s+/g, ' ');
+  const rules = () => {
+    const heading = [...page.querySelectorAll('h3')].find(node => node.textContent === 'Vilka regler gäller när jag säljer ägg?');
+    expect(heading, 'Rules must be available in the visible FAQ').toBeTruthy();
+    return heading!.parentElement!;
+  };
 
-  it('never claims egg sales to retail are notified to Livsmedelsverket', () => {
-    // Felaktigheten: butiksförsäljning kräver godkänt äggpackeri, inte en
-    // "anmälan till Livsmedelsverket".
-    expect(saljaAgg).not.toContain('anmäla till Livsmedelsverket');
+  it('never substitutes an authority notification for approved egg packing', () => {
+    expect(text()).not.toMatch(/anmäl[an]* till Livsmedelsverket/i);
   });
 
-  it('explains the approved packing station requirement for retail sales', () => {
-    expect(saljaAgg).toContain('godkänt äggpackeri');
-    expect(saljaAgg).toContain('godkännandet ansöks hos Livsmedelsverket');
+  it('explains approved egg packing for retail sales and links its competent authority', () => {
+    expect(rules().textContent).toMatch(/hönsägg till butik eller restaurang.*godkänt äggpackeri/i);
+    expect([...rules().querySelectorAll('a')].map(link => link.href)).toContain(
+      'https://www.livsmedelsverket.se/foretagande-regler-kontroll/regler-for-livsmedelsforetag/primarproduktion/forsaljning-av-honsagg/',
+    );
   });
 
-  it('points 50+ hen keepers to länsstyrelsen, not Livsmedelsverket', () => {
-    expect(saljaAgg).toContain('anmälas till länsstyrelsen');
+  it('directs the food-business registration decision to länsstyrelsen', () => {
+    expect(rules().textContent).toMatch(/kontrollera.*livsmedelsverksamheten.*registreras hos länsstyrelsen/i);
+    expect(rules().textContent).not.toMatch(/livsmedelsverksamheten.*registreras hos Livsmedelsverket/i);
   });
 
-  it('states the Jordbruksverket holding-register obligation for all keepers', () => {
-    expect(saljaAgg).toContain('Jordbruksverkets anläggningsregister');
+  it('states that even a small holding must be registered with Jordbruksverket', () => {
+    expect(rules().textContent).toMatch(/platsen där du håller hönsen ska registreras hos Jordbruksverket, även om du bara har några höns/i);
   });
 
-  it('contains no fabricated fixed tax-free threshold', () => {
-    expect(saljaAgg).not.toMatch(/skattefritt upp till/);
-    expect(saljaAgg).not.toMatch(/50\s?000\s?kr\/år bör du kontakta/);
-    expect(saljaAgg).toContain('ingen fast beloppsgräns');
+  it('taxes hobby surplus without inventing a fixed tax-free threshold', () => {
+    expect(text()).not.toMatch(/skattefritt upp till|50\s?000\s?(?:kr|kronor)/i);
+    expect(text()).toMatch(/överskott från hobbyverksamhet ska deklareras/i);
+    expect(text()).toMatch(/hobby och näringsverksamhet skiljs inte åt av en fast inkomstgräns/i);
   });
 
-  it('links primary authority sources on the page', () => {
-    expect(saljaAgg).toContain('livsmedelsverket.se/foretagande-regler-kontroll');
-    expect(saljaAgg).toContain('jordbruksverket.se/djur/');
-    expect(saljaAgg).toContain('skatteverket.se');
+  it('renders actual links to the primary sources, including centralised URLs', () => {
+    const hrefs = [...page.querySelectorAll('a')].map(link => link.href);
+    for (const href of [
+      'https://www.livsmedelsverket.se/foretagande-regler-kontroll/regler-for-livsmedelsforetag/primarproduktion/forsaljning-av-honsagg/',
+      'https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/registrering-och-godkannande',
+      'https://www.skatteverket.se/privat/skatter/arbeteochinkomst/inkomster/hobby',
+    ]) expect(hrefs).toContain(href);
   });
 });
 

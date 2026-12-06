@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { readdir, readFile } from "node:fs/promises";
 
 const owner = "00000000-0000-4000-8000-000000000001";
@@ -8,6 +8,9 @@ const other = "00000000-0000-4000-8000-000000000002";
 const plan = "00000000-0000-4000-8000-000000000003";
 const listing = "00000000-0000-4000-8000-000000000004";
 const receipt = "00000000-0000-4000-8000-000000000005";
+const stockholm = "(now() at time zone 'Europe/Stockholm')::date";
+// Match CI explicitly; the override lets the whole file run against Stockholm too.
+const sessionTimeZone = process.env.FARM_TOOLS_TEST_TIMEZONE ?? "UTC";
 let db: PGlite;
 async function scalar<T = string>(
   sql: string,
@@ -22,6 +25,8 @@ async function user(id: string) {
 
 beforeAll(async () => {
   db = new PGlite();
+  await scalar("select set_config('TimeZone',$1,false)", [sessionTimeZone]);
+  expect(await scalar("show timezone")).toBe(sessionTimeZone);
   await db.exec(`
     create role anon; create role authenticated; create schema auth;
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('claim.uid',true),'')::uuid$$;
@@ -58,6 +63,14 @@ beforeAll(async () => {
     await db.exec(await readFile("supabase/migrations/" + file, "utf8"));
   }
 }, 30000);
+afterEach(async () => {
+  // A failed assertion in a guest check must not leak its role or session date
+  // into the next database test.
+  await db.exec("reset role");
+  await scalar("select set_config('TimeZone',$1,false)", [sessionTimeZone]);
+  await user("");
+  await scalar("select set_config('test.admin','no',false)");
+});
 afterAll(() => db.close());
 
 it("keeps plans separate from livestock and accepts one arrival and one explicit hatch outcome", async () => {
@@ -76,24 +89,24 @@ it("keeps plans separate from livestock and accepts one arrival and one explicit
     await scalar("select receive_flock_plan($1,4,'Ny flock')", [plan])
   ).toBe(flock);
   const hatch = await scalar(
-    "insert into hatchings(user_id,start_date,expected_hatch_date,egg_count,status) values(auth.uid(),current_date-24,current_date-3,6,'incubating') returning id"
+    `insert into hatchings(user_id,start_date,expected_hatch_date,egg_count,status) values(auth.uid(),${stockholm}-24,${stockholm}-3,6,'incubating') returning id`
   );
   expect(
     await scalar("select outcome_date from hatchings where id=$1", [hatch])
   ).toBeNull();
   await expect(
     scalar(
-      "select confirm_hatch_outcome($1,7,current_date,$2,null,null,true)",
+      `select confirm_hatch_outcome($1,7,${stockholm},$2,null,null,true)`,
       [hatch, flock]
     )
   ).rejects.toThrow();
   const session = await scalar(
-    "select confirm_hatch_outcome($1,2,current_date,$2,null,null,true)",
+    `select confirm_hatch_outcome($1,2,${stockholm},$2,null,null,true)`,
     [hatch, flock]
   );
   expect(
     await scalar(
-      "select confirm_hatch_outcome($1,2,current_date,$2,null,null,true)",
+      `select confirm_hatch_outcome($1,2,${stockholm},$2,null,null,true)`,
       [hatch, flock]
     )
   ).toBe(session);
@@ -109,7 +122,7 @@ it("reserves only whole packs, returns cancellations and journals a paid pickup 
     "insert into public_egg_sale_listings(id,user_id,is_active,listing_kind,eggs_per_pack,price_per_pack) values($1,$2,true,'full',6,30)",
     [listing, owner]
   );
-  await scalar("select configure_egg_basket(current_date,20,2,$1)", [listing]);
+  await scalar(`select configure_egg_basket(${stockholm},20,2,$1)`, [listing]);
   expect(await scalar("select publish_basket_packs()")).toBe(3);
   const book = () =>
     scalar(
@@ -160,7 +173,7 @@ it("reserves only whole packs, returns cancellations and journals a paid pickup 
   expect(await scalar("select (my_egg_basket()->>'available')::int")).toBe(6);
   await expect(
     scalar(
-      "insert into egg_sales(user_id,eggs,sale_date) values(auth.uid(),7,current_date) returning id"
+      `insert into egg_sales(user_id,eggs,sale_date) values(auth.uid(),7,${stockholm}) returning id`
     )
   ).rejects.toThrow();
   await expect(
@@ -175,38 +188,45 @@ it("reserves only whole packs, returns cancellations and journals a paid pickup 
   ).toBe(0);
 });
 
-it("bounds guest access, handles repeated rounds and immediately honors revocation", async () => {
+it.each(["UTC", "Europe/Stockholm"])("bounds guest access, repeated rounds and revocation with session timezone %s", async timezone => {
+  await scalar("select set_config('TimeZone',$1,false)", [timezone]);
   await user(owner);
-  const today = "(now() at time zone 'Europe/Stockholm')::date";
+  const day = await scalar("select " + stockholm + "::text");
+  const before = await scalar<number>("select coalesce(sum(count),0)::int from egg_logs");
   const key = await scalar(
-    `insert into care_passes(starts_on,ends_on,morning,evening) values(${today},${today},'Vatten','Stäng') returning token`
+    "insert into care_passes(starts_on,ends_on,morning,evening) values($1::date,$1::date,'Vatten','Stäng') returning token",
+    [day]
   );
   await db.exec("set role anon");
   try {
     expect(await scalar("select read_care_pass($1)->>'morning'", [key])).toBe(
       "Vatten"
     );
+    expect(await scalar("select read_care_pass($1)->>'day'", [key])).toBe(day);
     await expect(db.query("select * from care_passes")).rejects.toThrow();
+    await expect(
+      scalar("select complete_care_round($1,$2::date-1,'morning',3,'')", [key, day])
+    ).rejects.toThrow(/Dagen har ändrats/);
     expect(
-      await scalar(`select complete_care_round($1,${today},'morning',3,'')`, [
-        key,
+      await scalar("select complete_care_round($1,$2::date,'morning',3,'')", [
+        key, day,
       ])
     ).toBe(true);
     expect(
-      await scalar(`select complete_care_round($1,${today},'morning',3,'')`, [
-        key,
+      await scalar("select complete_care_round($1,$2::date,'morning',3,'')", [
+        key, day,
       ])
     ).toBe(false);
   } finally {
     await db.exec("reset role");
   }
-  expect(await scalar("select sum(count)::int from egg_logs")).toBe(3);
+  expect(await scalar("select sum(count)::int from egg_logs")).toBe(before + 3);
   await db.query("update care_passes set revoked_at=now() where token=$1", [
     key,
   ]);
   expect(await scalar("select read_care_pass($1)", [key])).toBeNull();
   await expect(
-    scalar(`select complete_care_round($1,${today},'evening',0,'')`, [key])
+    scalar("select complete_care_round($1,$2::date,'evening',0,'')", [key, day])
   ).rejects.toThrow();
 });
 
@@ -214,7 +234,7 @@ it("posts receipts to feed, inventory and finance atomically, and reverses remov
   await user(owner);
   const save = () =>
     scalar(
-      "select save_feed_receipt($1,'Värpfoder',current_date,20,175,null)",
+      `select save_feed_receipt($1,'Värpfoder',${stockholm},20,175,null)`,
       [receipt]
     );
   await save();
@@ -244,21 +264,27 @@ it("posts receipts to feed, inventory and finance atomically, and reverses remov
 it("gates guide access, starts the calendar once and imports each handoff once", async () => {
   await user(owner);
   await expect(
-    scalar("select start_farm_program('mina-forsta-hons',current_date)")
-  ).rejects.toThrow();
+    scalar(`select start_farm_program('mina-forsta-hons',${stockholm})`)
+  ).rejects.toThrow(/guideköpet/);
+  await expect(
+    scalar(`select start_farm_program('klack-tillsammans',${stockholm}-1)`)
+  ).rejects.toThrow(/Välj ett startdatum inom ett år/);
+  await expect(
+    scalar(`select start_farm_program('klack-tillsammans',${stockholm}+366)`)
+  ).rejects.toThrow(/Välj ett startdatum inom ett år/);
   expect(
-    await scalar("select start_farm_program('klack-tillsammans',current_date)")
+    await scalar(`select start_farm_program('klack-tillsammans',${stockholm})`)
   ).toBe(true);
   expect(
-    await scalar("select start_farm_program('klack-tillsammans',current_date)")
+    await scalar(`select start_farm_program('klack-tillsammans',${stockholm})`)
   ).toBe(false);
   expect(await scalar("select count(*)::int from reminders")).toBe(3);
-  await expect(scalar("select farm_growth_totals()")).rejects.toThrow();
+  await expect(scalar("select farm_growth_totals()")).rejects.toThrow(/Åtkomst nekad/);
   await db.query(
     "insert into digital_orders values('mina-forsta-hons','OWNER@example.test','paid',null,true)"
   );
   expect(
-    await scalar("select start_farm_program('mina-forsta-hons',current_date)")
+    await scalar(`select start_farm_program('mina-forsta-hons',${stockholm})`)
   ).toBe(true);
   await scalar("select set_config('test.admin','yes',false)");
   expect(await scalar("select farm_growth_totals()")).toMatchObject({
@@ -287,7 +313,6 @@ it("gates guide access, starts the calendar once and imports each handoff once",
   ).toBe(1);
 });
 
-const stockholm = "(now() at time zone 'Europe/Stockholm')::date";
 async function newAccount() {
   return scalar("insert into auth.users(id) values(gen_random_uuid()) returning id");
 }

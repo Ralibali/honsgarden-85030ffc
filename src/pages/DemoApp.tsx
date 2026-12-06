@@ -3,9 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import '@/styles/app-shell.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Sparkles, Lock } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { ArrowLeft, BookOpen, House } from 'lucide-react';
 import { useSeo } from '@/hooks/useSeo';
 import { DemoAuthProvider } from '@/hooks/useAuth';
 import { installDemoShim, uninstallDemoShim } from '@/lib/demoShim';
@@ -54,6 +52,11 @@ export default function DemoApp() {
     noindex: true,
   });
 
+  useEffect(() => {
+    document.documentElement.classList.add('honsgarden-view');
+    return () => document.documentElement.classList.remove('honsgarden-view');
+  }, []);
+
   // Egen isolerad cache för demon – påverkar aldrig den riktiga appens data.
   const queryClient = useMemo(
     () =>
@@ -93,54 +96,19 @@ export default function DemoApp() {
   return (
     <DemoAuthProvider>
       <QueryClientProvider client={queryClient}>
-        <div className="min-h-dvh bg-background">
-          {/* Demo-banner */}
-          <div className="sticky top-0 z-50 border-b border-primary/20 bg-background/90 backdrop-blur-md">
-            <div className="px-4 md:px-6 lg:px-8 py-2.5 flex items-center gap-3">
-              <a
-                href="/"
-                className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground shrink-0"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Tillbaka</span>
-              </a>
-              <div className="flex-1 flex items-center justify-center gap-2 min-w-0">
-                <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 shrink-0">
-                  <Sparkles className="h-3 w-3" /> Demo
-                </Badge>
-                <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                  Du ser den riktiga appen med exempeldata från Lillgården – inget sparas
-                </p>
-              </div>
-              <Button asChild size="sm" className="rounded-xl shrink-0 shadow-[0_4px_16px_hsl(var(--primary)/0.3)]" onClick={trackDemoCta}>
-                <a href="/login?mode=register">Skapa konto gratis</a>
-              </Button>
-            </div>
-          </div>
-
-          {/* Den riktiga dashboarden, precis som inloggade ser den */}
-          <main id="main-content" tabIndex={-1} className="px-4 md:px-6 lg:px-8 pt-4 md:pt-6 pb-24">
-            <nav aria-label="Prova appen" className="max-w-2xl mx-auto flex gap-2 mb-5">
-              <Button asChild variant={diary ? 'outline' : 'default'}><Link to="/demo" aria-current={!diary ? 'page' : undefined}>Idag</Link></Button>
-              <Button asChild variant={diary ? 'default' : 'outline'}><Link to="/demo?view=diary" aria-current={diary ? 'page' : undefined}>Dagbok</Link></Button>
+        <div className="honsgarden-app-shell hg-app-demo">
+          <header className="hg-app-demo__header">
+            <a href="/" className="hg-app-demo__brand" aria-label="Hönsgården, till startsidan"><ArrowLeft size={17} aria-hidden="true" />Hönsgården</a>
+            <p className="hg-app-demo__label">Lillgården · Exempeldata som återställs</p>
+            <a href="/login?mode=register" className="hg-app-demo__join" onClick={trackDemoCta}>Skapa konto gratis</a>
+          </header>
+          <main id="main-content" tabIndex={-1} className="hg-app-demo__main">
+            <nav aria-label="Prova appen" className="hg-app-demo__nav">
+              <Link to="/demo" aria-current={!diary ? 'page' : undefined}><House size={16} aria-hidden="true" />Idag</Link>
+              <Link to="/demo?view=diary" aria-current={diary ? 'page' : undefined}><BookOpen size={16} aria-hidden="true" />Dagbok</Link>
             </nav>
             {diary ? <Diary demo /> : <DashboardV3 demo />}
           </main>
-
-          {/* Fast CTA längst ner */}
-          <div className="fixed bottom-0 inset-x-0 z-40 p-3 bg-background/95 backdrop-blur border-t border-border">
-            <div className="max-w-3xl mx-auto flex items-center gap-3">
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium truncate">Gillar du vad du ser?</p>
-                <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
-                  <Lock className="h-3 w-3 shrink-0" /> Din egen data sparas säkert – gratis att börja
-                </p>
-              </div>
-              <Button asChild className="rounded-xl shrink-0" onClick={trackDemoCta}>
-                <a href="/login?mode=register">Kom igång gratis</a>
-              </Button>
-            </div>
-          </div>
         </div>
       </QueryClientProvider>
     </DemoAuthProvider>

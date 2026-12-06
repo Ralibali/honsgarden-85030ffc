@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { formatSellerKr } from '@/lib/eggSalesSeller';
 import { todayLocal } from '@/lib/datetime';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,17 +20,19 @@ import {
 import type { EggSale } from '@/lib/localProductState';
 
 function kr(value: number) {
-  return `${Math.round(value).toLocaleString('sv-SE')} kr`;
+  return formatSellerKr(value);
 }
 
 function todayISO() {
   return todayLocal();
 }
 
-export default function ManualEggSalesCard() {
+export default function ManualEggSalesCard({ startOpen = false }: { startOpen?: boolean }) {
   const qc = useQueryClient();
-  const { data: sales = [], isLoading: loading } = useQuery({ queryKey: ['egg-sales-journal'], queryFn: getSyncedEggSales });
-  const [open, setOpen] = useState(false);
+  const { data: journalSales = [], isLoading: loading } = useQuery({ queryKey: ['egg-sales-journal'], queryFn: getSyncedEggSales });
+  const sales = useMemo(() => journalSales.filter((sale) => !sale.sourceBookingId), [journalSales]);
+  const [open, setOpen] = useState(startOpen);
+  const savingLock = useRef(false);
   const [saving, setSaving] = useState(false);
 
   const [customer, setCustomer] = useState('');
@@ -60,6 +63,7 @@ export default function ManualEggSalesCard() {
   }
 
   async function handleAdd() {
+    if (savingLock.current) return;
     const trimmedCustomer = customer.trim();
     if (!trimmedCustomer) {
       toast({ title: 'Skriv vem du sålde till', variant: 'destructive' });
@@ -67,15 +71,16 @@ export default function ManualEggSalesCard() {
     }
     const eggsNum = Number(eggs);
     const amountNum = Number(amount);
-    if (!eggsNum || eggsNum <= 0) {
-      toast({ title: 'Antal ägg måste vara större än 0', variant: 'destructive' });
+    if (!Number.isInteger(eggsNum) || eggsNum <= 0) {
+      toast({ title: 'Ange ett helt antal ägg större än 0', variant: 'destructive' });
       return;
     }
-    if (amountNum < 0 || Number.isNaN(amountNum)) {
+    if (!amount.trim() || amountNum < 0 || !Number.isFinite(amountNum)) {
       toast({ title: 'Summan ser konstig ut', variant: 'destructive' });
       return;
     }
 
+    savingLock.current = true;
     setSaving(true);
     try {
       const newSale = await createSyncedEggSale({
@@ -94,6 +99,7 @@ export default function ManualEggSalesCard() {
     } catch (err: any) {
       toast({ title: 'Kunde inte spara', description: err?.message || 'Försök igen', variant: 'destructive' });
     } finally {
+      savingLock.current = false;
       setSaving(false);
     }
   }
@@ -125,18 +131,10 @@ export default function ManualEggSalesCard() {
       <CardContent className="p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">
-                <NotebookPen className="h-3 w-3 mr-1" /> Manuell loggbok
-              </Badge>
-            </div>
-            <h2 className="text-xl font-serif text-foreground">Sälj ägg utan säljsida</h2>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Sålt på jobbet eller till en kompis? Skriv in antal och summa här – ingen publik sida behövs.
-            </p>
+            <h2 className="text-xl font-serif text-foreground">Direktförsäljning</h2>
           </div>
           <Button onClick={() => setOpen((v) => !v)} className="rounded-xl gap-2">
-            <Plus className="h-4 w-4" /> {open ? 'Stäng' : 'Lägg till försäljning'}
+            <Plus className="h-4 w-4" /> {open ? 'Stäng formuläret' : 'Ny försäljning'}
           </Button>
         </div>
 

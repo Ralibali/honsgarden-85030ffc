@@ -3,12 +3,11 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import "./mobile.css";
-import "./honsgarden-atmosphere-v6.css";
 import "./honsgarden-home-v3.css";
+import "./honsgarden-public-home.css";
 import "./app-fonts.css";
 import "./i18n"; // initierar i18next (sv + en) före render
 import { installGlobalErrorHandlers } from "@/lib/errorLogger";
-import { installFarmAtmosphereRuntime } from "@/lib/farmAtmosphereRuntime";
 import { isStandalonePwa, recoverStalePwaShell } from "@/lib/pwaUpdate";
 import { isNativePlatform } from "@/lib/nativePlatform";
 
@@ -24,10 +23,6 @@ try {
     document.documentElement.classList.add('dark');
   }
 } catch { /* Blocked browser storage must not prevent registration from loading. */ }
-
-// Keep day/night presentation tied to the visitor's real local wall clock.
-// This also protects the dashboard from showing a morning greeting after midnight.
-installFarmAtmosphereRuntime();
 
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();

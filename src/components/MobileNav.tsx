@@ -26,7 +26,6 @@ import {
   ShoppingBag,
   Sparkles,
   X,
-  ArrowRight,
   BookOpen,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
@@ -55,7 +54,6 @@ const quickItems = [
 const moreGroups = [
   {
     label: 'Vardagen på gården',
-    description: 'Sånt du använder när något händer.',
     items: [
       { title: 'Foder', url: '/app/feed', icon: Package, premium: true },
       { title: 'Påminnelser', url: '/app/reminders', icon: Syringe },
@@ -66,7 +64,6 @@ const moreGroups = [
   },
   {
     label: 'Sälja & hålla ordning',
-    description: 'För äggboden, ekonomin och lagret.',
     items: [
       { title: 'Äggboden', url: '/app/egg-sales', icon: ReceiptText, premium: true },
       { title: 'Ekonomi', url: '/app/finance', icon: Coins, premium: true },
@@ -76,7 +73,6 @@ const moreGroups = [
   },
   {
     label: 'När du vill fördjupa dig',
-    description: 'Historik, rapporter och längre perspektiv.',
     items: [
       { title: 'Översikt', url: '/app/overview', icon: PieChart },
       { title: 'Rapporter', url: '/app/rapporter', icon: FileText, premium: true },
@@ -85,8 +81,7 @@ const moreGroups = [
     ],
   },
   {
-    label: 'Din Hönsgården',
-    description: 'Konto, Plus och hur appen känns.',
+    label: 'Ditt konto',
     items: [
       { title: 'Hönsgården Plus', url: '/app/premium', icon: Sparkles },
       { title: 'Inställningar', url: '/app/settings', icon: Settings },
@@ -115,7 +110,6 @@ export function MobileNav() {
   const groups = isAdmin
     ? [...moreGroups, {
         label: 'Admin',
-        description: 'Verktyg för administration.',
         items: [
           { title: 'Butik', url: '/app/butik', icon: ShoppingBag },
           { title: 'Admin', url: '/app/admin', icon: Shield },
@@ -131,9 +125,8 @@ export function MobileNav() {
 
             <header className="hg-more-sheet__header">
               <div>
-                <p className="hg-more-sheet__eyebrow">Din digitala hönsgård</p>
-                <Dialog.Title className="font-serif text-2xl text-foreground leading-tight mt-1">Mer i Hönsgården</Dialog.Title>
-                <Dialog.Description className="text-sm text-muted-foreground mt-1">Verktyg, insikter och ditt konto.</Dialog.Description>
+                <Dialog.Title className="font-serif text-2xl text-foreground leading-tight">Mer i Hönsgården</Dialog.Title>
+                <Dialog.Description className="sr-only">Verktyg, insikter och ditt konto.</Dialog.Description>
               </div>
               <button
                 type="button"
@@ -141,7 +134,7 @@ export function MobileNav() {
                 onClick={() => setShowMore(false)}
                 aria-label="Stäng menyn"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </header>
 
@@ -154,12 +147,14 @@ export function MobileNav() {
                   activeClassName="is-active"
                   onClick={() => setShowMore(false)}
                 >
-                  <span className="hg-more-quick__icon"><item.icon className="h-4 w-4" /></span>
+                  <span className="hg-more-quick__icon"><item.icon className="h-4 w-4" aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
-                    <strong>{item.title}</strong>
+                    <strong>
+                      {item.title}
+                      {'premium' in item && item.premium && !isPremium && <span className="hg-more-plus">Plus</span>}
+                    </strong>
                     <small>{item.subtitle}</small>
                   </span>
-                  {'premium' in item && item.premium && !isPremium && <span className="hg-more-plus">Plus</span>}
                 </NavLink>
               ))}
             </div>
@@ -168,10 +163,7 @@ export function MobileNav() {
               {groups.map((group) => (
                 <section key={group.label} className="hg-more-group">
                   <div className="hg-more-group__heading">
-                    <div>
-                      <h3>{group.label}</h3>
-                      <p>{group.description}</p>
-                    </div>
+                    <h3>{group.label}</h3>
                   </div>
                   <div className="hg-more-group__items">
                     {group.items.map((item) => (
@@ -182,10 +174,9 @@ export function MobileNav() {
                         activeClassName="is-active"
                         onClick={() => setShowMore(false)}
                       >
-                        <span className="hg-more-row__icon"><item.icon className="h-4 w-4" /></span>
+                        <span className="hg-more-row__icon"><item.icon className="h-4 w-4" aria-hidden="true" /></span>
                         <span className="flex-1 min-w-0 text-sm font-medium text-foreground">{item.title}</span>
                         {'premium' in item && item.premium && !isPremium && <span className="hg-more-plus">Plus</span>}
-                        <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/55" />
                       </NavLink>
                     ))}
                   </div>
@@ -200,11 +191,10 @@ export function MobileNav() {
                 className="hg-more-theme__button"
               >
                 <span className="hg-more-row__icon">
-                  {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                  {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
                 </span>
                 <span className="flex-1 text-left">
                   <strong className="block text-sm text-foreground">{theme === 'dark' ? 'Ljust utseende' : 'Mörkt utseende'}</strong>
-                  <small className="text-[11px] text-muted-foreground">Byt hur Hönsgården känns på skärmen</small>
                 </span>
               </button>
             </div>
@@ -220,7 +210,7 @@ export function MobileNav() {
                 className={`hg-bottom-nav__item ${showMore || moreActive ? 'is-active' : ''}`}
                 aria-label="Visa fler delar av Hönsgården"
               >
-                <span className="hg-bottom-nav__icon"><item.icon className="h-5 w-5" /></span>
+                <span className="hg-bottom-nav__icon"><item.icon className="h-5 w-5" aria-hidden="true" /></span>
                 <span>{item.title}</span>
               </button></Dialog.Trigger>
             ) : (
@@ -232,7 +222,7 @@ export function MobileNav() {
                 activeClassName="is-active"
                 onClick={() => setShowMore(false)}
               >
-                <span className="hg-bottom-nav__icon"><item.icon className="h-5 w-5" /></span>
+                <span className="hg-bottom-nav__icon"><item.icon className="h-5 w-5" aria-hidden="true" /></span>
                 <span>{item.title}</span>
               </NavLink>
             )

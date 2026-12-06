@@ -5,6 +5,8 @@ import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import LandingNavbar from '../src/components/LandingNavbar';
 import LandingFooter from '../src/components/LandingFooter';
+import LandingHeroV3 from '../src/components/landing/LandingHeroV3';
+import LandingGuides from '../src/components/landing/LandingGuides';
 import svFooter from '../src/i18n/locales/sv/footer.json';
 import EggCalculator from '../src/pages/EggCalculator';
 import StartCostCalculator from '../src/pages/StartCostCalculator';
@@ -63,4 +65,9 @@ export function renderLandingNavigation(): { navbar: string; footer: string } {
     navbar: render('/', <LandingNavbar />),
     footer: render('/', <I18nextProvider i18n={swedishFooterTranslations()}><LandingFooter /></I18nextProvider>),
   };
+}
+
+/** Reuse the visible home introduction before the client starts. */
+export function renderHomeIntroduction(): string {
+  return render('/', <><LandingHeroV3 /><LandingGuides /></>);
 }

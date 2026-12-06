@@ -11,6 +11,8 @@ describe('mapAppPathToDemoFeature', () => {
     ['/app/reminders', 'calendar'],
     ['/app/hatching', 'calendar'],
     ['/app/community', 'marketplace'],
+    ['/app/egg-sales', 'marketplace'],
+    ['/app/egg-sales/dashboard', 'marketplace'],
     ['/app/agda', 'agda_preview'],
     ['/app/statistics', 'reports_preview'],
     ['/app/weekly-report', 'reports_preview'],
@@ -27,6 +29,7 @@ describe('mapAppPathToDemoFeature', () => {
     expect(mapAppPathToDemoFeature('/demo')).toBeUndefined();
     expect(mapAppPathToDemoFeature('/blogg')).toBeUndefined();
     expect(mapAppPathToDemoFeature('/app/settings')).toBeUndefined();
+    expect(mapAppPathToDemoFeature('/app/egg-sales-other')).toBeUndefined();
     expect(mapAppPathToDemoFeature('')).toBeUndefined();
   });
 });

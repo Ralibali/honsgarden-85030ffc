@@ -4,6 +4,7 @@ import { renderSeoLandingBody } from '../src/lib/prerenderSeoLanding.mjs';
 import { DIGITAL_GUIDE_COVER_PATH, DIGITAL_GUIDE_SAMPLE_PATH, digitalGuideAudienceForArticle, renderDigitalGuidePlacement } from '../src/lib/digitalGuidePlacements.mjs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { REGULATION_GUIDES } from '../src/data/regulationGuides.mjs';
 import { createServer } from 'vite';
@@ -13,7 +14,8 @@ import { rewriteNakedShopAffiliateHrefs } from '../src/lib/adtractionShopLinks.m
 import { RETIRED_TAG, consolidatedBlogTarget, rewriteConsolidatedBlogLinks, withoutConsolidatedPosts } from '../src/data/blogConsolidation.mjs';
 import { BLOG_CATEGORY_META, withBlogCategory } from '../src/data/blogCategories.mjs';
 import { injectContextualRegisterCta } from '../src/lib/contextualRegisterCtas.mjs';
-import { extractBlogArticlePosts, countPostsPerTag, isRobotsDisallowed, mergeBlogPosts, ortHasSupply, parseStarDisallows } from '../src/lib/sitemapPolicy.mjs';
+import { extractBlogArticlePosts, countPostsPerTag, isRobotsDisallowed, isPublicEggSaleListing, mergeBlogPosts, ortHasSupply, parseStarDisallows } from '../src/lib/sitemapPolicy.mjs';
+import { matchRoute } from '../src/lib/routeInventory.mjs';
 import {
   BLOG_INDEX_H1,
   categoriesWithPosts,
@@ -138,7 +140,7 @@ function injectHead(template, headHtml) {
     .replace(/<meta name="twitter:title"[\s\S]*?>/i, '')
     .replace(/<meta name="twitter:description"[\s\S]*?>/i, '')
     .replace(/<meta name="twitter:image"[\s\S]*?>/i, '')
-    .replace('</head>', `${headHtml}\n</head>`);
+    .replace('</head>', () => `${headHtml}\n</head>`);
 }
 
 /**
@@ -187,6 +189,11 @@ function isUpdatedAfterPublish(post) {
   return Number.isFinite(published) && Number.isFinite(updated) && updated - published > 24 * 60 * 60 * 1000;
 }
 
+function withBlogNavigation(body, navigation) {
+  if (!navigation) return body;
+  return navigation.navbar + '<div class="h-16" aria-hidden="true"></div>' + body + navigation.footer;
+}
+
 function renderArticle(post, { allPosts = [], sitewide = false } = {}) {
   const image = heroForPost(post);
   const imageUrl = image.startsWith('http') ? image : `${BASE_URL}${image}`;
@@ -202,18 +209,22 @@ function renderArticle(post, { allPosts = [], sitewide = false } = {}) {
   const content = sanitizeHtml(injectContextualRegisterCta(rewritten, post.slug));
   const related = relatedPosts(post, allPosts, 4);
 
-  return `<div class="min-h-screen bg-background">
-<header class="border-b border-border/50 bg-card/50"><div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between"><a href="/blogg" class="text-sm text-muted-foreground hover:text-foreground">← Blogg</a><a href="/login?mode=register&amp;source=blog_header" class="inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-medium text-primary-foreground">Kom igång</a></div></header>
-<main class="max-w-4xl mx-auto px-4 py-8" id="main-content"><article>
-<nav aria-label="Brödsmulor" class="text-xs text-muted-foreground mb-5"><a href="/">Hem</a> / <a href="/blogg">Blogg</a> / ${categoryLabel ? `<a href="/blogg/kategori/${escapeHtml(post.category)}">${escapeHtml(categoryLabel)}</a> / ` : ''}<span aria-current="page">${escapeHtml(post.title)}</span></nav>
-<div class="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">${categoryLabel ? `<a href="/blogg/kategori/${escapeHtml(post.category)}" class="rounded-full border border-border px-2 py-1">${escapeHtml(categoryLabel)}</a>` : ''}${date ? `<time datetime="${escapeHtml(post.published_at)}">${date}</time>` : ''}${updated ? `<span>Uppdaterad <time datetime="${escapeHtml(post.updated_at)}">${updated}</time></span>` : ''}<span>${post.reading_time_minutes || Math.max(1, Math.ceil(stripTags(post.content).split(/\s+/).length / 220))} min läsning</span></div>
-<h1 class="font-serif text-3xl sm:text-5xl text-foreground leading-tight mb-4">${escapeHtml(post.title)}</h1>
-${post.excerpt ? `<p class="text-lg text-muted-foreground leading-relaxed mb-6">${escapeHtml(post.excerpt)}</p>` : ''}
-<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)}" width="1200" height="675" class="w-full aspect-[16/9] object-cover rounded-2xl mb-8" loading="eager" fetchpriority="high" decoding="async" />
+  return `<div class="min-h-screen bg-[#faf4ed] dark:bg-background">
+<main class="!max-w-6xl mx-auto px-5 pt-4 pb-14 sm:px-6" id="main-content" tabindex="-1"><article id="guide-article">
+<header class="mb-7 border-b border-border pb-7 sm:mb-10 sm:pb-10">
+<nav aria-label="Brödsmulor" class="mb-3 flex flex-wrap items-center gap-x-3 text-sm"><a href="/blogg" class="inline-flex min-h-11 items-center">← Blogg</a>${categoryLabel ? `<span aria-hidden="true">/</span><a class="inline-flex min-h-11 items-center" href="/blogg/kategori/${escapeHtml(post.category)}">${escapeHtml(categoryLabel)}</a>` : ''}</nav>
+<div class="grid items-center gap-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-10"><div class="min-w-0">
+<h1 class="text-balance font-serif text-3xl leading-[1.12] text-[#00372d] dark:text-foreground sm:text-4xl lg:text-5xl">${escapeHtml(post.title)}</h1>
+${post.excerpt ? `<p class="mt-4 max-w-prose text-base leading-relaxed text-foreground/80 sm:text-lg">${escapeHtml(post.excerpt)}</p>` : ''}
+<div class="mt-5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">${date ? `<time datetime="${escapeHtml(post.published_at)}">${date}</time>` : ''}<span>${post.reading_time_minutes || Math.max(1, Math.ceil(stripTags(post.content).split(/\s+/).length / 220))} min läsning</span></div>
+${updated ? `<p class="mt-1 text-sm text-muted-foreground">Uppdaterad <time datetime="${escapeHtml(post.updated_at)}">${updated}</time></p>` : ''}</div>
+<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(post.title)}" width="1200" height="675" class="aspect-[2/1] w-full rounded-lg object-cover md:aspect-[4/3]" loading="eager" fetchpriority="high" decoding="async" /></div></header>
+<div class="min-w-0 max-w-[43rem]">
 ${hasSponsoredLinks(content) ? renderAdDisclosure() : ''}
-<div class="prose-custom">${content}</div>
+<div id="guide-article-content" class="prose-custom [overflow-wrap:break-word]">${content}</div>
 ${digitalGuideAudienceForArticle(post.slug) ? renderDigitalGuidePlacement(digitalGuideAudienceForArticle(post.slug)) : ''}
 ${post.slug === 'honsvakt-checklista-overlamning' ? '<p>AI-assisterad originalguide, skriven med ChatGPT. Arbetsmallen är ett redaktionellt förslag.</p>' : ''}
+</div>
 ${renderRelatedPosts(related)}
 </article></main></div>`;
 }
@@ -291,19 +302,27 @@ async function fetchPosts() {
   return response.json();
 }
 
-// Aktiva äggförsäljningsorter (likviditetsgrind för /salja-agg/:ort).
-// Returnerar null vid fel — då faller vi tillbaka på att inkludera alla orter
-// (fail-open, dvs. dagens beteende, så att ett trasigt läs stopp inga sidor).
-async function fetchActiveListings() {
+// Endast live-verifierade, aktiva publika säljsidor används i slutlig sitemap.
+// Vid läsfel lämnas säljarlistan okänd; gamla sitemap-URL:er återupplivas inte.
+export async function fetchActiveListings() {
   const url = SUPABASE_URL || SITEMAP_SUPABASE_URL;
   const key = SUPABASE_KEY || SITEMAP_SUPABASE_KEY;
-  const params = new URLSearchParams({ select: 'slug,title,location', is_active: 'eq.true', limit: '1000' });
-  const response = await fetch(`${url}/rest/v1/public_egg_sale_listings?${params}`, {
-    headers: { apikey: key, Authorization: `Bearer ${key}` },
-  });
-  if (!response.ok) throw new Error(`Kunde inte hämta aktiva ägglistor (${response.status})`);
-  const rows = await response.json();
-  return rows.filter(row => row.slug && row.location);
+  const listings = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const params = new URLSearchParams({
+      select: 'slug,title,description,image_url,location,theme,is_active,expires_at,updated_at',
+      is_active: 'eq.true', order: 'slug.asc', limit: String(pageSize), offset: String(offset),
+    });
+    const response = await fetch(`${url}/rest/v1/public_egg_sale_listings?${params}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    if (!response.ok) throw new Error(`Kunde inte hämta aktiva ägglistor (${response.status})`);
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw new Error('Ogiltigt svar för aktiva ägglistor');
+    listings.push(...rows.filter(row => isPublicEggSaleListing(row)));
+    if (rows.length < pageSize) return listings;
+  }
 }
 
 async function fetchPublishedPostsForSitemap() {
@@ -348,7 +367,7 @@ const STATIC_PAGES = [
   { path: '/verktyg/klackningskalkylator', route: 'verktyg/klackningskalkylator', title: 'Kläckningskalkylator – när kläcks äggen? | Hönsgården', description: 'Räkna ut kläckdatum för hönsägg. Ange när ruvningen startade och få datum för lysning, sista vändningsdagen och beräknad kläckdag. Gratis verktyg utan konto.', ogImage: '/blog-images/baby-chicks.jpg', priority: '0.85', changefreq: 'monthly' },
   { path: '/karta', route: 'karta', title: 'Hönskarta – hitta säljare av färska ägg nära dig | Hönsgården', description: 'Interaktiv karta över svenska hönsägare som säljer färska ägg. Hitta säljare i din närhet, se öppettider och boka direkt.', ogImage: '/og-image.jpg', priority: '0.85', changefreq: 'weekly' },
   { path: '/marknad', route: 'marknad', title: 'Marknad för höns, ägg och tillbehör | Hönsgården', description: 'Köp och sälj höns, tuppar, kläckägg och tillbehör mellan svenska hönsägare. Enkla annonser, direkt kontakt.', ogImage: '/og-image.jpg', priority: '0.85', changefreq: 'daily' },
-  { path: '/salja-agg', route: 'salja-agg', title: 'Sälja ägg lokalt med Swish – gratis säljsida | Hönsgården', description: 'Sälja ägg från egna höns? Skapa en gratis säljsida med bokning och Swish-betalning på 2 minuter. Få stamkunder, hantera lager och äggförsäljning enkelt med Hönsgården.', ogImage: '/og-image.jpg', priority: '0.9', changefreq: 'weekly' },
+  { path: '/salja-agg', route: 'salja-agg', title: 'Sälja ägg lokalt med Swish – gratis säljsida | Hönsgården', description: 'Skapa en säljsida för ägg från egna höns. Visa pris, lager och hämtinfo, ta emot bokningar och följ betalning och hämtning i Agdas äggbod.', ogImage: '/og-image.jpg', priority: '0.9', changefreq: 'weekly' },
   // /dvarghons och /skansk-blommehona är sammanslagna till canonical-URL:erna
   // under /honsraser/ (gamla sökvägar 308:as på edge-nivå via routeInventory).
   { path: '/app', route: 'app', title: 'Öppna Hönsgården-appen – logga ägg och sköt flocken | Hönsgården', description: 'Logga in i Hönsgården-appen. Registrera ägg, hönor, foder och påminnelser. Fungerar direkt i webbläsaren och som PWA i mobilen.', ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
@@ -420,18 +439,75 @@ function buildOrtPage(template, ort, ogImagePath, { noindex = false, nearby = []
   const links = nearby.map(place => `<a href="/salja-agg/${escapeHtml(place.slug)}">${escapeHtml(place.name)}</a>`).join(' · ');
   const offers = sellers.map(row => `<li><a href="/s/${encodeURIComponent(row.slug)}">${escapeHtml(row.title)}</a></li>`).join('');
   return injectTopicBody(withHead, `<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24">
-    <h1>Sälja ägg i ${escapeHtml(ort.name)} – gratis säljsida på 2 minuter</h1><p>${escapeHtml(ort.localNote || description)}</p>
+    <h1>Sälja ägg i ${escapeHtml(ort.name)} – egen säljsida</h1><p>${escapeHtml(ort.localNote || description)}</p>
     ${offers ? '<section><h2>Ägg att boka i ' + escapeHtml(ort.name) + '</h2><ul>' + offers + '</ul></section>' : ''}
     ${renderOrtCta(ort)}${links ? '<nav aria-label="Närliggande orter">' + links + '</nav>' : ''}</main>`);
+}
+
+function publicSaleImageUrl(value) {
+  if (typeof value !== 'string' || !value.trim() || /[\u0000-\u001f\u007f]/.test(value)) return null;
+  try {
+    const url = new URL(value.trim(), `${BASE_URL}/`);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const publicSaleText = value => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
+
+/**
+ * Stable, public profiles for link previews. Transactional fields are deliberately
+ * absent: the React page still loads availability, prices and booking data live.
+ * The existing Vite build clears dist before this step; failed reads never reuse
+ * a previous seller snapshot. Raw, validated slugs are filesystem directory names;
+ * canonical URLs encode them, so Unicode names resolve after URL decoding.
+ */
+export function buildPublicEggSalePages(template, listings, { disallows = [], now = Date.now() } = {}) {
+  const pages = [];
+  const seen = new Set();
+  const profileTemplate = sitewideTemplate(template);
+  for (const listing of Array.isArray(listings) ? listings : []) {
+    if (!isPublicEggSaleListing(listing, now)) continue;
+    const path = `/s/${encodeURIComponent(listing.slug)}`;
+    const route = matchRoute(path);
+    if (seen.has(path) || isRobotsDisallowed(path, disallows) || route.kind !== 'dynamic' || route.route !== '/s/:slug') continue;
+    seen.add(path);
+    const theme = listing.theme && typeof listing.theme === 'object' && !Array.isArray(listing.theme) ? listing.theme : {};
+    const name = publicSaleText(theme.headline) || publicSaleText(listing.title) || 'Färska ägg till salu';
+    const location = publicSaleText(listing.location);
+    const about = publicSaleText(theme.tagline) || publicSaleText(listing.description);
+    const titleBase = `${name} – Köp färska ägg${location ? ` i ${location}` : ''}`;
+    const title = `${titleBase.slice(0, 50)} | Hönsgården`;
+    const description = (about || `${name}${location ? ` i ${location}` : ''}. Läs om gården och se aktuell information om ägg och hämtning på säljsidan.`).slice(0, 158);
+    const photo = publicSaleImageUrl(theme.coverUrl) || publicSaleImageUrl(listing.image_url);
+    const image = photo || `${BASE_URL}${DEFAULT_OG_IMAGE}`;
+    const jsonLd = {
+      '@context': 'https://schema.org', '@type': 'WebPage', name, description,
+      url: `${BASE_URL}${path}`, inLanguage: 'sv-SE',
+      isPartOf: { '@id': `${BASE_URL}/#website` },
+      primaryImageOfPage: { '@type': 'ImageObject', url: image },
+    };
+    const head = buildHeadGeneric({ title, description, path, ogImage: photo || DEFAULT_OG_IMAGE, ogImageAlt: name, jsonLd });
+    const body = `<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-12 pb-16">
+<nav aria-label="Brödsmulor" class="mb-6"><a href="/salja-agg">Agdas äggbod</a></nav>
+<article><header>${location ? `<p class="text-sm text-muted-foreground mb-2">${escapeHtml(location)}</p>` : ''}<h1 class="font-serif text-3xl sm:text-4xl mb-5">${escapeHtml(name)}</h1></header>
+${photo ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(name)}" class="w-full aspect-[4/3] object-cover mb-6" width="1200" height="900" loading="eager" decoding="async">` : ''}
+${about ? `<p class="leading-relaxed mb-6">${escapeHtml(about)}</p>` : ''}
+<noscript><p>Aktivera JavaScript för att se aktuell tillgång, pris och hämtning och skicka en bokningsförfrågan.</p></noscript>
+</article></main>`;
+    pages.push({ route: `s/${listing.slug}`, html: injectTopicBody(injectHead(profileTemplate, head), body) });
+  }
+  return pages;
 }
 
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
-function buildStaticPage(template, page, { posts = [], calculatorHtml = '', toolPages = {}, landingNavigation = null } = {}) {
+function buildStaticPage(template, page, { posts = [], calculatorHtml = '', toolPages = {}, landingNavigation = null, homeIntroduction = '' } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
-  if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts);
+  if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts, landingNavigation);
   // The homepage's WebSite/WebPage graph lives in index.html; a second WebSite
   // node with the page title as `name` would compete for Google's site name.
   const jsonLd = page.path === '/' ? undefined : { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title, description: page.description, url: `${BASE_URL}${page.path}`, isPartOf: { '@id': `${BASE_URL}/#website` }, inLanguage: 'sv-SE' };
@@ -453,7 +529,7 @@ function buildStaticPage(template, page, { posts = [], calculatorHtml = '', tool
   }
   if (page.path === '/') {
     // Menu and footer as React renders them, so crawlers without JavaScript find the links.
-    const body = landingNavigation ? landingNavigation.navbar + renderHomeTopicBody() + landingNavigation.footer : renderHomeTopicBody();
+    const body = landingNavigation ? landingNavigation.navbar + renderHomeTopicBody(homeIntroduction) + landingNavigation.footer : renderHomeTopicBody(homeIntroduction);
     return injectTopicBody(withHead, body);
   }
   if (toolPages[page.path]) {
@@ -491,7 +567,7 @@ function buildDemoPage(template) {
   return injectTopicBody(withHead, renderDemoTopicBody());
 }
 
-function buildBlogIndexPage(template, page, posts) {
+function buildBlogIndexPage(template, page, posts, navigation = null) {
   const sorted = sortPostsByDate(posts);
   const jsonLd = collectionJsonLd({
     name: BLOG_INDEX_H1,
@@ -501,14 +577,15 @@ function buildBlogIndexPage(template, page, posts) {
     breadcrumbs: [{ name: 'Hem', path: '/' }, { name: 'Blogg', path: '/blogg' }],
   });
   const withHead = injectHead(template, buildHeadGeneric({ ...page, jsonLd }));
-  return injectTopicBody(withHead, renderBlogIndexBody({
+  const body = renderBlogIndexBody({
     posts: sorted,
     categoryMeta: CATEGORY_META,
     afterIntroHtml: renderDigitalGuidePlacement('beginner'),
-  }));
+  });
+  return injectTopicBody(withHead, withBlogNavigation(body, navigation));
 }
 
-function buildCategoryPage(template, slug, meta, posts = []) {
+function buildCategoryPage(template, slug, meta, posts = [], navigation = null) {
   const path = `/blogg/kategori/${slug}`;
   const inCategory = postsInCategory(posts, slug);
   const jsonLd = collectionJsonLd({
@@ -520,10 +597,10 @@ function buildCategoryPage(template, slug, meta, posts = []) {
   });
   // An empty category is a thin page: keep it reachable but out of the index.
   const head = buildHeadGeneric({ title: meta.title, description: meta.description, path, ogImage: meta.ogImage, ogImageAlt: meta.label, noindex: inCategory.length === 0, jsonLd });
-  return injectTopicBody(injectHead(template, head), renderCategoryBody({ slug, meta, posts, categoryMeta: CATEGORY_META }));
+  return injectTopicBody(injectHead(template, head), withBlogNavigation(renderCategoryBody({ slug, meta, posts, categoryMeta: CATEGORY_META }), navigation));
 }
 
-function buildTagPage(template, tag, posts = []) {
+function buildTagPage(template, tag, posts = [], navigation = null) {
   const path = `/blogg/tagg/${encodeURIComponent(tag)}`;
   const display = tagDisplayName(tag);
   const jsonLd = collectionJsonLd({
@@ -534,7 +611,7 @@ function buildTagPage(template, tag, posts = []) {
     breadcrumbs: [{ name: 'Hem', path: '/' }, { name: 'Blogg', path: '/blogg' }, { name: display, path }],
   });
   const head = buildHeadGeneric({ title: `${display} – Artiklar om ${tag} | Hönsgården`, description: `Läs alla artiklar om ${tag}. Tips, guider och information från Hönsgården.`, path, ogImage: '/og-image.jpg', ogImageAlt: display, noindex: 'follow', jsonLd });
-  return injectTopicBody(injectHead(template, head), renderTagBody({ tag, posts }));
+  return injectTopicBody(injectHead(template, head), withBlogNavigation(renderTagBody({ tag, posts }), navigation));
 }
 
 function buildTermsPage(template) {
@@ -601,13 +678,14 @@ async function loadPublicContent() {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
     const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
-    const { renderLandingNavigation, renderPublicTools } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
+    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
     return {
       orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
       breedGuides: renderBreedGuides(),
       calculatorHtml: renderFeedCalculator(),
       toolPages: renderPublicTools(),
       landingNavigation: renderLandingNavigation(),
+      homeIntroduction: renderHomeIntroduction(),
     };
   } finally {
     await server.close();
@@ -653,8 +731,9 @@ function buildMarketplaceCategoryPage(template, page) {
   return injectHead(template, head).replace('<div id="root"></div>', `<div id="root">${renderMarketplaceCategoryBody(page)}</div>`);
 }
 
-function buildArticlePage(template, post, context) {
-  return injectTopicBody(injectHead(template, buildArticleHead(post)), renderArticle(post, context));
+function buildArticlePage(template, post, context = {}) {
+  const body = withBlogNavigation(renderArticle(post, context), context.landingNavigation);
+  return injectTopicBody(injectHead(template, buildArticleHead(post)), body);
 }
 
 
@@ -673,7 +752,7 @@ function ownPostImageUrl(post) {
 // suppliedOrtSlugs: null = okänd likviditet (inkludera alla), Set = bara orter med aktivt utbud.
 // lastmod skrivs bara när ett verkligt ändringsdatum finns (artiklar, hubbar,
 // regelguider). Ett bygg-datum på varje URL lär Google att ignorera lastmod.
-function buildSitemap(posts, orter = [], regulationGuides = [], breeds = [], marketplaceCategories = [], disallows = [], suppliedOrtSlugs = null) {
+export function buildSitemap(posts, orter = [], regulationGuides = [], breeds = [], marketplaceCategories = [], disallows = [], suppliedOrtSlugs = null, activeListings = null) {
   const urls = [];
   const push = (loc, opts = {}) => {
     if (isRobotsDisallowed(loc, disallows)) return;
@@ -691,6 +770,14 @@ function buildSitemap(posts, orter = [], regulationGuides = [], breeds = [], mar
     if (suppliedOrtSlugs && !suppliedOrtSlugs.has(ort.slug)) return;
     push(`${BASE_URL}/salja-agg/${ort.slug}`, { changefreq: 'weekly', priority: '0.75' });
   });
+  const seenSellerPaths = new Set();
+  for (const listing of activeListings ?? []) {
+    if (!isPublicEggSaleListing(listing)) continue;
+    const path = `/s/${encodeURIComponent(listing.slug)}`;
+    if (seenSellerPaths.has(path)) continue;
+    seenSellerPaths.add(path);
+    push(`${BASE_URL}${path}`, { lastmod: lastModifiedDate([listing]), changefreq: 'daily', priority: '0.7' });
+  }
   regulationGuides.forEach((g) => push(`${BASE_URL}/guider/${g.slug}`, { lastmod: g.updated, changefreq: 'monthly', priority: '0.85' }));
   breeds.forEach(({ page }) => push(BASE_URL + page.path, { changefreq: 'monthly', priority: '0.8' }));
   marketplaceCategories.forEach((p) => push(`${BASE_URL}/marknad/k/${p.slug}`, { changefreq: 'daily', priority: '0.8' }));
@@ -739,7 +826,7 @@ async function main() {
   let posts = [];
   // Sammanslagna artiklar (blogConsolidation.mjs): bara redirect-stubbar.
   let consolidatedPosts = [];
-  const { orter, breedGuides, calculatorHtml, toolPages, landingNavigation } = await loadPublicContent();
+  const { orter, breedGuides, calculatorHtml, toolPages, landingNavigation, homeIntroduction } = await loadPublicContent();
   let activeListings = null; // null = okänd likviditet → fail-open
   const regulationSlugs = new Set(REGULATION_GUIDES.map((g) => g.slug));
 
@@ -762,23 +849,30 @@ async function main() {
 
 
   await runStep('static-pages', async () => {
-    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, toolPages, landingNavigation }));
+    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, toolPages, landingNavigation, homeIntroduction }));
     await writeRoute('terms', buildTermsPage(pageTemplate));
   });
 
+  await runStep('egg-sale-profiles', async () => {
+    const disallows = parseStarDisallows(await readFile('public/robots.txt', 'utf8'));
+    const pages = buildPublicEggSalePages(pageTemplate, activeListings, { disallows });
+    for (const page of pages) await writeRoute(page.route, page.html);
+    console.log(`  ${pages.length} publika säljarprofiler; bokningsuppgifter hämtas live.`);
+  });
+
   await runStep('category-pages', async () => {
-    for (const [slug, meta] of Object.entries(CATEGORY_META)) await writeRoute(`blogg/kategori/${slug}`, buildCategoryPage(pageTemplate, slug, meta, posts));
+    for (const [slug, meta] of Object.entries(CATEGORY_META)) await writeRoute(`blogg/kategori/${slug}`, buildCategoryPage(pageTemplate, slug, meta, posts, landingNavigation));
   });
 
   const tags = [...countPostsPerTag(posts).keys()].filter(tag => tag !== RETIRED_TAG);
   await runStep('tag-pages', async () => {
-    for (const tag of tags) await writeRoute(`blogg/tagg/${encodeURIComponent(tag)}`, buildTagPage(pageTemplate, tag, posts));
+    for (const tag of tags) await writeRoute(`blogg/tagg/${encodeURIComponent(tag)}`, buildTagPage(pageTemplate, tag, posts, landingNavigation));
   });
 
   await runStep('blog-articles', async () => {
     await Promise.all(posts.flatMap((post) => {
       const sitewide = reviewedSlugs ? !reviewedSlugs.has(post.slug) : false;
-      const ops = [writeRoute(`blogg/${post.slug}`, buildArticlePage(pageTemplate, post, { allPosts: posts, sitewide }))];
+      const ops = [writeRoute(`blogg/${post.slug}`, buildArticlePage(pageTemplate, post, { allPosts: posts, sitewide, landingNavigation }))];
       if (!regulationSlugs.has(post.slug)) {
         ops.push(writeRoute(`guider/${post.slug}`, buildRedirectPage(pageTemplate, `/blogg/${post.slug}`)));
       }
@@ -849,7 +943,7 @@ async function main() {
     }
     await writeFile(
       join('dist', 'sitemap.xml'),
-      buildSitemap(sitemapPosts, orter, REGULATION_GUIDES, breedGuides, MARKETPLACE_CATEGORY_PAGES, disallows, suppliedOrtSlugs),
+      buildSitemap(sitemapPosts, orter, REGULATION_GUIDES, breedGuides, MARKETPLACE_CATEGORY_PAGES, disallows, suppliedOrtSlugs, activeListings),
       'utf8',
     );
   });
@@ -869,12 +963,15 @@ async function main() {
   }
 }
 
-main()
-  .catch((error) => {
-    console.error(`⚠️ PRERENDER MISSLYCKADES: ${error?.stack || error?.message || error}`);
-  })
-  .finally(() => {
-    // Prerender är progressiv förbättring – deploya alltid det redan lyckade vite-bygget.
-    process.exit(0);
-  });
+// Exporterna kan testas utan att starta nätverksläsning eller skriva dist-filer.
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main()
+    .catch((error) => {
+      console.error(`⚠️ PRERENDER MISSLYCKADES: ${error?.stack || error?.message || error}`);
+    })
+    .finally(() => {
+      // Prerender är progressiv förbättring – deploya alltid det redan lyckade vite-bygget.
+      process.exit(0);
+    });
+}
 

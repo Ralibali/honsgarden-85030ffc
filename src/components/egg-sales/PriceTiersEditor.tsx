@@ -89,6 +89,8 @@ export default function PriceTiersEditor({
     onSuccess: () => {
       toast({ title: 'Prisstegen är sparade' });
       qc.invalidateQueries({ queryKey: ['dashboard-listings'] });
+      qc.invalidateQueries({ queryKey: ['agda-pro-listings'] });
+      qc.invalidateQueries({ queryKey: ['public-egg-sale-listing-v3'] });
     },
     onError: (e: Error) =>
       toast({ title: 'Kunde inte spara', description: e.message, variant: 'destructive' }),
