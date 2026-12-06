@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,11 +12,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import BookingStatusActions from '@/components/egg-sales/BookingStatusActions';
+import PickupList from '@/components/egg-sales/PickupList';
+import QueryNotice from '@/components/QueryNotice';
 import PriceTiersEditor from '@/components/egg-sales/PriceTiersEditor';
 import BulkPriceTiersPanel from '@/components/egg-sales/BulkPriceTiersPanel';
 import { bookingTotal, atomicEggOrdersEnabled } from '@/lib/eggSalePricing';
 import { isEggPaymentDue, isUnpaidEggPickup } from '@/lib/eggOrderStatus';
-import { useSellerListings } from '@/hooks/useEggSaleSellerData';
+import { useSellerBoardBookings, useSellerListings, useSellerPickupBookings } from '@/hooks/useEggSaleSellerData';
 import { localCalendarDate } from '@/lib/datetime';
 import { addDaysIso } from '@/lib/isoDay';
 import {
@@ -25,6 +27,7 @@ import {
   BarChart3,
   BellRing,
   Calendar,
+  ClipboardList,
   CheckCircle2,
   Clock,
   Copy,
@@ -42,6 +45,16 @@ import {
 } from 'lucide-react';
 
 type Row = Record<string, any>;
+
+const SELLER_TABS = [
+  { key: 'bookings', label: 'Bokningar', icon: PackageCheck },
+  { key: 'pickups', label: 'Hämtlista', icon: ClipboardList },
+  { key: 'slots', label: 'Tider', icon: Calendar },
+  { key: 'prices', label: 'Priser', icon: Tag },
+  { key: 'waitlist', label: 'Väntelista', icon: Users },
+  { key: 'subscriptions', label: 'Abonnemang', icon: Repeat },
+  { key: 'stats', label: 'Statistik', icon: BarChart3 },
+] as const;
 
 const STATUS_COLUMNS = [
   { key: 'reserved', label: 'Ny' },
@@ -82,13 +95,15 @@ function Dashboard() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('listing');
   const requestedTab = params.get('tab');
-  const tab = requestedTab && ['bookings', 'slots', 'prices', 'waitlist', 'subscriptions', 'stats'].includes(requestedTab) ? requestedTab : 'bookings';
+  const tab = SELLER_TABS.find(item => item.key === requestedTab)?.key ?? 'bookings';
   const { data: listings = [], isLoading, isError, refetch } = useSellerListings();
-  const setView = (listingId: string, nextTab: string) => {
+  const setView = (listingId: string, nextTab: string, bookingId?: string) => {
     setParams(previous => {
       const next = new URLSearchParams(previous);
       next.set('listing', listingId);
       next.set('tab', nextTab);
+      if (bookingId) next.set('booking', bookingId);
+      else next.delete('booking');
       return next;
     });
   };
@@ -111,15 +126,15 @@ function Dashboard() {
       {listings.length > 1 && <Card><CardContent className="flex flex-wrap gap-2 p-3">{listings.map((item) => <Button key={item.id} size="sm" className="min-h-11" aria-pressed={item.id === listing.id} variant={item.id === listing.id ? 'default' : 'outline'} onClick={() => setView(item.id, tab)}>{item.title || 'Säljsida'}</Button>)}</CardContent></Card>}
 
       <Tabs value={tab} onValueChange={(next) => setView(listing.id, next)}>
-        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-6 [&>button]:min-h-11 [&>button]:gap-1 [&>button]:text-xs">
-          <TabsTrigger value="bookings"><PackageCheck className="h-4 w-4" aria-hidden="true" /><span>Bokningar</span></TabsTrigger>
-          <TabsTrigger value="slots"><Calendar className="h-4 w-4" aria-hidden="true" /><span>Tider</span></TabsTrigger>
-          <TabsTrigger value="prices"><Tag className="h-4 w-4" aria-hidden="true" /><span>Priser</span></TabsTrigger>
-          <TabsTrigger value="waitlist"><Users className="h-4 w-4" aria-hidden="true" /><span>Väntelista</span></TabsTrigger>
-          <TabsTrigger value="subscriptions"><Repeat className="h-4 w-4" aria-hidden="true" /><span>Abonnemang</span></TabsTrigger>
-          <TabsTrigger value="stats"><BarChart3 className="h-4 w-4" aria-hidden="true" /><span>Statistik</span></TabsTrigger>
+        <TabsList aria-label="Säljarens kontrollrum" className="flex h-auto w-full flex-wrap justify-start gap-1">
+          {SELLER_TABS.map(({ key, label, icon: Icon }) => (
+            <TabsTrigger key={key} value={key} className="min-h-11 gap-1 text-xs">
+              <Icon className="h-4 w-4" aria-hidden="true" />{label}
+            </TabsTrigger>
+          ))}
         </TabsList>
-        <TabsContent value="bookings"><BookingsBoard key={listing.id} listing={listing} /></TabsContent>
+        <TabsContent value="bookings"><BookingsBoard key={listing.id} listing={listing} bookingId={params.get('booking')} /></TabsContent>
+        <TabsContent value="pickups"><PickupsPanel key={listing.id} listingId={listing.id} onOpenBooking={(id) => setView(listing.id, 'bookings', id)} /></TabsContent>
         <TabsContent value="slots"><SlotsPanel key={listing.id} listing={listing} /></TabsContent>
         <TabsContent value="prices" className="space-y-4">
           <PriceTiersEditor listing={listing as any} />
@@ -133,22 +148,22 @@ function Dashboard() {
   );
 }
 
-function BookingsBoard({ listing }: { listing: Row }) {
+function PickupsPanel({ listingId, onOpenBooking }: { listingId: string; onOpenBooking: (id: string) => void }) {
+  const query = useSellerPickupBookings(listingId);
+  if (query.isError) return <QueryNotice title="Hämtlistan kunde inte hämtas" onRetry={() => void query.refetch()} />;
+  if (query.isPending) return <QueryNotice loading title="Hämtar hämtlistan…" />;
+  return <PickupList bookings={query.data} onOpenBooking={onOpenBooking} />;
+}
+
+function BookingsBoard({ listing, bookingId }: { listing: Row; bookingId: string | null }) {
   const qc = useQueryClient();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const { data: bookings = [], isLoading, isError, refetch } = useQuery<Row[]>({
-    queryKey: ['dash-bookings', listing.id],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from('public_egg_sale_bookings')
-        .select(atomicEggOrdersEnabled?'*, egg_sale_pickup_slots(starts_at, ends_at, label), egg_sale_booking_tokens(token)':'*, egg_sale_pickup_slots(starts_at, ends_at, label)')
-        .eq('listing_id', listing.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    },
-    refetchInterval: 30000,
-  });
+  const { data: bookings = [], isPending: isLoading, isError, refetch } = useSellerBoardBookings(listing.id);
+  const currentCard = useRef<HTMLDivElement>(null);
+  const foundBooking = Boolean(bookingId && bookings.some(booking => booking.id === bookingId));
+  useEffect(() => {
+    if (foundBooking && !isError) currentCard.current?.focus();
+  }, [bookingId, foundBooking, isError]);
 
   const update = useMutation({
     mutationFn: async ({ ids, status, paymentStatus }: { ids: string[]; status: string; paymentStatus?: string }) => {
@@ -167,7 +182,7 @@ function BookingsBoard({ listing }: { listing: Row }) {
     },
     onSuccess: () => {
       setSelected(new Set());
-      void qc.invalidateQueries({predicate:query=>['dash-bookings','dash-stats-bookings','agda-pro-bookings','egg-sales-overview-bookings','egg-basket','egg-sales-journal','transactions','public-basket-packs'].includes(String(query.queryKey[0]))});
+      void qc.invalidateQueries({predicate:query=>['dash-bookings','seller-pickups','dash-stats-bookings','agda-pro-bookings','egg-sales-overview-bookings','egg-basket','egg-sales-journal','transactions','public-basket-packs'].includes(String(query.queryKey[0]))});
       toast({ title: 'Bokningarna är uppdaterade' });
     },
     onError: (error: Error) => toast({ title: 'Kunde inte uppdatera', description: error.message, variant: 'destructive' }),
@@ -207,6 +222,7 @@ function BookingsBoard({ listing }: { listing: Row }) {
   if (isLoading) return <Card><CardContent className="p-6">Laddar bokningar…</CardContent></Card>;
 
   return <div className="space-y-3">
+    {bookingId && !foundBooking && <p role="status">Den valda bokningen finns inte längre på den här säljsidan.</p>}
     {selectedIds.length > 0 && <Card><CardContent className="flex flex-wrap items-center gap-2 p-3"><Badge>{selectedIds.length} valda</Badge><Button size="sm" variant="outline" onClick={() => update.mutate({ ids: selectedIds, status: 'packed' })}>Markera packade</Button><Button size="sm" onClick={() => update.mutate({ ids: selectedIds, status: 'picked_up' })}>Markera hämtade</Button></CardContent></Card>}
     {unpaidPickups.length > 0 && (
       <Card className="border-warning/40 bg-warning/5">
@@ -274,7 +290,9 @@ function BookingsBoard({ listing }: { listing: Row }) {
       {STATUS_COLUMNS.map((column) => <section key={column.key} className="min-h-40 rounded-2xl border bg-muted/20 p-2.5"><div className="mb-2 flex items-center justify-between"><h3 className="font-serif">{column.label}</h3><Badge variant="secondary">{groups[column.key].length}</Badge></div><div className="space-y-2">{groups[column.key].map((booking: Row) => {
         const token = booking.egg_sale_booking_tokens?.token;
         const url = token ? `${window.location.origin}/bestallning/${token}` : null;
-        return <Card key={booking.id}><CardContent className="space-y-2 p-3"><div className="flex gap-2"><Checkbox aria-label={`Välj bokning för ${booking.customer_name}`} checked={selected.has(booking.id)} onCheckedChange={() => toggle(booking.id)} /><div className="min-w-0"><p className="truncate text-sm font-medium">{booking.customer_name}</p><p className="text-xs text-muted-foreground">{booking.packs} kartor · {kr(bookingTotal(booking,listing))}</p><p className="text-xs text-muted-foreground">{dt(booking.egg_sale_pickup_slots?.starts_at)}</p></div></div>{booking.customer_message && <p className="line-clamp-2 text-xs italic text-muted-foreground">”{booking.customer_message}”</p>}<BookingStatusActions bookingId={booking.id} status={booking.status} paymentStatus={booking.payment_status} busy={update.isPending} onChange={(id, status, paymentStatus) => update.mutate({ ids: [id], status, paymentStatus })} />{url && <div className="flex gap-1"><Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => navigator.clipboard.writeText(url).then(() => toast({ title: 'Orderlänken är kopierad' }))}><Copy className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-7 w-7" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a></Button></div>}</CardContent></Card>;
+        return <Card key={booking.id} ref={booking.id === bookingId ? currentCard : undefined}
+          tabIndex={booking.id === bookingId ? -1 : undefined} role="group" aria-label={`Bokning för ${booking.customer_name}`}
+          className={booking.id === bookingId ? 'ring-2 ring-primary' : undefined}><CardContent className="space-y-2 p-3"><div className="flex gap-2"><Checkbox aria-label={`Välj bokning för ${booking.customer_name}`} checked={selected.has(booking.id)} onCheckedChange={() => toggle(booking.id)} /><div className="min-w-0"><p className="truncate text-sm font-medium">{booking.customer_name}</p><p className="text-xs text-muted-foreground">{booking.packs} kartor · {kr(bookingTotal(booking,listing))}</p><p className="text-xs text-muted-foreground">{dt(booking.egg_sale_pickup_slots?.starts_at)}</p></div></div>{booking.customer_message && <p className="line-clamp-2 text-xs italic text-muted-foreground">”{booking.customer_message}”</p>}<BookingStatusActions bookingId={booking.id} status={booking.status} paymentStatus={booking.payment_status} busy={update.isPending} onChange={(id, status, paymentStatus) => update.mutate({ ids: [id], status, paymentStatus })} />{url && <div className="flex gap-1"><Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => navigator.clipboard.writeText(url).then(() => toast({ title: 'Orderlänken är kopierad' }))}><Copy className="h-3.5 w-3.5" /></Button><Button size="icon" variant="ghost" className="h-7 w-7" asChild><a href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a></Button></div>}</CardContent></Card>;
       })}</div></section>)}
     </div>
   </div>;
