@@ -36,7 +36,7 @@ export default function About() {
         '@id': 'https://honsgarden.se/#organization',
         name: brand,
         url: 'https://honsgarden.se',
-        logo: { '@type': 'ImageObject', url: 'https://honsgarden.se/favicon.ico', width: 512, height: 512 },
+        logo: { '@type': 'ImageObject', url: 'https://honsgarden.se/pwa-512x512.png', width: 512, height: 512 },
         email: 'info@auroramedia.se',
         foundingDate: '2024',
         address: { '@type': 'PostalAddress', addressCountry: 'SE' },

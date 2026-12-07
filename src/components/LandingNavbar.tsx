@@ -57,7 +57,10 @@ export default function LandingNavbar() {
       className="fixed inset-x-0 top-0 z-50 border-b border-[#00372d]/15 bg-[#faf4ed] text-[#00372d]"
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <a href="/" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-serif text-xl tracking-tight sm:text-[1.7rem]">Hönsgården</a>
+        <a href="/" className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-serif text-xl tracking-tight sm:text-[1.7rem]">
+          <img src="/favicon.png" width="24" height="24" alt="" className="rounded-md" />
+          Hönsgården
+        </a>
 
         <div className="hidden items-center gap-5 text-sm lg:flex xl:gap-7">
           {renderLinks()}
