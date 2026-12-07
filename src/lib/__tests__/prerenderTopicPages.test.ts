@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { longformPages } from '@/data/honsraserContent';
 import { renderBreedGuide } from '../../../scripts/render-breed-guides';
-import { injectTopicBody as injectBuildTopicBody } from '@/lib/prerenderTopicPages.mjs';
+import { CTR_DOCUMENT_TITLES as BUILD_CTR_DOCUMENT_TITLES, injectTopicBody as injectBuildTopicBody } from '@/lib/prerenderTopicPages.mjs';
 import {
   CTR_DOCUMENT_TITLES,
   DEMO_DOCUMENT_TITLE,
@@ -157,11 +157,15 @@ describe('prerender topic H1 + CTR titles', () => {
   });
 
   it('title-overrides gäller bara de listade URL:erna', () => {
+    expect(CTR_DOCUMENT_TITLES).toEqual(BUILD_CTR_DOCUMENT_TITLES);
     expect(TOPIC_PAGE_PATHS).toEqual([
       '/honsraser/orpington',
       '/honsraser/sussex',
       '/honsraser/araucana',
       '/honsraser/hedemorahona',
+      '/honsraser/brahma',
+      '/honsraser/maran',
+      '/honsraser/skansk-blommehona',
       '/blogg/foder-till-hons-guide',
       '/blogg/berakna-foderkostnad-for-hons',
     ]);
