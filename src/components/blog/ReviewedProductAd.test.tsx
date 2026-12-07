@@ -15,6 +15,7 @@ const knownProducts = [
   [waterGuide, /vattenbehållaren på 5 liter/i, 'www.p-lindberg.se/vattenbehaallare-5-liter-9065351/'],
   ['foderautomat-hons-valj-ratt', /foderautomaten på 6 kg/i, 'www.p-lindberg.se/foderautomat-6-kg-9061297/'],
   ['klacka-agg', /willabs värmetak 25 × 25 cm/i, 'www.p-lindberg.se/willab-vaermetak-25x25-cm-9075046/'],
+  ['automatisk-honslucka-jamforelse', /kerbls kompletta automatiska hönslucka/i, 'www.bonden.se/luckoeppnare/72195-honslucka-automatisk-komplett-till-honshus-kerbl-7389512094121.html'],
 ] as const;
 
 beforeEach(() => {
@@ -26,19 +27,21 @@ describe('reviewed blog affiliate placements', () => {
   it.each(knownProducts)('links to the verified product on %s and discloses commission', (slug, label, destination) => {
     render(<ReviewedProductAd slug={slug} />);
     expect(screen.getByRole('complementary', { name: 'Annons' })).toBeVisible();
-    expect(screen.getByText('Annons · P. Lindberg')).toBeVisible();
+    const isBonden = slug === 'automatisk-honslucka-jamforelse';
+    expect(screen.getByText(isBonden ? 'Annons · Bonden' : 'Annons · P. Lindberg')).toBeVisible();
     expect(screen.getByText(/kan få provision/)).toBeVisible();
     const link = screen.getByRole('link', { name: label });
     const href = link.getAttribute('href')!;
     const tracking = new URL(href);
-    expect(tracking.hostname).toBe('do.p-lindberg.se');
+    expect(tracking.hostname).toBe(isBonden ? 'pin.bonden.se' : 'do.p-lindberg.se');
+    expect(tracking.searchParams.get('a')).toBe(isBonden ? '1960530620' : '1954027467');
     expect(tracking.searchParams.get('as')).toBe('2056181186');
     expect(tracking.searchParams.get('url')).toBe(destination);
     expect(link.getAttribute('rel')?.split(' ')).toContain('sponsored');
     fireEvent.click(link, { detail: 0 });
     expect(trackAffiliateClick).toHaveBeenCalledOnce();
     expect(trackAffiliateClick).toHaveBeenCalledWith(
-      expect.objectContaining({ slug, href, advertiser: 'p-lindberg', source: 'product_box' }),
+      expect.objectContaining({ slug, href, advertiser: isBonden ? 'bonden' : 'p-lindberg', source: 'product_box' }),
     );
   });
 

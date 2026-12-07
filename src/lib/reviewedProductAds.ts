@@ -30,6 +30,13 @@ const reviewedProductAds = new Map<string, ReviewedProductAd>([
     label: 'Se Willabs värmetak 25 × 25 cm hos P. Lindberg',
     href: 'https://do.p-lindberg.se/t/t?a=1954027467&as=2056181186&t=2&tk=1&url=www.p-lindberg.se/willab-vaermetak-25x25-cm-9075046/',
   }],
+  ['automatisk-honslucka-jamforelse', {
+    shop: 'Bonden',
+    advertiser: 'bonden',
+    body: 'Jämför monteringsmåtten för Kerbls kompletta set med öppningen i ditt hönshus. Prova att öppning och stängning fungerar med de inställningar du tänker använda innan du förlitar dig på automatiken.',
+    label: 'Se Kerbls kompletta automatiska hönslucka hos Bonden',
+    href: 'https://pin.bonden.se/t/t?a=1960530620&as=2056181186&t=2&tk=1&url=www.bonden.se/luckoeppnare/72195-honslucka-automatisk-komplett-till-honshus-kerbl-7389512094121.html',
+  }],
 ]);
 
 export function reviewedProductAdForArticle(slug: string): ReviewedProductAd | undefined {
