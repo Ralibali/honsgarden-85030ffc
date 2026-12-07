@@ -210,6 +210,11 @@ for (const slug of ['vad-kostar-en-hona', 'foder-till-hons-guide', 'bast-honsras
 const food = readPage('/blogg/foder-till-hons-guide');
 if (!food.includes('href="/foderkostnad-hons#kalkylator"') || !food.includes('Kan höns äta banan?')
   || (food.match(/<tr\b/g) || []).length < 21) throw new Error('Missing food guide table or calculator link');
+const dailyFeedSection = 'hur-mycket-ater-en-hona-per-dag';
+if (!food.includes(`id="${dailyFeedSection}"`)
+  || !readPage('/foderkostnad-hons').includes(`href="/blogg/foder-till-hons-guide#${dailyFeedSection}"`)) {
+  throw new Error('Missing link between the feed calculator and the guide section on daily feed');
+}
 if (!readPage('/blogg/bast-honsras-sverige').includes('id="1-hedemora"')) throw new Error('Missing Hedemora jump link');
 if (sitemap.includes('/blogg/tagg/') || sitemap.includes('<loc>https://honsgarden.se/honsraser</loc>')) {
   throw new Error('Sitemap contains noncanonical pages');
