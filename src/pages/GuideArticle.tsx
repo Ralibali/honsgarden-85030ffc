@@ -11,6 +11,7 @@ import ShareButtons from '@/components/ShareButtons';
 import LandingFooter from '@/components/LandingFooter';
 import ArticleCta from '@/components/blog/ArticleCta';
 import DigitalGuideCard from '@/components/blog/DigitalGuideCard';
+import ReviewedProductAd from '@/components/blog/ReviewedProductAd';
 import { digitalGuideAudienceForArticle } from '@/lib/digitalGuidePlacements.mjs';
 import { linkGlossaryMentions, linkInternalMentions } from '@/lib/articleAutoLinks';
 import { useAuth } from '@/hooks/useAuth';
@@ -597,6 +598,7 @@ function GuideArticlePage() {
                 onAuxClickCapture={(e) => handleProseAffiliateClick(e, post.slug)}
                 onContextMenuCapture={(e) => handleProseAffiliateClick(e, post.slug)}
               />
+              <ReviewedProductAd slug={post.slug} />
               {post.slug === 'honsvakt-checklista-overlamning' && (
                 <p className="mt-6 text-sm text-muted-foreground">AI-assisterad originalguide, skriven med ChatGPT. Arbetsmallen är ett redaktionellt förslag.</p>
               )}
