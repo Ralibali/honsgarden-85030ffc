@@ -1,4 +1,3 @@
-import { AffiliateLink } from '@/components/AffiliateLink';
 import { useShowAds } from '@/hooks/useShowAds';
 import { reviewedProductAdForArticle } from '@/lib/reviewedProductAds';
 
@@ -12,15 +11,14 @@ export default function ReviewedProductAd({ slug }: { slug: string }) {
     <aside aria-label="Annons" className="my-7 rounded-lg border border-border bg-card p-4 sm:p-5">
       <p className="text-sm font-semibold text-foreground">Annons · {placement.shop}</p>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{placement.body}</p>
-      <AffiliateLink
+      <a
         href={placement.href}
-        advertiser={placement.advertiser}
-        source="product_box"
-        slug={slug}
+        target="_blank"
+        rel="sponsored noopener noreferrer"
         className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
       >
         {placement.label}
-      </AffiliateLink>
+      </a>
       <p className="text-xs leading-relaxed text-muted-foreground">
         Hönsgården kan få provision om du handlar via länken.
       </p>

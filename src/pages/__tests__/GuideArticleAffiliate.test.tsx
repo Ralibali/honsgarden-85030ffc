@@ -53,6 +53,7 @@ describe('reviewed affiliate placement on the blog route', () => {
     const ad = within(article).getByRole('complementary', { name: 'Annons' });
     expect(articleBody.compareDocumentPosition(ad) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(ad.closest('header')).toBeNull();
+    expect(ad.closest('#guide-article-content')).toBeNull(); // no prose click telemetry
     expect(within(ad).getAllByRole('link')).toHaveLength(1);
     expect(within(ad).queryByText('Kom igång gratis')).not.toBeInTheDocument();
   });

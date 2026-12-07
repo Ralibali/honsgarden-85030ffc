@@ -1,14 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ReviewedProductAd from './ReviewedProductAd';
 
-const { auth, trackAffiliateClick } = vi.hoisted(() => ({
-  auth: vi.fn(),
-  trackAffiliateClick: vi.fn(),
-}));
+const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: auth }));
-vi.mock('@/lib/affiliateTracking', () => ({ trackAffiliateClick }));
+// The placement uses the network URL only when the visitor deliberately
+// follows the link. Do not mount the legacy site-level telemetry wrapper.
+vi.mock('@/components/AffiliateLink', () => {
+  throw new Error('Reviewable affiliate placements must not use site-level click telemetry');
+});
 
 const waterGuide = 'vattenautomat-hons';
 const knownProducts = [
@@ -37,12 +38,8 @@ describe('reviewed blog affiliate placements', () => {
     expect(tracking.searchParams.get('a')).toBe(isBonden ? '1960530620' : '1954027467');
     expect(tracking.searchParams.get('as')).toBe('2056181186');
     expect(tracking.searchParams.get('url')).toBe(destination);
-    expect(link.getAttribute('rel')?.split(' ')).toContain('sponsored');
-    fireEvent.click(link, { detail: 0 });
-    expect(trackAffiliateClick).toHaveBeenCalledOnce();
-    expect(trackAffiliateClick).toHaveBeenCalledWith(
-      expect.objectContaining({ slug, href, advertiser: isBonden ? 'bonden' : 'p-lindberg', source: 'product_box' }),
-    );
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')?.split(' ')).toEqual(expect.arrayContaining(['sponsored', 'noopener', 'noreferrer']));
   });
 
   it('allows authenticated free members', () => {
