@@ -1,3 +1,4 @@
+import { EGG_LOG_ENTRY, hasEggLogOAuth, rememberEggLogOAuth } from '@/lib/eggLogEntry';
 import ConnectAccount from '@/pages/ConnectAccount';
 import { NEW_DIGITAL_PRODUCTS } from './lib/digitalProducts';
 import { Toaster } from "@/components/ui/toaster";
@@ -26,6 +27,11 @@ import Login from "./pages/Login";
 
 const AppLayout = lazyWithRetry(() => import("./components/AppLayout"));
 const Dashboard = lazyWithRetry(() => import("./pages/DashboardV3"));
+function AppHome() {
+  const [openEggLog] = React.useState(hasEggLogOAuth);
+  React.useEffect(() => { rememberEggLogOAuth(false); }, []);
+  return openEggLog ? <Navigate to={EGG_LOG_ENTRY} replace /> : <Dashboard />;
+}
 const Diary = lazyWithRetry(() => import("./pages/Diary"));
 const Eggs = lazyWithRetry(() => import("./pages/Eggs"));
 const Hens = lazyWithRetry(() => import("./pages/Hens"));
@@ -232,7 +238,7 @@ const AppRoutes = () => (
 
 
         <Route path="/app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
-          <Route index element={<Dashboard />} />
+          <Route index element={<AppHome />} />
           <Route path="dashboard" element={<Navigate to="/app" replace />} />
           <Route path="eggs" element={<Eggs />} />
           <Route path="dagbok" element={<Diary />} />

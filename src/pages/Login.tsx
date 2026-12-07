@@ -1,5 +1,6 @@
 import LandingNavbar from '@/components/LandingNavbar';
 import LandingFooter from '@/components/LandingFooter';
+import { EGG_LOG_ENTRY } from '@/lib/eggLogEntry';
 import { pendingAccountLink } from '@/lib/linkedApps';
 import { loginErrorMessage } from '@/lib/loginError';
 import { isNativePlatform } from '@/lib/nativePlatform';
@@ -47,7 +48,7 @@ export default function Login() {
   if (selectedPlan && selectedPlan !== 'free') nextPath = `/app/premium?plan=${selectedPlan}&trial=7d`;
   else if (nextTarget === 'flockplan') nextPath = '/verktyg/flockplanerare';
   else if (nextTarget === 'honspass') nextPath = '/honspass';
-  else if (nextTarget === 'agglogg') nextPath = '/app/eggs';
+  else if (nextTarget === 'agglogg') nextPath = EGG_LOG_ENTRY;
   const initialMode = searchParams.get('mode');
   // Valideras mot tillåtna AnalyticsSource-värden – aldrig fritext till analytics.
   const signupSource = parseAnalyticsSource(searchParams.get('source'));
@@ -127,6 +128,7 @@ export default function Login() {
     try {
       const acceptedAt = new Date().toISOString();
       const meta = {
+        ...(nextPath === EGG_LOG_ENTRY ? { signup_task: 'agglogg' } : {}),
         country_code: countryDefaults.code,
         language_code: countryDefaults.language,
         locale: countryDefaults.locale,
@@ -330,8 +332,8 @@ export default function Login() {
                 <h3 className="font-serif text-3xl text-foreground mb-2">Logga in</h3>
                 <p className="text-muted-foreground">Välkommen tillbaka till Hönsgården.</p>
               </div>
-              <GoogleAuthButton mode="login" />
-              <AppleAuthButton mode="login" />
+              <GoogleAuthButton mode="login" openEggLog={nextPath === EGG_LOG_ENTRY && !pendingAccountLink()} />
+              <AppleAuthButton mode="login" openEggLog={nextPath === EGG_LOG_ENTRY && !pendingAccountLink()} />
               <AuthDivider />
               <p className="text-sm text-muted-foreground">Inga kortuppgifter krävs.</p>
               {selectedPlan && <p className="text-sm">Vald plan: {selectedPlan === 'plus_annual' ? 'Plus – År' : selectedPlan === 'plus_monthly' ? 'Plus – Månad' : 'Gratis'}. {selectedPlan !== 'free' && 'Nya konton får prova Plus i 7 dagar.'}</p>}
@@ -375,8 +377,8 @@ export default function Login() {
                   <p className="text-sm text-primary font-medium">Sju dagars Premium ingår gratis!</p>
                 </div>
               </div>
-              <GoogleAuthButton mode="register" />
-              <AppleAuthButton mode="register" />
+              <GoogleAuthButton mode="register" openEggLog={nextPath === EGG_LOG_ENTRY && !pendingAccountLink()} />
+              <AppleAuthButton mode="register" openEggLog={nextPath === EGG_LOG_ENTRY && !pendingAccountLink()} />
               <AuthDivider />
               <div className="space-y-4">
                 <div>

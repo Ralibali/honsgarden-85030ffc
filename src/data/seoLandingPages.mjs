@@ -26,6 +26,7 @@ export const SEO_LANDING_PAGES = {
   },
   agglogg: {
     path: '/agglogg',
+    signupHref: '/login?mode=register&next=agglogg',
     title: 'Ägglogg för höns – antal, färger och värpning | Hönsgården',
     description: 'Logga ett helt äggplock, fördela det på skalfärger och markera spräckliga ägg eller synlig bloom. Följ flockens värpning över tid.',
     eyebrow: 'Digital ägglogg',

@@ -1,3 +1,4 @@
+import { EGG_LOG_ENTRY } from '@/lib/eggLogEntry';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ function AppleLogo() {
 
 interface AppleAuthButtonProps {
   mode?: 'login' | 'register';
+  openEggLog?: boolean;
 }
 
 async function signInWithNativeApple() {
@@ -34,7 +36,7 @@ async function signInWithNativeApple() {
 }
 
 /** Native Apple sign-in. Web OAuth is not configured on honsgarden.se. */
-export default function AppleAuthButton({ mode = 'login' }: AppleAuthButtonProps) {
+export default function AppleAuthButton({ mode = 'login', openEggLog = false }: AppleAuthButtonProps) {
   const [loading, setLoading] = useState(false);
 
   // The Lovable /~oauth route is unavailable on our production web host, and
@@ -49,7 +51,7 @@ export default function AppleAuthButton({ mode = 'login' }: AppleAuthButtonProps
       trackEvent('OAuth Started', { provider: 'apple', mode });
 
       await signInWithNativeApple();
-      window.location.href = '/app';
+      window.location.href = openEggLog ? EGG_LOG_ENTRY : '/app';
     } catch (err) {
       // Closing Apple's sheet is recoverable and must not open another login flow.
       if (err && typeof err === 'object' && 'code' in err && err.code === 'SIGN_IN_CANCELED') return;

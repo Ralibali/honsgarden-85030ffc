@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { rememberEggLogOAuth } from '@/lib/eggLogEntry';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 
@@ -18,18 +19,21 @@ function GoogleLogo() {
 
 interface GoogleAuthButtonProps {
   mode?: 'login' | 'register';
+  openEggLog?: boolean;
 }
 
 /** "Fortsätt med Google" – Supabase OAuth med spårning och felhantering. */
-export default function GoogleAuthButton({ mode = 'login' }: GoogleAuthButtonProps) {
+export default function GoogleAuthButton({ mode = 'login', openEggLog = false }: GoogleAuthButtonProps) {
   const { loginWithGoogle } = useAuth();
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {
     setLoading(true);
     try {
+      rememberEggLogOAuth(openEggLog);
       await loginWithGoogle(mode);
     } catch (err) {
+      rememberEggLogOAuth(false);
       setLoading(false);
       toast({
         title: 'Google-inloggning misslyckades',
