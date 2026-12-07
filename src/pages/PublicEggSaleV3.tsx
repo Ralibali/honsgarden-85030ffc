@@ -1,3 +1,4 @@
+import { publicEggSaleTitle, publicEggSaleDescription } from '@/lib/publicEggSaleMetadata.mjs';
 import { atomicEggOrdersEnabled } from '@/lib/eggSalePricing';
 import ExternalEmbedGate from '@/components/ExternalEmbedGate';
 import { useEffect, useMemo, useState, useRef, type CSSProperties, type FormEvent } from 'react';
@@ -409,13 +410,15 @@ function PublicEggSalePage() {
 
   // Per-page SEO + structured data for indexable listings
   const seoPath = slug ? `/s/${slug}` : '/s/agg';
-  const seoTitleBase = slug ? `${sale.title} – Köp färska ägg i ${sale.location}` : 'Färska ägg till salu';
-  const seoTitle = `${seoTitleBase.length > 50 ? seoTitleBase.slice(0, 50) : seoTitleBase} | Hönsgården`.slice(0, 70);
+  const publicLocation = listing?.location?.trim() || '';
+  const seoTitle = slug ? publicEggSaleTitle(sale.title, publicLocation) : 'Färska ägg till salu | Hönsgården';
   const seoDescriptionRaw = sale.description?.replace(/\s+/g, ' ').trim() || 'Färska ägg från lokal hönsgård. Boka, hämta och betala enkelt via Hönsgården.';
-  const seoDescription = (seoDescriptionRaw.length < 60
-    ? `${seoDescriptionRaw} Hämtas i ${sale.location}. ${sale.size} ägg per karta för ${asKr(startingPrice)}.`
-    : seoDescriptionRaw
-  ).slice(0, 158);
+  const seoDescription = publicEggSaleDescription(
+    seoDescriptionRaw.length < 60
+      ? `${seoDescriptionRaw} ${sale.size} ägg per karta för ${asKr(startingPrice)}.`
+      : seoDescriptionRaw,
+    publicLocation,
+  );
 
   // Ensure absolute URLs (Schema.org requires absolute URIs for image / url)
   const toAbsolute = (u?: string | null) => {

@@ -100,9 +100,14 @@ describe('stripDuplicateTitleHeading', () => {
     expect(stripDuplicateTitleHeading(html, 'Vilka hönsraser passar bäst?')).toBe('\n<p>Text</p>');
   });
 
-  it('behåller h1 som INTE matchar titeln', () => {
+  it('behåller text och ankare när en annan huvudrubrik blir en underrubrik', () => {
     const html = '<h1 id="x">Något helt annat</h1>';
-    expect(stripDuplicateTitleHeading(html, 'Vilka hönsraser passar bäst?')).toBe(html);
+    expect(stripDuplicateTitleHeading(html, 'Vilka hönsraser passar bäst?')).toBe('<h2 id="x">Något helt annat</h2>');
+  });
+
+  it('behåller den egna artikelrubriken över importerade rubriker längre ned', () => {
+    const body = '<p>Inledning</p><h1 id="symtom">Symtom</h1><p>Text</p>';
+    expect(stripDuplicateTitleHeading(body, 'Krävproblem')).toBe('<p>Inledning</p><h2 id="symtom">Symtom</h2><p>Text</p>');
   });
 
   it('matchar oavsett HTML-taggar i rubriken', () => {

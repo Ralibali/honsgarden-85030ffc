@@ -4,7 +4,7 @@ export const SEO_LANDING_PAGES = {
   'app-for-honsagare': {
     path: '/app-for-honsagare',
     title: 'App för hönsägare – ägg, flock & foder | Hönsgården',
-    description: BRAND_DESCRIPTION,
+    description: 'Se hur du loggar ägg, skapar hönsprofiler och följer flockens foderkostnader i mobilen. Utforska verktygen och prova Hönsgården gratis.',
     eyebrow: 'Svensk app för hobbyhönsägare',
     h1: 'En app för dig som vill ha riktig koll på hönsgården',
     intro: BRAND_DESCRIPTION,

@@ -1,3 +1,5 @@
+import aboutSv from '../src/i18n/locales/sv/about.json' with { type: 'json' };
+import { publicEggSaleTitle, publicEggSaleDescription } from '../src/lib/publicEggSaleMetadata.mjs';
 import { BRAND_DESCRIPTION } from '../src/data/brandDescription.mjs';
 import { SEO_LANDING_PAGES } from '../src/data/seoLandingPages.mjs';
 import { renderSeoLandingBody } from '../src/lib/prerenderSeoLanding.mjs';
@@ -350,12 +352,12 @@ const PRODUCT_PAGES = [
 const STATIC_PAGES = [
   ...PRODUCT_PAGES,
   { path: '/', route: '', title: 'Hönsgården – svensk app för hönsägare, ägglogg och hönskalender', description: BRAND_DESCRIPTION, ogImage: '/og-image.jpg', priority: '1.0', changefreq: 'weekly' },
-  { path: '/app-for-honsagare', route: 'app-for-honsagare', title: 'App för hönsägare – håll koll på ägg, flock, foder och rutiner | Hönsgården', description: BRAND_DESCRIPTION, ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
+  { ...SEO_LANDING_PAGES['app-for-honsagare'], route: 'app-for-honsagare', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
   { path: '/agglogg', route: 'agglogg', title: 'Ägglogg – logga ägg och följ värpningen över tid | Hönsgården', description: 'Digital ägglogg för hönsägare. Logga dagens ägg snabbt, se veckotrender, jämför perioder och förstå hur flocken värper.', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
   { path: '/honskalender', route: 'honskalender', title: 'Hönskalender – planera skötsel, rutiner och hönsåret | Hönsgården', description: 'Hönskalender för svenska hönsägare. Håll koll på rengöring, foder, vatten, kvalster, ruggning, kläckning och säsongsrutiner.', ogImage: '/blog-images/chicken-coop.jpg', priority: '0.85', changefreq: 'monthly' },
   { path: '/foderkostnad-hons', route: 'foderkostnad-hons', title: 'Foderkostnad för höns – räkna kostnad per ägg | Hönsgården', description: 'Räkna ut foderkostnad för höns och kostnad per ägg. Hönsgården hjälper dig följa inköp, förbrukning och lönsamhet.', ogImage: '/blog-images/feed-varieties.jpg', priority: '0.85', changefreq: 'monthly' },
   { path: '/klackningskalender', route: 'klackningskalender', title: 'Kläckningskalender för hönsägg – följ dag 1 till 21 | Hönsgården', description: 'Digital kläckningskalender för hönsägg. Håll koll på startdatum, lysning, vändning, luftfuktighet och beräknad kläckdag.', ogImage: '/blog-images/baby-chicks.jpg', priority: '0.85', changefreq: 'monthly' },
-  { path: '/om-oss', route: 'om-oss', title: 'Om Hönsgården – Vår vision för svenska hönsägare', description: BRAND_DESCRIPTION, ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
+  { path: '/om-oss', route: 'om-oss', title: aboutSv.seo.title, description: aboutSv.seo.description, ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
   // Same title/description as the runtime page (src/pages/Guides.tsx useSeo).
   { path: '/blogg', route: 'blogg', title: 'Blogg om höns – Guider, köpguider & tips | Hönsgården', description: 'Guider och praktiska tips om höns, hönshus, foder och vardagen med en hobbyflock. Läs, planera och samla din egen erfarenhet i Hönsgården.', ogImage: '/blog-images/hens-garden.jpg', ogImageAlt: 'Höns i en vacker trädgård – Hönsgårdens blogg', priority: '0.9', changefreq: 'daily' },
   { path: '/verktyg/aggkalkylator', route: 'verktyg/aggkalkylator', title: 'Äggkalkylator – Räkna äggproduktion & foderkostnad | Hönsgården', description: 'Räkna ut din äggproduktion, foderkostnad per ägg och vinst per höna. Gratis kalkylator för svenska hönsägare.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
@@ -477,9 +479,8 @@ export function buildPublicEggSalePages(template, listings, { disallows = [], no
     const name = publicSaleText(theme.headline) || publicSaleText(listing.title) || 'Färska ägg till salu';
     const location = publicSaleText(listing.location);
     const about = publicSaleText(theme.tagline) || publicSaleText(listing.description);
-    const titleBase = `${name} – Köp färska ägg${location ? ` i ${location}` : ''}`;
-    const title = `${titleBase.slice(0, 50)} | Hönsgården`;
-    const description = (about || `${name}${location ? ` i ${location}` : ''}. Läs om gården och se aktuell information om ägg och hämtning på säljsidan.`).slice(0, 158);
+    const title = publicEggSaleTitle(name, location);
+    const description = publicEggSaleDescription(about || `${name}${location ? ` i ${location}` : ''}. Läs om gården och se aktuell information om ägg och hämtning på säljsidan.`, location);
     const photo = publicSaleImageUrl(theme.coverUrl) || publicSaleImageUrl(listing.image_url);
     const image = photo || `${BASE_URL}${DEFAULT_OG_IMAGE}`;
     const jsonLd = {
@@ -525,7 +526,7 @@ function buildStaticPage(template, page, { posts = [], calculatorHtml = '', tool
     return injectTopicBody(withHead, `<main id="main-content"><h1>${escapeHtml(page.title.split(' | ')[0])}</h1><p>${escapeHtml(page.description)}</p><p><a href="/honsraser/sussex">Om Sussex</a> · <a href="/honsraser/orpington">Om Orpington</a> · <a href="/verktyg/vad-kostar-hons">Räkna på startkostnaden</a></p></main>`);
   }
   if (page.path === '/om-oss') {
-    return injectTopicBody(withHead, '<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24"><h1>Om Hönsgården</h1><p>' + escapeHtml(BRAND_DESCRIPTION) + '</p></main>');
+    return injectTopicBody(withHead, '<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24"><h1>Om Hönsgården</h1><p>' + escapeHtml(page.description) + '</p></main>');
   }
   if (page.path === '/') {
     // Menu and footer as React renders them, so crawlers without JavaScript find the links.
@@ -728,7 +729,7 @@ function buildMarketplaceCategoryPage(template, page) {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [ { '@type': 'ListItem', position: 1, name: 'Hem', item: BASE_URL }, { '@type': 'ListItem', position: 2, name: 'Marknad', item: `${BASE_URL}/marknad` }, { '@type': 'ListItem', position: 3, name: page.h1, item: url } ] },
   ];
   const head = buildHeadGeneric({ title: page.title, description: page.metaDescription, path, ogImage: '/og-image.jpg', ogImageAlt: page.h1, ogType: 'website', jsonLd });
-  return injectHead(template, head).replace('<div id="root"></div>', `<div id="root">${renderMarketplaceCategoryBody(page)}</div>`);
+  return injectTopicBody(injectHead(template, head), renderMarketplaceCategoryBody(page));
 }
 
 function buildArticlePage(template, post, context = {}) {

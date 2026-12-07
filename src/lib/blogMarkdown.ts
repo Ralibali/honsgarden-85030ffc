@@ -222,9 +222,11 @@ export function renderBlogMarkdown(md = ''): string {
 export function stripDuplicateTitleHeading(html = '', postTitle = ''): string {
   const norm = (s: string) => String(s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
   if (!norm(postTitle)) return html;
-  return html.replace(/^\s*<(h[12])\b[^>]*>([\s\S]*?)<\/\1>/i, (full, tag, inner) =>
+  const body = html.replace(/^\s*<(h[12])\b[^>]*>([\s\S]*?)<\/\1>/i, (full, tag, inner) =>
     norm(inner) === norm(postTitle) ? '' : full,
   );
+  // The page header already owns the article title. Keep section text and anchors.
+  return body.replace(/<(\/?)h1(?=[\s>])/gi, '<$1h2');
 }
 
 export interface BreedFigure {
