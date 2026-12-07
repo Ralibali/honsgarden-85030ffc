@@ -96,16 +96,18 @@
     },
     {
       "slug": "vattenautomat-hons",
-      "title": "Vattenautomat till höns – välj rätt och håll vattnet rent",
-      "sha256": "fda43062bfaba2422acc372f9ea8453014da5b04fe66d20f4627f6610c78340c",
+      "title": "Vattenautomat till höns: välj rätt storlek och håll vattnet rent",
+      "meta_title": "Vattenautomat till höns: välj rätt storlek och håll vattnet rent",
+      "meta_description": "Välj vattenautomat efter flockens vardag. Använd en tredagarsmall för att se om problemet är volym, spill, trängsel eller is.",
+      "sha256": "03a283f346491041760d8fb6c43fbed0e7a323a749c4236d7398d46097b09649",
       "markers_html": [
-        "Vatten är det viktigaste du ger dina höns. En vuxen höna dricker ungefär en halv liter om dagen, och upp till dubbelt så mycket en varm sommardag när hon värper. Får hon för lite vatten slutar hon snabbt att värpa. En bra vattenautomat ger flocken rent vatten hela dagen och sparar dig arbete, men bara om du väljer rätt typ och storlek och håller den ren.",
-        "Elutrustningen ska vara avsedd för den aktuella djurmiljön; anlita ett registrerat elinstallationsföretag för fasta elinstallationer, och sladdar ska sitta där hönsen inte kan picka på dem. <a href=\"https://www.brandskyddsforeningen.se/globalassets/lbk/brandskydd---ditt-ansvar-2016-okt-a4.pdf\">Lantbrukets brandskyddskommitté</a> pekar på värmeanordningar och elfel som vanliga orsaker till bränder i djurstallar, så välj hellre en värmeplatta med termostat än en provisorisk lösning. Mer om vintern finns i guiden om <a href=\"/blogg/hons-pa-vintern\">höns på vintern</a>.",
-        "En bra vattenautomat sparar tid och håller flocken frisk, så länge den är rätt dimensionerad och hålls ren."
+        "Börja med att se om den vattenautomat du redan har gör sitt jobb. Vattnet ska gå att nå, det ska hålla god kvalitet och behållaren ska vara enkel att fylla och rengöra. Om det finns vatten kvar vid nästa kontroll, men botten är full av strö, hjälper det sällan att köpa en större modell. Om dryckesplatsen däremot blir tom mellan dina vanliga rundor, trots att den inte läcker, behöver du mer tillgängligt vatten eller fler fungerande drickplatser.",
+        "En vattenautomat med öppen ränna är lätt att inspektera. Du ser om det ligger fjädrar, strö eller annat skräp i vattenytan. Rännan behöver däremot gå att komma åt med en borste. Be om en bild på undersidan och insidan om du jämför modeller på nätet. Det som ser lättskött ut uppifrån kan ha en smal skarv eller en skruvdel som du behöver ta isär varje gång.",
+        "Ta med måtten på platsen, hur många som måste kunna dricka, vad du orkar bära och om reservdelar finns att få tag i. Utgå sedan från vad anteckningarna visade. Det bästa resultatet är inte en maximal vattenvolym, utan en rutin där du vet att flocken har tillgång till vatten och snabbt ser när något har ändrats."
       ],
       "cta_paths": [
-        "/blogg/hons-pa-vintern",
-        "/blogg/honsvakt-checklista-overlamning"
+        "/blogg/honsvakt-checklista-overlamning",
+        "/blogg/nar-minskar-varpningen-hos-hons"
       ]
     },
     {
