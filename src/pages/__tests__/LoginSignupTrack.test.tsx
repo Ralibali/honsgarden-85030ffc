@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { resetSignupTrackingForTests } from '@/lib/analytics';
 
@@ -49,10 +49,15 @@ function newEmailUser() {
   };
 }
 
+function EggLogLocation() {
+  return <output>Ägglogg{useLocation().search}</output>;
+}
+
 function renderLogin(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
+        <Route path="/app/eggs" element={<EggLogLocation />} />
         <Route path="/login" element={<Login />} />
         <Route path="/app" element={<p>Din hönsgård</p>} />
       </Routes>
@@ -132,6 +137,18 @@ describe('Login – Signup fires only when an account is created', () => {
       expect(login).toHaveBeenCalledTimes(1);
     });
     expect(signupCalls(plausible)).toHaveLength(0);
+  });
+
+  it('continues the winter guide to the egg entry form and records the task for email confirmation', async () => {
+    register.mockResolvedValue({ user: newEmailUser(), session: { access_token: 'test-session' } });
+    renderLogin('/login?mode=register&next=agglogg&source=blog_inline');
+    fireEvent.change(screen.getByLabelText('Namn'), { target: { value: 'Ada' } });
+    fireEvent.change(screen.getByLabelText('E-post'), { target: { value: 'ada@example.se' } });
+    fireEvent.change(screen.getByLabelText('Lösenord'), { target: { value: 'hemligt12' } });
+    fireEvent.click(screen.getByLabelText(/Jag godkänner/));
+    fireEvent.click(screen.getByRole('button', { name: /Skapa konto/i }));
+    expect(await screen.findByText('Ägglogg?log=1')).toBeInTheDocument();
+    expect(register.mock.calls[0][3]).toMatchObject({ signup_task: 'agglogg' });
   });
 
   it('takes an auto-confirmed new member directly into the app', async () => {

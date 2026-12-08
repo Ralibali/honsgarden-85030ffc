@@ -116,6 +116,16 @@ it("confirms the email exactly once under StrictMode, and never treats expiry as
     .toBeInTheDocument();
 });
 
+it("offers the egg log on the device that verifies the signup email", async () => {
+  window.history.replaceState({}, "", "/auth/confirm#token_hash=test-only&type=email");
+  mocks.verify.mockResolvedValue({
+    data: { session: {}, user: { email_confirmed_at: "2026-12-07", user_metadata: { signup_task: "agglogg" } } },
+    error: null,
+  });
+  mount(<ConfirmEmail />);
+  expect(await screen.findByRole("button", { name: "Öppna äggloggen" })).toBeInTheDocument();
+});
+
 it("clears the old session before a confirmed cross-app login", async () => {
   window.history.replaceState(
     {},

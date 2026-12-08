@@ -11,7 +11,13 @@ describe('crawlable public product landings', () => {
     expect(document.body.textContent).toContain(page.intro);
     for (const section of page.sections) expect(document.body.textContent).toContain(section.body);
     for (const faq of page.faq) expect(document.body.textContent).toContain(faq.a);
-    expect(document.querySelector('a[href="/login?mode=register"]')).not.toBeNull();
+    const links = [...document.querySelectorAll('a')].filter(a => a.getAttribute('href')?.startsWith('/login'));
+    expect(links).toHaveLength(2);
+    for (const link of links) {
+      const params = new URL(link.getAttribute('href')!, 'https://honsgarden.se').searchParams;
+      expect(params.get('mode')).toBe('register');
+      expect(params.get('next')).toBe(page.path === '/agglogg' ? 'agglogg' : null);
+    }
   });
   it('escapes shared copy instead of injecting it as markup', () => {
     const page = { ...SEO_LANDING_PAGES.agglogg, intro: '<script>bad()</script>' };

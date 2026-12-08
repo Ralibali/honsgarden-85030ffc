@@ -24,6 +24,7 @@ interface LandingPageData {
   h1: string;
   intro: string;
   primaryCta: string;
+  signupHref?: string;
   secondaryCta: string;
   heroBullets: string[];
   sections: { title: string; body: string; bullets?: string[] }[];
@@ -91,7 +92,7 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
               </p>
               <div className="flex flex-col sm:flex-row gap-3 mb-5">
                 <Button asChild size="lg" className="h-12 px-7 gap-2 rounded-xl">
-                  <a href="/login?mode=register">{page.primaryCta}<ArrowRight className="h-4 w-4" /></a>
+                  <a href={page.signupHref ?? "/login?mode=register"}>{page.primaryCta}<ArrowRight className="h-4 w-4" /></a>
                 </Button>
                 <Button asChild variant="outline" size="lg" className="h-12 px-7 rounded-xl border-primary/30 text-primary hover:bg-primary/5">
                   <a href={page.secondaryCta.includes('foder') ? '/foderkostnad-hons' : page.secondaryCta.includes('ägg') || page.secondaryCta.includes('äggloggen') ? '/agglogg' : page.secondaryCta.includes('hönskalender') ? '/honskalender' : '/app-for-honsagare'}>{page.secondaryCta}</a>
@@ -193,7 +194,7 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
               Du behöver inte fylla i allt direkt. Börja med dagens ägg eller din första höna, så växer Hönsgården med din flock.
             </p>
             <Button asChild size="lg" className="h-12 px-8 rounded-xl gap-2">
-              <a href="/login?mode=register">Skapa konto gratis<ArrowRight className="h-4 w-4" /></a>
+              <a href={page.signupHref ?? "/login?mode=register"}>Skapa konto gratis<ArrowRight className="h-4 w-4" /></a>
             </Button>
           </div>
         </div>
