@@ -21,8 +21,11 @@ const EggSalesOverview = lazy(() => import('@/components/EggSalesOverview'));
 const PUBLIC_APP_URL = String(import.meta.env.VITE_PUBLIC_APP_URL || 'https://honsgarden.se').replace(/\/+$/, '');
 const TAB_NAMES = ['overview', 'listings', 'basket', 'sales'] as const;
 
-function bookingLink(listingId?: string) {
-  return `/app/egg-sales/dashboard?tab=bookings${listingId ? `&listing=${encodeURIComponent(listingId)}` : ''}`;
+function sellerDashboardLink(listingId?: string, tab: 'bookings' | 'pickups' = 'bookings', bookingId?: string) {
+  const query = new URLSearchParams({ tab });
+  if (listingId) query.set('listing', listingId);
+  if (bookingId) query.set('booking', bookingId);
+  return `/app/egg-sales/dashboard?${query}`;
 }
 
 export default function EggSalesProV7() {
@@ -77,7 +80,7 @@ export default function EggSalesProV7() {
       <header className="egg-seller__header">
         <h1 id="egg-seller-title">Agdas äggbod</h1>
         <div className="egg-seller__actions">
-          <Button asChild variant="outline"><Link to={bookingLink(primary?.id)}>Bokningar <span className="egg-seller__plus">Plus</span></Link></Button>
+          <Button asChild variant="outline"><Link to={sellerDashboardLink(primary?.id)}>Bokningar <span className="egg-seller__plus">Plus</span></Link></Button>
           <CreateEggSaleListingDialog onCreated={(listing) => navigateTab('overview', listing.id)} trigger={<Button><Plus size={16} aria-hidden="true" /> Skapa säljsida</Button>} />
         </div>
       </header>
@@ -127,12 +130,13 @@ export default function EggSalesProV7() {
                 </section>
 
                 <section className="egg-seller__panel" aria-labelledby="egg-seller-bookings-title">
-                  <div className="egg-seller__section-heading"><h2 id="egg-seller-bookings-title">Nästa att göra</h2><Link to={bookingLink(primary?.id)}>Alla bokningar <ArrowUpRight size={16} aria-hidden="true" /></Link></div>
+                  <div className="egg-seller__section-heading"><h2 id="egg-seller-bookings-title">Nästa att göra</h2><Link to={sellerDashboardLink(primary?.id)}>Alla bokningar <ArrowUpRight size={16} aria-hidden="true" /></Link></div>
                   {bookingsQuery.isSuccess && (queue.length ? <ul className="egg-seller__booking-list">
                     {queue.map((booking) => <PendingBooking key={booking.id} booking={booking} listing={listings.find((listing) => listing.id === booking.listing_id)} />)}
                   </ul> : <div className="egg-seller__empty"><Check size={26} strokeWidth={1.4} aria-hidden="true" /><p>{bookings.length ? 'Inga bokningar väntar på dig.' : 'Inga bokningar ännu.'}</p>{!bookings.length && primary?.is_active && !isSellerListingExpired(primary, now) && <p>Din säljsida är redo att delas.</p>}</div>)}
                   {(bookingsQuery.isPending || bookingsQuery.isError) && <p className="egg-seller__muted">{bookingsQuery.isPending ? 'Hämtar bokningar…' : 'Uppdatera bokningarna för att se vad som väntar.'}</p>}
                   <nav className="egg-seller__tools" aria-label="Fler säljverktyg">
+                    {primary && <Link to={sellerDashboardLink(primary.id, 'pickups')}><PackageCheck size={17} aria-hidden="true" /><span>Öppna hämtlistan</span><span className="egg-seller__plus">Plus</span><ChevronRight size={16} aria-hidden="true" /></Link>}
                     <button onClick={() => navigateTab('sales')}><BookOpenCheck size={17} aria-hidden="true" /><span>Registrera en direktförsäljning</span><ChevronRight size={16} aria-hidden="true" /></button>
                     <button onClick={() => navigateTab('basket')}><ShoppingBasket size={17} aria-hidden="true" /><span>Publicera ägg från korgen</span><ChevronRight size={16} aria-hidden="true" /></button>
                     <Link to={`/app/egg-sales/anpassa${primary ? `?listing=${encodeURIComponent(primary.id)}` : ''}`}><Palette size={17} aria-hidden="true" /><span>Anpassa säljsidan</span><span className="egg-seller__plus">Plus</span><ChevronRight size={16} aria-hidden="true" /></Link>
@@ -161,5 +165,5 @@ function PendingBooking({ booking, listing }: { booking: SellerBooking; listing?
   const isNew = ['pending', 'reserved'].includes(booking.status);
   const label = isNew ? 'Att bekräfta' : booking.status === 'picked_up' ? 'Hämtad · Obetald' : booking.status === 'packed' ? 'Packad · Väntar på hämtning' : 'Att lämna ut';
   const Icon = isNew ? Clock : PackageCheck;
-  return <li><Link to={bookingLink(booking.listing_id)}><Icon size={18} aria-hidden="true" /><span><strong>{booking.customer_name || 'Kund'}</strong><small>{booking.packs} {booking.packs === 1 ? 'karta' : 'kartor'} · {formatSellerKr(bookingTotal(booking, listing))}</small><small>{label}</small></span><ChevronRight size={16} aria-hidden="true" /></Link></li>;
+  return <li><Link to={sellerDashboardLink(booking.listing_id, 'bookings', booking.id)}><Icon size={18} aria-hidden="true" /><span><strong>{booking.customer_name || 'Kund'}</strong><small>{booking.packs} {booking.packs === 1 ? 'karta' : 'kartor'} · {formatSellerKr(bookingTotal(booking, listing))}</small><small>{label}</small></span><ChevronRight size={16} aria-hidden="true" /></Link></li>;
 }
