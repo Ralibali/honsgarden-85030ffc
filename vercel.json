@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/priser",
-      "destination": "/index.html"
+      "destination": "/priser/index.html"
     },
     {
       "source": "/s/bergs-agg",
