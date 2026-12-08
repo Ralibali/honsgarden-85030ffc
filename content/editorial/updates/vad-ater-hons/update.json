@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "vad-ater-hons",
+  "previous_sha256": "cf0d65169d16df996b19da094371460837fcccdd5f3e9f67d5586ba6343a58db",
+  "exported_at": "2026-12-08T12:23:32.920931+00:00",
+  "reason": "Den äldre artikeln dubblerar foderguiden och innehåller odokumenterade erfarenhets- och hälsopåståenden samt motstridiga råd om matrester. Den nya köpvägledningen behåller adressen och leder frågor om kost till den granskade foderguiden.",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-08T12:23:32.920931+00:00",
+  "source_urls": [
+    "https://jordbruksverket.se/djur/foder-och-produkter-fran-djur/foder/tillverka-foder-och-statistik-om-foder/tillverka-foder",
+    "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/skotsel-och-stallmiljo"
+  ],
+  "previous": {
+    "title": "Vad äter höns? Komplett guide till foder, godsaker och vad de inte får äta",
+    "meta_title": "Vad äter höns? Komplett guide till foder, godsaker och vad de inte får äta",
+    "meta_description": "Vad äter höns egentligen? Allt om grundfoder, godsaker, förbjuden mat och näringsbehov. Guide från en erfaren uppfödare med 10+ år av erfarenhet.",
+    "excerpt": "Vad äter höns egentligen? Allt om grundfoder, godsaker, förbjuden mat och näringsbehov – från en erfaren uppfödare med 10+ år av erfarenhet.",
+    "tags": [
+      "vad äter höns",
+      "höns foder",
+      "höns mat",
+      "vad får höns inte äta",
+      "snäckskal höns",
+      "maggrus höns",
+      "värpfoder"
+    ]
+  },
+  "next": {
+    "title": "Köpa hönsfoder – så läser du etiketten och jämför säckar",
+    "meta_title": "Köpa hönsfoder – jämför helfoder, säckstorlek och kilopris",
+    "meta_description": "Lär dig läsa fodersäckens etikett, skilja på helfoder och kompletteringsfoder och jämföra kilopris med frakt. Med inköpsexempel och en enkel checklista.",
+    "excerpt": "Vad betyder helfoder på etiketten och vad kostar säcken när frakten ingår? Jämför två foder med samma användning och spara rätt uppgifter när du öppnar säcken.",
+    "tags": [
+      "hönsfoder",
+      "värpfoder",
+      "helfoder",
+      "foderkostnad",
+      "fodermärkning"
+    ]
+  }
+}
