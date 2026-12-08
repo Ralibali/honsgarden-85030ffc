@@ -1,7 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
-const APP_URL = "https://honsgarden.se/app/settings";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -61,43 +60,46 @@ Deno.serve(async (req) => {
     if (!feedbackId || !message) return json({ error: "Missing fields" }, 400);
     if (message.length > 5_000) return json({ error: "Message too long" }, 413);
 
-    const { data: feedback, error: feedbackError } = await admin
+    const { data: feedback, error: updateError } = await admin
       .from("feedback")
-      .select("id, user_id")
+      .update({
+        admin_reply: message,
+        admin_reply_at: new Date().toISOString(),
+        status: "resolved",
+      })
       .eq("id", feedbackId)
+      .select("id, user_id")
       .maybeSingle();
-    if (feedbackError) return json({ error: "Could not load feedback" }, 503);
+    if (updateError) return json({ error: "Could not save reply" }, 503);
     if (!feedback?.user_id) return json({ error: "Feedback not found" }, 404);
+
+    const feedbackPath = `/app/feedback?arende=${encodeURIComponent(feedback.id)}`;
+    const preview = Array.from(message).slice(0, 160).join("");
+    const { error: notificationError } = await admin.from("user_notifications").insert({
+      user_id: feedback.user_id,
+      type: "system",
+      title: "Svar på din feedback 💬",
+      body: preview.length < message.length ? `${preview}…` : message,
+      link: feedbackPath,
+      metadata: { feedback_id: feedback.id, kind: "feedback_reply" },
+    });
+    const notificationCreated = !notificationError;
+    if (notificationError) console.error("[reply-feedback] notification failed", notificationError.message);
 
     const { data: recipient, error: recipientError } = await admin
       .from("profiles")
       .select("email, display_name")
       .eq("user_id", feedback.user_id)
       .maybeSingle();
-    if (recipientError) return json({ error: "Could not load recipient" }, 503);
-    if (!recipient?.email) return json({ error: "Recipient has no email" }, 400);
+    if (recipientError) {
+      console.error("[reply-feedback] recipient lookup failed", recipientError.message);
+      return json({ success: true, notificationCreated, emailStatus: "failed" });
+    }
+    if (!recipient?.email) return json({ success: true, notificationCreated, emailStatus: "unavailable" });
 
+    const feedbackUrl = `https://honsgarden.se${feedbackPath}`;
     const displayName = escapeHtml(recipient.display_name || recipient.email.split("@")[0]);
     const safeMessage = escapeHtml(message);
-    const messageId = `feedback-reply-${feedbackId}-${Date.now()}`;
-
-    const { error: updateError } = await admin.from("feedback").update({
-      admin_reply: message,
-      admin_reply_at: new Date().toISOString(),
-      status: "resolved",
-    }).eq("id", feedbackId);
-    if (updateError) return json({ error: "Could not save reply" }, 503);
-
-    const { error: notificationError } = await admin.from("user_notifications").insert({
-      user_id: feedback.user_id,
-      type: "system",
-      title: "Svar på din feedback 💬",
-      body: message.length > 160 ? `${message.slice(0, 160)}…` : message,
-      link: "/app/settings",
-      metadata: { feedback_id: feedbackId, kind: "feedback_reply" },
-    });
-    if (notificationError) console.error("[reply-feedback] notification failed", notificationError.message);
-
     const html = `
 <div style="font-family:'Inter',Arial,sans-serif;max-width:540px;padding:36px 28px;background:#ffffff;">
   <img src="${LOGO_URL}" width="140" alt="Hönsgården" style="margin:0 0 28px;" />
@@ -107,7 +109,7 @@ Deno.serve(async (req) => {
   <div style="background:#f2f8f2;border-left:4px solid #3a6b35;border-radius:0 12px 12px 0;padding:16px 20px;margin:0 0 24px;">
     <p style="font-size:14px;color:#453d36;line-height:1.7;margin:0;white-space:pre-wrap;">${safeMessage}</p>
   </div>
-  <a href="${APP_URL}" style="background-color:#3a6b35;color:#faf8f4;font-size:15px;font-weight:600;border-radius:14px;padding:14px 28px;text-decoration:none;display:inline-block;">Se ditt ärende i appen →</a>
+  <a href="${feedbackUrl}" style="background-color:#3a6b35;color:#faf8f4;font-size:15px;font-weight:600;border-radius:14px;padding:14px 28px;text-decoration:none;display:inline-block;">Se ditt ärende i appen →</a>
   <p style="font-size:12px;color:#999;margin:32px 0 0;line-height:1.5;">Du får detta mejl för att du skickade feedback via Hönsgården.</p>
 </div>`;
 
@@ -120,16 +122,15 @@ Deno.serve(async (req) => {
         sender_domain: "notify.honsgarden.se",
         subject: "Svar på din feedback – Hönsgården 💬",
         html,
-        text: `Hej ${recipient.display_name || recipient.email.split("@")[0]}! Tack för din feedback. Svar: ${message}`,
+        text: `Hej ${recipient.display_name || recipient.email.split("@")[0]}! Tack för din feedback. Svar: ${message}\n\nSe ditt ärende i appen: ${feedbackUrl}`,
         purpose: "transactional",
         label: "feedback-reply",
-        message_id: messageId,
+        message_id: `feedback-reply-${feedback.id}-${Date.now()}`,
         queued_at: new Date().toISOString(),
       },
     });
-    if (queueError) return json({ error: "Could not queue email" }, 503);
-
-    return json({ success: true });
+    if (queueError) console.error("[reply-feedback] email queue failed", queueError.message);
+    return json({ success: true, notificationCreated, emailStatus: queueError ? "failed" : "queued" });
   } catch (error) {
     console.error("[reply-feedback]", error);
     return json({ error: "Unexpected error" }, 500);

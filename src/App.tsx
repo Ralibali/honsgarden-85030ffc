@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import FarmQueryProvider from '@/components/FarmQueryProvider';
-import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { isNativePlatform } from '@/lib/nativePlatform';
 import SeoCanonical from "./components/SeoCanonical";
@@ -134,8 +134,34 @@ const LoadingFallback = () => <SuspenseFallback fullScreen />;
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
+  const { pathname, search } = useLocation();
+  const caseId = pathname === '/app/feedback' ? new URLSearchParams(search).get('arende') : null;
+  const pendingKey = 'feedback-case-after-login';
+  // Google och de inbyggda apparna återkommer till /app efter inloggning.
+  let pendingCase: string | undefined;
+  if (!loading && isAuthenticated && pathname === '/app') {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(pendingKey) ?? 'null');
+      if (saved?.expires > Date.now() && typeof saved.id === 'string') pendingCase = saved.id;
+    } catch { /* Lagring kan vara avstängd. */ }
+  }
+  React.useEffect(() => {
+    if (loading) return;
+    try {
+      if (!isAuthenticated && caseId) {
+        sessionStorage.setItem(pendingKey, JSON.stringify({ id: caseId, expires: Date.now() + 30 * 60_000 }));
+      } else {
+        sessionStorage.removeItem(pendingKey);
+      }
+    } catch { /* Lösenordsinloggning behåller ärendet i länken. */ }
+  }, [isAuthenticated, loading, caseId, pathname]);
+
   if (loading) return <LoadingFallback />;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    const login = caseId ? `/login?mode=login&next=feedback&arende=${encodeURIComponent(caseId)}` : '/login';
+    return <Navigate to={login} replace />;
+  }
+  if (pendingCase) return <Navigate to={`/app/feedback?arende=${encodeURIComponent(pendingCase)}`} replace />;
   return <>{children}</>;
 }
 
