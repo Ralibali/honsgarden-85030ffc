@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 // The newsletter form imports the client; rendering never calls it.
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
-import { forSwedishSite, PUBLIC_TOOL_PAGES, renderLandingNavigation, renderPublicTools, renderHomeIntroduction } from '../../../scripts/render-public-pages';
+import { forSwedishSite, PUBLIC_TOOL_PAGES, renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices } from '../../../scripts/render-public-pages';
 import { extractH1Texts, renderHomeTopicBody } from '@/lib/prerenderTopicPages';
 
 // Same environment as the build: no window, so the markup is what crawlers get before JavaScript.
@@ -22,6 +22,12 @@ describe('prerendered tool pages and landing menu', () => {
       expect(html).not.toMatch(/opacity:0|Honsgarden/);
       expect(html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length).toBeGreaterThan(120);
     }
+  });
+
+  it('shows current plans and trial terms on the pricing page before JavaScript', () => {
+    const html = renderPublicPrices();
+    expect(extractH1Texts(html)).toEqual(['Välj det som passar din hönsgård']);
+    for (const term of ['0 kr', '39 kr/mån', '299 kr/år', '7 dagar', 'utan kortuppgifter']) expect(html).toContain(term);
   });
 
   it('renders the landing menu and the footer with Swedish labels', () => {

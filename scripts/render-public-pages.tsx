@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom/server';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
+import Prices from '../src/pages/Prices';
 import LandingNavbar from '../src/components/LandingNavbar';
 import LandingFooter from '../src/components/LandingFooter';
 import LandingHeroV3 from '../src/components/landing/LandingHeroV3';
@@ -65,6 +66,10 @@ export function renderLandingNavigation(): { navbar: string; footer: string } {
     navbar: render('/', <LandingNavbar />),
     footer: render('/', <I18nextProvider i18n={swedishFooterTranslations()}><LandingFooter /></I18nextProvider>),
   };
+}
+
+export function renderPublicPrices(): string {
+  return render('/priser', <I18nextProvider i18n={swedishFooterTranslations()}><Prices /></I18nextProvider>);
 }
 
 /** Reuse the visible home introduction before the client starts. */

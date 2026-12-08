@@ -1,4 +1,5 @@
 import { BRAND_DESCRIPTION } from '@/data/brandDescription.mjs';
+import { formatPlanPrice, PLANS } from '@/lib/entitlements';
 import { ArrowRight } from 'lucide-react';
 
 function trackHeroCta() {
@@ -34,7 +35,9 @@ export default function LandingHeroV3() {
           </a>
           <a href="/demo" className="yard-demo-link">Prova utan konto</a>
         </div>
-        <p className="yard-trial">7 dagar med Plus ingår. Inga kortuppgifter.</p>
+        <p className="yard-trial">Prova Plus i 7 dagar utan kort. <a href="/priser" className="underline">
+          Därefter väljer du Gratis eller Plus för {formatPlanPrice(PLANS.plus_monthly)} eller {formatPlanPrice(PLANS.plus_yearly)}.
+        </a></p>
       </div>
     </section>
   );

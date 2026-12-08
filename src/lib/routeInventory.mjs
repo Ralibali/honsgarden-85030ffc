@@ -193,7 +193,8 @@ export function buildVercelRewrites() {
   const rewrites = [];
   for (const route of STATIC_PUBLIC_ROUTES) {
     if (route === '/') continue; // served from dist/index.html by the filesystem
-    rewrites.push({ source: route, destination: '/index.html' });
+    const destination = route === '/priser' ? '/priser/index.html' : '/index.html';
+    rewrites.push({ source: route, destination });
   }
   for (const route of DYNAMIC_PUBLIC_ROUTES) {
     // Retired paths fall through to the host's real filesystem 404.

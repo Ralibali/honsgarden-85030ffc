@@ -30,8 +30,8 @@ describe('sitemapPolicy', () => {
     const appRules = [...robotsTxt.matchAll(/^Disallow:\s+(\S+)/gm)]
       .map((match) => match[1])
       .filter((rule) => rule.startsWith('/app'));
-    expect(appRules).toHaveLength(7);
-    expect(appRules.every((rule) => rule === '/app/')).toBe(true);
+    expect(robotsTxt.match(/^User-agent: .+$/gm)).toEqual(['User-agent: *']);
+    expect(appRules).toEqual(['/app/']);
     expect(robotsTxt).not.toMatch(/^Disallow:\s*\/app\s*$/m);
     expect(robotsTxt).toMatch(/^Disallow:\s*\/login\s*$/m);
 

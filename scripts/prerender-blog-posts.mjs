@@ -351,6 +351,7 @@ const PRODUCT_PAGES = [
 
 const STATIC_PAGES = [
   ...PRODUCT_PAGES,
+  { path: '/priser', route: 'priser', title: 'Priser – Gratis och Plus | Hönsgården', description: 'Börja gratis. Plus kostar 39 kr/mån eller 299 kr/år. Nya konton får prova Plus i 7 dagar utan kortuppgifter.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
   { path: '/', route: '', title: 'Hönsgården – svensk app för hönsägare, ägglogg och hönskalender', description: BRAND_DESCRIPTION, ogImage: '/og-image.jpg', priority: '1.0', changefreq: 'weekly' },
   { ...SEO_LANDING_PAGES['app-for-honsagare'], route: 'app-for-honsagare', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
   { path: '/agglogg', route: 'agglogg', title: 'Ägglogg – logga ägg och följ värpningen över tid | Hönsgården', description: 'Digital ägglogg för hönsägare. Logga dagens ägg snabbt, se veckotrender, jämför perioder och förstå hur flocken värper.', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
@@ -505,7 +506,7 @@ ${about ? `<p class="leading-relaxed mb-6">${escapeHtml(about)}</p>` : ''}
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
-function buildStaticPage(template, page, { posts = [], calculatorHtml = '', toolPages = {}, landingNavigation = null, homeIntroduction = '' } = {}) {
+function buildStaticPage(template, page, { posts = [], calculatorHtml = '', publicPages = {}, landingNavigation = null, homeIntroduction = '' } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
   if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts, landingNavigation);
@@ -533,8 +534,8 @@ function buildStaticPage(template, page, { posts = [], calculatorHtml = '', tool
     const body = landingNavigation ? landingNavigation.navbar + renderHomeTopicBody(homeIntroduction) + landingNavigation.footer : renderHomeTopicBody(homeIntroduction);
     return injectTopicBody(withHead, body);
   }
-  if (toolPages[page.path]) {
-    return injectTopicBody(withHead, toolPages[page.path]);
+  if (publicPages[page.path]) {
+    return injectTopicBody(withHead, publicPages[page.path]);
   }
   if (landing) {
     const body = renderSeoLandingBody(landing, page.path === '/foderkostnad-hons' ? calculatorHtml : '');
@@ -679,12 +680,12 @@ async function loadPublicContent() {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
     const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
-    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
+    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
     return {
       orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
       breedGuides: renderBreedGuides(),
       calculatorHtml: renderFeedCalculator(),
-      toolPages: renderPublicTools(),
+      publicPages: { ...renderPublicTools(), '/priser': renderPublicPrices() },
       landingNavigation: renderLandingNavigation(),
       homeIntroduction: renderHomeIntroduction(),
     };
@@ -827,7 +828,7 @@ async function main() {
   let posts = [];
   // Sammanslagna artiklar (blogConsolidation.mjs): bara redirect-stubbar.
   let consolidatedPosts = [];
-  const { orter, breedGuides, calculatorHtml, toolPages, landingNavigation, homeIntroduction } = await loadPublicContent();
+  const { orter, breedGuides, calculatorHtml, publicPages, landingNavigation, homeIntroduction } = await loadPublicContent();
   let activeListings = null; // null = okänd likviditet → fail-open
   const regulationSlugs = new Set(REGULATION_GUIDES.map((g) => g.slug));
 
@@ -850,7 +851,7 @@ async function main() {
 
 
   await runStep('static-pages', async () => {
-    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, toolPages, landingNavigation, homeIntroduction }));
+    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, publicPages, landingNavigation, homeIntroduction }));
     await writeRoute('terms', buildTermsPage(pageTemplate));
   });
 
