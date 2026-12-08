@@ -41,38 +41,21 @@ serve(async (req) => {
   console.log("[stripe-webhook] event:", event.type, event.id);
 
   try {
-    async function userIdFromCustomer(customerId: string): Promise<string | null> {
-      const customer = await stripe.customers.retrieve(customerId);
-      if (!("deleted" in customer && customer.deleted)) {
-        const metaUserId = (customer as Stripe.Customer).metadata?.supabase_user_id;
-        if (metaUserId) return metaUserId;
-      }
-      const { data: byCustomer } = await supabase
-        .from("profiles")
-        .select("user_id")
-        .eq("stripe_customer_id", customerId)
-        .maybeSingle();
-      if (byCustomer?.user_id) return byCustomer.user_id;
-      if (!("deleted" in customer && customer.deleted)) {
-        const email = (customer as Stripe.Customer).email;
-        if (email) {
-          const { data: byEmail } = await supabase.auth.admin.listUsers();
-          const match = byEmail?.users?.find((u) => u.email?.toLowerCase() === email.toLowerCase());
-          if (match) return match.id;
-        }
-      }
-      return null;
-    }
-
     async function syncSubscription(eventSub: Stripe.Subscription) {
       // Notifications can arrive out of order. Read the current Stripe state.
       const observedAt = new Date().toISOString();
       const sub = await stripe.subscriptions.retrieve(eventSub.id);
       if (!isPlusSubscription(sub, plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY")))) return;
       const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
-      const userId =
-        sub.metadata?.supabase_user_id ||
-        (await userIdFromCustomer(customerId));
+      const customer = await stripe.customers.retrieve(customerId);
+      if (customer.deleted) return;
+      if (customer.metadata.billing_app && customer.metadata.billing_app !== "honsgarden") return;
+      const subscriptionOwner = sub.metadata.supabase_user_id;
+      const customerOwner = customer.metadata.supabase_user_id;
+      if (subscriptionOwner && customerOwner && subscriptionOwner !== customerOwner) {
+        throw new Error("Billing ownership must be reconciled");
+      }
+      const userId = subscriptionOwner || customerOwner;
       if (!userId) {
         console.warn("[stripe-webhook] could not map subscription", sub.id, "to user");
         return;

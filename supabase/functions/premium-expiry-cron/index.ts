@@ -1,3 +1,5 @@
+import { listPlusSubscriptions, verifiedCustomers } from "../_shared/billingIdentity.ts";
+import { plusPriceIds } from "../_shared/stripeBilling.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { cronRequestAllowed } from "../_shared/cronAuth.ts";
@@ -56,13 +58,13 @@ Deno.serve(async (req) => {
     let downgraded = 0;
     let skipped = 0;
 
+    const prices = plusPriceIds(Deno.env.get("STRIPE_PRICE_MONTHLY"), Deno.env.get("STRIPE_PRICE_YEARLY"));
     for (const profile of expiredProfiles) {
       try {
-        // Finns en prenumeration som ger åtkomst? Kunden slås upp både via
-        // sparat kund-id och e-post, och trialing/past_due inom perioden
-        // räknas, precis som i webhooken. Annars kan en betalande kund
-        // nedgraderas när en webhook har missats.
-        const { entitled, periodEnd } = await stripeEntitlement(stripe, profile);
+        const identity = await verifiedCustomers(stripe, { id: profile.user_id, email: profile.email }, profile.stripe_customer_id, prices);
+        if (identity.needsReview) { skipped++; continue; }
+        const subscriptions = await listPlusSubscriptions(stripe, identity.ids, prices);
+        const { entitled, periodEnd } = stripeEntitlement(subscriptions);
         if (entitled) {
           if (periodEnd) {
             const { error: extendError } = await supabase
