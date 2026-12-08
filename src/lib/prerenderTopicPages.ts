@@ -17,6 +17,9 @@ export const CTR_DOCUMENT_TITLES: Record<string, string> = {
   '/honsraser/sussex': 'Sussex höns – äggfärg, vanliga färger och ~200 ägg/år | Hönsgården',
   '/honsraser/araucana': 'Araucana – hönan som värper blå ägg, ~200 per år | Hönsgården',
   '/honsraser/hedemorahona': 'Hedemorahöna – vintertålig svensk lantras från Dalarna | Hönsgården',
+  '/honsraser/brahma': 'Brahma höns – storlek, ägg och skötsel | Hönsgården',
+  '/honsraser/maran': 'Maran (Marans) höns – mörkbruna ägg och skötsel | Hönsgården',
+  '/honsraser/skansk-blommehona': 'Skånsk blommehöna – ägg, temperament och skötsel | Hönsgården',
   '/blogg/foder-till-hons-guide': 'Vad äter höns? Foder, mängd per dag och vad de inte får äta',
   '/blogg/berakna-foderkostnad-for-hons': 'Beräkna foderkostnad för höns – kalkyl för din flock | Hönsgården',
 };
