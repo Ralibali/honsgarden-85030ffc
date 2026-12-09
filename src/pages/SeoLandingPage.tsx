@@ -27,6 +27,7 @@ interface LandingPageData {
   secondaryCta: string;
   heroBullets: string[];
   sections: { title: string; body: string; bullets?: string[] }[];
+  editorialHtml?: string;
   practicalTips: string[];
   faq: { q: string; a: string }[];
 }
@@ -130,8 +131,11 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
         </div>
       </section>
       {pageKey === 'foderkostnad-hons' && <FeedCostCalculator />}
+      {page.editorialHtml && (
+        <article className="container max-w-3xl mx-auto px-5 sm:px-6 py-10 sm:py-14 space-y-5 leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: page.editorialHtml }} />
+      )}
 
-      <section className="py-14 sm:py-20 bg-background">
+      {page.sections.length > 0 && <section className="py-14 sm:py-20 bg-background">
         <div className="container max-w-5xl mx-auto px-5 sm:px-6 space-y-5">
           {page.sections.map((section, index) => (
             <motion.article key={section.title} {...fadeUp(index * 0.06)} className="rounded-3xl border border-border bg-card p-5 sm:p-7 shadow-sm">
@@ -147,7 +151,7 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
             </motion.article>
           ))}
         </div>
-      </section>
+      </section>}
 
       <section className="py-14 sm:py-20" style={{ background: 'linear-gradient(180deg, hsl(var(--secondary)/0.25), hsl(var(--background)))' }}>
         <div className="container max-w-5xl mx-auto px-5 sm:px-6">
