@@ -105,6 +105,9 @@ export default function ConfirmEmail() {
               <Button asChild>
                 <Link to="/login?mode=login">Till inloggningen</Link>
               </Button>
+              <Button asChild variant="outline">
+                <Link to="/login?mode=confirm">Skicka nytt bekräftelsemejl</Link>
+              </Button>
             </>
           )}
       </section>

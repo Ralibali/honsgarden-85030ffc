@@ -1,9 +1,10 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, TrendingUp, Users, CreditCard, ArrowDownRight, DollarSign, Calendar } from 'lucide-react';
+import { TrendingUp, Users, CreditCard, ArrowDownRight, DollarSign, Calendar } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import QueryNotice from '@/components/QueryNotice';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
 interface RevenueData {
@@ -38,7 +39,7 @@ function formatMonth(ym: string) {
 }
 
 export default function RevenueDashboard() {
-  const { data, isLoading, error } = useQuery<RevenueData>({
+  const { data, isLoading, error, refetch } = useQuery<RevenueData>({
     queryKey: ['admin-revenue'],
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke('admin-revenue');
@@ -50,21 +51,11 @@ export default function RevenueDashboard() {
   });
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <QueryNotice loading title="Hämtar intäktsdata…" />;
   }
 
   if (error || !data) {
-    return (
-      <Card className="border-destructive/30">
-        <CardContent className="p-4 text-center text-sm text-destructive">
-          Kunde inte hämta intäktsdata: {(error as Error)?.message ?? 'Okänt fel'}
-        </CardContent>
-      </Card>
-    );
+    return <QueryNotice title="Kunde inte läsa intäktsdata" onRetry={() => { void refetch(); }} />;
   }
 
   const kpis = [

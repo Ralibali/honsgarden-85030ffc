@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ResetPassword from '@/pages/ResetPassword';
 
@@ -41,6 +41,7 @@ describe('ResetPassword – tom och giltig länk', () => {
     vi.clearAllMocks();
     authCallback = null;
     getSession.mockResolvedValue({ data: { session: null } });
+    updateUser.mockResolvedValue({ error: null });
     setLocation('/reset-password');
   });
 
@@ -53,11 +54,10 @@ describe('ResetPassword – tom och giltig länk', () => {
 
     expect(screen.getByText('Länken saknas eller är ogiltig')).toBeInTheDocument();
     expect(screen.queryByText('Verifierar länk…')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Tillbaka till inloggning' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Begär en ny länk' })).toHaveAttribute(
       'href',
-      '/login?mode=login',
+      '/login?mode=forgot',
     );
-    expect(screen.getByText(/Glömt lösenord/)).toBeInTheDocument();
     expect(getSession).not.toHaveBeenCalled();
   });
 
@@ -101,5 +101,27 @@ describe('ResetPassword – tom och giltig länk', () => {
     renderPage();
 
     expect(await screen.findByLabelText('Nytt lösenord')).toBeInTheDocument();
+  });
+
+  it('handles a failed session read without an unhandled rejection', async () => {
+    getSession.mockRejectedValue(new Error('Offline'));
+    setLocation('/reset-password?code=pkce-code');
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Länken saknas eller är ogiltig');
+  });
+
+  it('keeps entered passwords on save failure and offers a deliberate next step on success', async () => {
+    getSession.mockResolvedValue({ data: { session: { access_token: 'sess' } } });
+    updateUser.mockResolvedValueOnce({ error: new Error('Tillfälligt fel') });
+    setLocation('/reset-password?code=pkce-code');
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('Nytt lösenord'), { target: { value: 'nytt-losenord' } });
+    fireEvent.change(screen.getByLabelText('Bekräfta lösenord'), { target: { value: 'nytt-losenord' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Uppdatera lösenord' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tillfälligt fel');
+    expect(screen.getByLabelText('Nytt lösenord')).toHaveValue('nytt-losenord');
+    fireEvent.click(screen.getByRole('button', { name: 'Uppdatera lösenord' }));
+    expect(await screen.findByRole('link', { name: 'Öppna min hönsgård' })).toHaveAttribute('href', '/app');
+    expect(screen.queryByLabelText('Nytt lösenord')).not.toBeInTheDocument();
   });
 });

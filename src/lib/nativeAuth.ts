@@ -1,6 +1,8 @@
 import { isNativeAndroid, isNativePlatform } from '@/lib/nativePlatform';
 import { ANDROID_APPLICATION_ID, IOS_APPLICATION_ID } from '@/lib/nativeAppIds';
 import { supabase } from '@/integrations/supabase/client';
+import { clearPendingAuthDestination, pendingAuthDestination } from '@/lib/authDestination';
+import { pendingAccountLink } from '@/lib/linkedApps';
 
 export function getNativeAuthRedirect(recovery = false): string {
   const appId = isNativeAndroid() ? ANDROID_APPLICATION_ID : IOS_APPLICATION_ID;
@@ -45,13 +47,17 @@ export function initializeNativeAuth(): Promise<void> {
       try {
         const callback = parseNativeAuthCallback(raw);
         if (!callback) return;
+        // SIGNED_IN may already navigate Login while the native browser closes.
+        const destination = callback.recovery ? '/reset-password'
+          : pendingAccountLink() ? '/auth/connect' : pendingAuthDestination() || '/app';
         exchanging = true;
         // Supabase checks the code against the verifier saved inside this app.
         const { data, error } = await supabase.auth.exchangeCodeForSession(callback.code);
         if (error || !data.session) throw new Error('Inloggningen kunde inte bekräftas. Försök igen.');
         if (callback.recovery) sessionStorage.setItem(RECOVERY_MARKER, String(Date.now()));
         await Browser.close().catch(() => {});
-        window.history.replaceState(null, '', callback.recovery ? '/reset-password' : '/app');
+        clearPendingAuthDestination();
+        window.history.replaceState(null, '', destination);
         window.dispatchEvent(new PopStateEvent('popstate'));
       } catch {
         const { toast } = await import('@/hooks/use-toast');

@@ -2,9 +2,10 @@ import LandingNavbar from '@/components/LandingNavbar';
 import LandingFooter from '@/components/LandingFooter';
 import { pendingAccountLink } from '@/lib/linkedApps';
 import { loginErrorMessage } from '@/lib/loginError';
+import { clearPendingAuthDestination, loginDestination, rememberAuthDestination } from '@/lib/authDestination';
 import { isNativePlatform } from '@/lib/nativePlatform';
 import { getNativeAuthRedirect } from '@/lib/nativeAuth';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSeo } from '@/hooks/useSeo';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { parseAnalyticsSource, trackEvent } from '@/lib/analytics';
@@ -26,12 +27,13 @@ import { isInternationalDomain, defaultCountryForRegion } from '@/lib/brand';
 import GoogleAuthButton, { AuthDivider } from '@/components/GoogleAuthButton';
 import AppleAuthButton from '@/components/AppleAuthButton';
 
-type AuthMode = 'welcome' | 'login' | 'register' | 'forgot';
+type AuthMode = 'welcome' | 'login' | 'register' | 'forgot' | 'confirm';
+const readAuthMode = (mode: string | null): AuthMode => mode === 'register' || mode === 'login' || mode === 'forgot' || mode === 'confirm' ? mode : 'welcome';
 const TERMS_VERSION = '2026-07-12';
 
 export default function Login() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { login, register, isAuthenticated, loading: authLoading } = useAuth();
 
   useSeo({
@@ -42,18 +44,11 @@ export default function Login() {
   });
 
   const selectedPlan = ['free', 'plus_monthly', 'plus_annual'].includes(searchParams.get('plan') || '') ? searchParams.get('plan') : null;
-  const nextTarget = searchParams.get('next');
-  let nextPath = '/app';
-  if (selectedPlan && selectedPlan !== 'free') nextPath = `/app/premium?plan=${selectedPlan}&trial=7d`;
-  else if (nextTarget === 'flockplan') nextPath = '/verktyg/flockplanerare';
-  else if (nextTarget === 'honspass') nextPath = '/honspass';
-  else if (nextTarget === 'agglogg') nextPath = '/app/eggs';
+  const nextPath = loginDestination(searchParams);
   const initialMode = searchParams.get('mode');
   // Valideras mot tillåtna AnalyticsSource-värden – aldrig fritext till analytics.
   const signupSource = parseAnalyticsSource(searchParams.get('source'));
-  const [authMode, setAuthMode] = useState<AuthMode>(
-    initialMode === 'register' ? 'register' : initialMode === 'login' ? 'login' : 'welcome'
-  );
+  const authMode = readAuthMode(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -65,6 +60,22 @@ export default function Login() {
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [registrationNotice, setRegistrationNotice] = useState('');
+  const [formError, setFormError] = useState('');
+  const [emailNotice, setEmailNotice] = useState('');
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  function setAuthMode(mode: AuthMode) {
+    setFormError('');
+    setEmailNotice('');
+    const params = new URLSearchParams(searchParams);
+    params.set('mode', mode);
+    setSearchParams(params);
+  }
 
   const countryDefaults = useMemo(() => COUNTRIES[country], [country]);
   const normalizedPostalCode = useMemo(() => {
@@ -80,7 +91,12 @@ export default function Login() {
   }, [postalCode, country, intl, normalizedPostalCode]);
 
   useEffect(() => {
-    if (!authLoading && isAuthenticated) navigate(pendingAccountLink()?'/auth/connect':nextPath, { replace: true });
+    if (!authLoading && isAuthenticated) {
+      clearPendingAuthDestination();
+      navigate(pendingAccountLink()?'/auth/connect':nextPath, { replace: true });
+    } else if (!isAuthenticated) {
+      rememberAuthDestination(nextPath);
+    }
   }, [authLoading, isAuthenticated, navigate, nextPath]);
 
   // Trattmätning: besökaren har nått registreringsformuläret
@@ -92,9 +108,12 @@ export default function Login() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
+    setFormError('');
     setLoading(true);
     try {
       await login(email.trim().toLowerCase(), password);
+      if (!mounted.current) return;
       try {
         const pending = localStorage.getItem('pending_postal_code');
         if (pending?.trim()) {
@@ -104,22 +123,26 @@ export default function Login() {
       } catch {
         // Non-blocking legacy migration.
       }
+      if (!mounted.current) return;
+      clearPendingAuthDestination();
       navigate(pendingAccountLink()?'/auth/connect':nextPath, { replace: true });
     } catch (err) {
-      toast({ title: 'Inloggning misslyckades', description: loginErrorMessage(err), variant: 'destructive' });
+      if (mounted.current) setFormError(loginErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (mounted.current) setLoading(false);
     }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
+    setFormError('');
     if (!acceptedTerms) {
-      toast({ title: 'Godkänn villkoren', description: 'Du behöver godkänna användarvillkoren för att skapa konto.', variant: 'destructive' });
+      setFormError('Du behöver godkänna användarvillkoren för att skapa konto.');
       return;
     }
     if (!postalCheck.ok) {
-      toast({ title: 'Kontrollera postnumret', description: 'Postnumret matchar inte det valda landet.', variant: 'destructive' });
+      setFormError('Postnumret matchar inte det valda landet.');
       return;
     }
 
@@ -154,6 +177,7 @@ export default function Login() {
       // A successful request is not necessarily a signed-in new account:
       // confirmation-required and anti-enumeration responses have no session.
       if (!data?.session) {
+        if (!mounted.current) return;
         setPassword('');
         setRegistrationNotice('Kontrollera din inkorg. Om en bekräftelse behövs får du ett mejl med nästa steg. Har du redan ett konto kan du logga in eller välja ”Glömt lösenord?”.');
         setAuthMode('login');
@@ -161,10 +185,11 @@ export default function Login() {
       }
       if (referralCode.trim() && data?.user?.id) {
         try {
-          await supabase.rpc('process_referral', {
+          const { error: referralError } = await supabase.rpc('process_referral', {
             _referral_code: normalizeReferralCode(referralCode.trim()),
             _new_user_id: data.user.id,
           });
+          if (referralError) throw referralError;
           // Värvnings-attribution lyckades — mät konverteringen (Swarm M).
           const { trackEvent } = await import('@/lib/analytics');
           trackEvent('Referral Signup');
@@ -177,35 +202,48 @@ export default function Login() {
         try { localStorage.setItem('pending_postal_code', normalizedPostalCode); } catch { /* ignore */ }
       }
 
+      if (!mounted.current) return;
       toast({
         title: 'Konto skapat!',
         description: referralCode.trim()
           ? 'Du har sju dagars gratis Premium. Värvningsbonusen aktiveras när du börjar använda appen. 🥚'
           : 'Du har fått sju dagars gratis Premium! 🎉',
       });
+      clearPendingAuthDestination();
       navigate(pendingAccountLink()?'/auth/connect':nextPath, { replace: true });
     } catch (err) {
-      toast({ title: 'Registrering misslyckades', description: err instanceof Error ? err.message : 'Försök igen.', variant: 'destructive' });
+      if (mounted.current) setFormError(err instanceof Error ? err.message : 'Kontot kunde inte skapas just nu. Försök igen.');
     } finally {
-      setLoading(false);
+      if (mounted.current) setLoading(false);
     }
   };
 
-  const handleForgotPassword = async () => {
+  const handleEmailLink = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (loading) return;
+    setFormError('');
+    setEmailNotice('');
     if (!email.trim()) {
-      toast({ title: 'Ange e-post', description: 'Fyll i din e-postadress.', variant: 'destructive' });
+      setFormError('Fyll i din e-postadress.');
       return;
     }
     setLoading(true);
     try {
-      await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: isNativePlatform() ? getNativeAuthRedirect(true) : `${window.location.origin}/reset-password`,
-      });
-      toast({ title: 'E-post skickad!', description: 'Kolla din inkorg för att återställa lösenordet.' });
+      const { error } = authMode === 'confirm'
+        ? await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: 'https://honsgarden.se/auth/confirm' } })
+        : await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+          redirectTo: isNativePlatform() ? getNativeAuthRedirect(true) : `${window.location.origin}/reset-password`,
+        });
+      if (error) throw error;
+      if (!mounted.current) return;
+      setEmailNotice(authMode === 'confirm'
+        ? 'Kontrollera din inkorg och skräppost. Om adressen behöver bekräftas får du ett mejl med en ny länk.'
+        : 'Kontrollera din inkorg och skräppost. Om adressen hör till ett konto får du ett mejl med en återställningslänk.');
     } catch (err) {
-      toast({ title: 'Fel', description: err instanceof Error ? err.message : 'Försök igen.', variant: 'destructive' });
+      const limited = !!err && typeof err === 'object' && 'status' in err && err.status === 429;
+      if (mounted.current) setFormError(limited ? 'För många försök. Vänta en stund innan du begär en ny länk.' : 'Länken kunde inte skickas just nu. Kontrollera din anslutning och försök igen.');
     } finally {
-      setLoading(false);
+      if (mounted.current) setLoading(false);
     }
   };
 
@@ -287,15 +325,14 @@ export default function Login() {
               </div>
             </div>
             <div>
-              <h1 className="font-serif text-2xl text-foreground">Hönsgården</h1>
-              <p className="text-xs text-muted-foreground">Din digitala assistent för hönsgården</p>
+              <p className="font-serif text-2xl text-foreground">Hönsgården</p>
             </div>
           </motion.div>
 
           {authMode === 'welcome' && (
             <div className="animate-fade-in space-y-6">
               <div>
-                <h3 className="font-serif text-3xl text-foreground mb-2">Välkommen!</h3>
+                <h1 className="font-serif text-3xl text-foreground mb-2">Välkommen!</h1>
                 <p className="text-muted-foreground">Håll koll på dina hönor, ägg och ekonomi – på ett enkelt sätt.</p>
               </div>
               {/* Snabba värdebevis – synligt redan innan konto */}
@@ -313,7 +350,7 @@ export default function Login() {
                 ))}
               </div>
               <div className="space-y-3">
-                <Button onClick={() => setAuthMode('login')} className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-[0_8px_24px_hsl(var(--primary)/0.3)]">
+                <Button onClick={() => setAuthMode('login')} className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-sm">
                   <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                   <span className="relative flex items-center">Logga in med e-post <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
                 </Button>
@@ -327,13 +364,11 @@ export default function Login() {
           {authMode === 'login' && (
             <form onSubmit={handleLogin} className="animate-fade-in space-y-5">
               <div>
-                <h3 className="font-serif text-3xl text-foreground mb-2">Logga in</h3>
-                <p className="text-muted-foreground">Välkommen tillbaka till Hönsgården.</p>
+                <h1 className="font-serif text-3xl text-foreground mb-2">Logga in</h1>
               </div>
               <GoogleAuthButton mode="login" />
               <AppleAuthButton mode="login" />
               <AuthDivider />
-              <p className="text-sm text-muted-foreground">Inga kortuppgifter krävs.</p>
               {selectedPlan && <p className="text-sm">Vald plan: {selectedPlan === 'plus_annual' ? 'Plus – År' : selectedPlan === 'plus_monthly' ? 'Plus – Månad' : 'Gratis'}. {selectedPlan !== 'free' && 'Nya konton får prova Plus i 7 dagar.'}</p>}
               {registrationNotice && <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-foreground">{registrationNotice}</p>}
               <div className="space-y-4">
@@ -352,24 +387,24 @@ export default function Login() {
                   </div>
                 </div>
               </div>
-              <Button type="submit" className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-[0_8px_24px_hsl(var(--primary)/0.3)]" disabled={loading}>
+              {formError && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">{formError}</p>}
+              <Button type="submit" className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-sm" disabled={loading}>
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                 {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                 <span className="relative flex items-center">Logga in <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
               </Button>
               <div className="flex items-center justify-between text-sm">
-                <button type="button" className="text-primary hover:underline" onClick={() => setAuthMode('forgot')}>Glömt lösenord?</button>
-                <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setAuthMode('register')}>Skapa konto</button>
+                <button type="button" className="min-h-11 text-primary hover:underline" onClick={() => setAuthMode('forgot')}>Glömt lösenord?</button>
+                <button type="button" className="min-h-11 text-muted-foreground hover:text-foreground" onClick={() => setAuthMode('register')}>Skapa konto</button>
               </div>
-              <button type="button" className="text-sm text-muted-foreground hover:text-foreground" onClick={() => setAuthMode('welcome')}>← Tillbaka</button>
+              {(registrationNotice || formError.includes('Bekräfta din e-postadress')) && <Button type="button" variant="outline" className="w-full min-h-11" onClick={() => setAuthMode('confirm')}>Skicka nytt bekräftelsemejl</Button>}
             </form>
           )}
 
           {authMode === 'register' && (
             <form onSubmit={handleRegister} className="animate-fade-in space-y-5">
               <div>
-                <h3 className="font-serif text-3xl text-foreground mb-2">Skapa konto</h3>
-                <p className="text-muted-foreground">Kom igång med din hönsgård på några sekunder.</p>
+                <h1 className="font-serif text-3xl text-foreground mb-2">Skapa konto</h1>
                 <div className="mt-3 flex items-center gap-2 rounded-lg bg-primary/10 border border-primary/20 px-3 py-2">
                   <Gift className="h-4 w-4 text-primary shrink-0" />
                   <p className="text-sm text-primary font-medium">Sju dagars Premium ingår gratis!</p>
@@ -466,34 +501,36 @@ export default function Login() {
                   </label>
                 </div>
               </div>
-              <Button type="submit" className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-[0_8px_24px_hsl(var(--primary)/0.3)]" disabled={loading || !acceptedTerms}>
+              {formError && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">{formError}</p>}
+              <Button type="submit" className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-sm" disabled={loading || !acceptedTerms}>
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                 {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                 <span className="relative flex items-center">Skapa konto <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
               </Button>
-              <button type="button" className="text-sm text-muted-foreground hover:text-foreground" onClick={() => setAuthMode('welcome')}>← Tillbaka</button>
+              <button type="button" className="min-h-11 text-sm text-primary hover:underline" onClick={() => setAuthMode('login')}>Har du redan ett konto? Logga in</button>
             </form>
           )}
 
-          {authMode === 'forgot' && (
-            <div className="animate-fade-in space-y-5">
+          {(authMode === 'forgot' || authMode === 'confirm') && (
+            <form onSubmit={handleEmailLink} className="animate-fade-in space-y-5" aria-busy={loading}>
               <div>
-                <h3 className="font-serif text-3xl text-foreground mb-2">Återställ lösenord</h3>
-                <p className="text-muted-foreground">Ange din e-post så skickar vi en länk.</p>
+                <h1 className="font-serif text-3xl text-foreground mb-2">{authMode === 'confirm' ? 'Bekräfta din e-post' : 'Återställ lösenord'}</h1>
               </div>
               <div>
                 <Label htmlFor="forgot-email" className="text-muted-foreground">E-post</Label>
                 <div className="relative mt-1.5">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input id="forgot-email" type="email" autoComplete="email" placeholder="din@email.se" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 h-12 rounded-xl" />
+                  <Input id="forgot-email" type="email" autoComplete="email" placeholder="din@email.se" value={email} onChange={(e) => { setEmail(e.target.value); setEmailNotice(''); }} className="pl-10 h-12 rounded-xl" required />
                 </div>
               </div>
-              <Button className="w-full h-12 text-base font-medium" onClick={handleForgotPassword} disabled={loading}>
+              {formError && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">{formError}</p>}
+              {emailNotice && <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-foreground">{emailNotice}</p>}
+              <Button type="submit" className="w-full h-12 text-base font-medium" disabled={loading}>
                 {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                Skicka återställningslänk
+                {loading ? 'Skickar…' : authMode === 'confirm' ? 'Skicka bekräftelselänk' : 'Skicka återställningslänk'}
               </Button>
-              <button type="button" className="text-sm text-muted-foreground hover:text-foreground" onClick={() => setAuthMode('login')}>← Tillbaka till login</button>
-            </div>
+              <button type="button" className="min-h-11 text-sm text-primary hover:underline" onClick={() => setAuthMode('login')}>← Till inloggningen</button>
+            </form>
           )}
         </div>
       </div>

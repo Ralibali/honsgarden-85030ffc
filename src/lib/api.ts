@@ -1061,7 +1061,8 @@ export async function getFlockStatistics(): Promise<{ flocks: FlockStat[]; unass
 
 export async function adminCheck() {
   const userId = await getUserId();
-  const { data } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
+  const { data, error } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
+  if (error) throw new Error(error.message);
   return { is_admin: !!data };
 }
 

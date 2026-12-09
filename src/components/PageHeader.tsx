@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
 interface PageHeaderProps {
@@ -17,12 +17,13 @@ interface PageHeaderProps {
  * diskret ikon och tydliga primära handlingar.
  */
 export default function PageHeader({ title, emoji, subtitle, actions }: PageHeaderProps) {
+  const reducedMotion = useReducedMotion();
   return (
     <motion.div
       className="app-page-header flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-5"
-      initial={{ opacity: 0, y: 7 }}
+      initial={reducedMotion ? false : { opacity: 0, y: 7 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: reducedMotion ? 0 : 0.32, ease: [0.16, 1, 0.3, 1] }}
     >
       <div className="app-page-header__identity flex items-center gap-3 min-w-0">
         {emoji && (

@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import PwaInstallsCard from './PwaInstallsCard';
 import AppComingSoonStatsCard from './AppComingSoonStatsCard';
+import QueryNotice from '@/components/QueryNotice';
 
 type Period = '24h' | '7d' | '30d' | '90d';
 
@@ -67,45 +68,52 @@ export default function AnalyticsDashboard() {
   const prevSince = getPreviousPeriodSince(period);
 
   // Page views
-  const { data: pageViews = [], isLoading: pvLoading } = useQuery({
+  const pageViewsQuery = useQuery({
     queryKey: ['analytics-pv', period],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('page_views')
         .select('path, created_at, device_type, referrer, session_id')
         .gte('created_at', since)
         .order('created_at', { ascending: true });
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
   // Previous period page views for comparison
-  const { data: prevPageViews = [] } = useQuery({
+  const previousQuery = useQuery({
     queryKey: ['analytics-pv-prev', period],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('page_views')
         .select('session_id')
         .gte('created_at', prevSince)
         .lt('created_at', since);
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
   // Click events
-  const { data: clickEvents = [], isLoading: ceLoading } = useQuery({
+  const clicksQuery = useQuery({
     queryKey: ['analytics-clicks', period],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('click_events')
         .select('event_name, element_text, path, created_at, session_id, metadata')
         .gte('created_at', since)
         .order('created_at', { ascending: true });
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
-  const isLoading = pvLoading || ceLoading;
+  const { data: pageViews = [] } = pageViewsQuery;
+  const { data: prevPageViews = [] } = previousQuery;
+  const { data: clickEvents = [] } = clicksQuery;
+  const queries = [pageViewsQuery, previousQuery, clicksQuery];
+  const isLoading = queries.some(query => query.isLoading);
 
   // Computed metrics
   const metrics = useMemo(() => {
@@ -252,6 +260,7 @@ export default function AnalyticsDashboard() {
     return <Monitor className="h-3.5 w-3.5" />;
   };
 
+  if (queries.some(query => query.isError)) return <QueryNotice title="Kunde inte läsa besöksanalysen" onRetry={() => { queries.forEach(query => { void query.refetch(); }); }} />;
   if (isLoading) {
     return (
       <div className="space-y-4">

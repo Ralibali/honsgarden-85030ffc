@@ -12,6 +12,7 @@ import { toast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PremiumGate } from '@/components/PremiumGate';
 import EmptyState from '@/components/EmptyState';
+import QueryNotice from '@/components/QueryNotice';
 import AffiliateProductStrip from '@/components/affiliate/AffiliateProductStrip';
 import PageHeader from '@/components/PageHeader';
 import { computeFeedForecast } from '@/lib/feedForecast';
@@ -47,12 +48,12 @@ export default function Feed() {
   const [newCategory, setNewCategory] = useState<string>('');
   const [newDate, setNewDate] = useState<string>(() => todayLocal());
 
-  const { data: feedRecords = [], isLoading } = useQuery({
+  const { data: feedRecords = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['feed'],
     queryFn: () => api.getFeedRecords(),
   });
 
-  const { data: eggs = [] } = useQuery({
+  const { data: eggs = [], isLoading: eggsLoading, isError: eggsError, refetch: reloadEggs } = useQuery({
     queryKey: ['eggs'],
     queryFn: () => api.getEggs(),
     staleTime: 60_000,
@@ -95,12 +96,14 @@ export default function Feed() {
       invalidateFeed();
       toast({ title: 'Foderinköpet är borttaget' });
     },
+    onError: () => toast({ title: 'Kunde inte ta bort foderinköpet', description: 'Kontrollera anslutningen och försök igen.', variant: 'destructive' }),
   });
 
-  const handleAdd = () => {
-    if (!newType || !newCost) return;
+  const handleAdd = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (createMutation.isPending || !newType.trim() || !newCost || !Number.isFinite(Number(newCost)) || Number(newCost) < 0 || !Number.isFinite(Number(newKg)) || Number(newKg) < 0) return;
     createMutation.mutate({
-      feed_type: newType,
+      feed_type: newType.trim(),
       cost: Number(newCost),
       amount_kg: Number(newKg) || 0,
       date: newDate && newDate <= todayLocal() ? newDate : todayLocal(),
@@ -114,7 +117,9 @@ export default function Feed() {
   const costPerEgg = forecast.costPerEgg ?? 0;
   const hasRunway = forecast.confidence !== 'none' && !forecast.stale && forecast.daysLeft !== null;
 
-  if (isLoading) {
+  if (isError || eggsError || weighing.isError) return <QueryNotice title="Kunde inte läsa foderöversikten" onRetry={() => { void refetch(); void reloadEggs(); void weighing.refetch(); }} />;
+
+  if (isLoading || eggsLoading || weighing.isLoading) {
     return (
       <div className="max-w-5xl mx-auto space-y-4 animate-fade-in">
         <Skeleton className="h-10 w-48" />
@@ -145,25 +150,27 @@ export default function Feed() {
             <DialogHeader>
               <DialogTitle className="font-serif text-xl">Vad köpte du till flocken?</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 pt-2">
+            <form onSubmit={handleAdd} className="space-y-4 pt-2" aria-busy={createMutation.isPending}>
               <div>
-                <label className="data-label mb-1.5 block">Beskrivning</label>
+                <label htmlFor="feed-description" className="data-label mb-1.5 block">Beskrivning</label>
                 <Input
+                  id="feed-description"
                   className="rounded-xl h-11"
                   placeholder="T.ex. Hönsfoder 25 kg"
                   value={newType}
                   onChange={(event) => setNewType(event.target.value)}
+                  required
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="data-label mb-1.5 block">Märke <span className="normal-case font-normal">(valfritt)</span></label>
-                  <Input className="rounded-xl h-11" placeholder="T.ex. Granngården" value={newBrand} onChange={(event) => setNewBrand(event.target.value)} />
+                  <label htmlFor="feed-brand" className="data-label mb-1.5 block">Märke <span className="normal-case font-normal">(valfritt)</span></label>
+                  <Input id="feed-brand" className="rounded-xl h-11" placeholder="T.ex. Granngården" value={newBrand} onChange={(event) => setNewBrand(event.target.value)} />
                 </div>
                 <div>
-                  <label className="data-label mb-1.5 block">Typ <span className="normal-case font-normal">(valfritt)</span></label>
+                  <label htmlFor="feed-category" className="data-label mb-1.5 block">Typ <span className="normal-case font-normal">(valfritt)</span></label>
                   <Select value={newCategory} onValueChange={setNewCategory}>
-                    <SelectTrigger className="rounded-xl h-11"><SelectValue placeholder="Välj fodertyp" /></SelectTrigger>
+                    <SelectTrigger id="feed-category" className="rounded-xl h-11"><SelectValue placeholder="Välj fodertyp" /></SelectTrigger>
                     <SelectContent>
                       {FEED_CATEGORIES.map((category) => (
                         <SelectItem key={category.value} value={category.value}>{category.label}</SelectItem>
@@ -178,22 +185,23 @@ export default function Feed() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="data-label mb-1.5 block">Pris</label>
-                  <Input className="rounded-xl h-11" placeholder="kr" type="number" inputMode="decimal" value={newCost} onChange={(event) => setNewCost(event.target.value)} />
+                  <label htmlFor="feed-cost" className="data-label mb-1.5 block">Pris (kr)</label>
+                  <Input id="feed-cost" className="rounded-xl h-11" placeholder="kr" type="number" inputMode="decimal" min={0} step="any" required value={newCost} onChange={(event) => setNewCost(event.target.value)} />
                 </div>
                 <div>
-                  <label className="data-label mb-1.5 block">Vikt</label>
-                  <Input className="rounded-xl h-11" placeholder="kg" type="number" inputMode="decimal" value={newKg} onChange={(event) => setNewKg(event.target.value)} />
+                  <label htmlFor="feed-weight" className="data-label mb-1.5 block">Vikt (kg, valfritt)</label>
+                  <Input id="feed-weight" className="rounded-xl h-11" placeholder="kg" type="number" inputMode="decimal" min={0} step="any" value={newKg} onChange={(event) => setNewKg(event.target.value)} />
                 </div>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Det räcker med beskrivning och pris. Med vikten kan Hönsgården räkna ut hur länge fodret räcker – lägg gärna in äldre inköp med rätt datum.
               </p>
-              <Button className="w-full h-11 rounded-xl" onClick={handleAdd} disabled={createMutation.isPending || !newType || !newCost}>
+              {createMutation.isError && <p role="alert" className="text-sm text-destructive">Foderinköpet kunde inte sparas. Kontrollera anslutningen och försök igen.</p>}
+              <Button type="submit" className="w-full h-11 rounded-xl" disabled={createMutation.isPending || !newType.trim() || !newCost}>
                 {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1.5" />}
                 Spara i foderjournalen
               </Button>
-            </div>
+            </form>
           </DialogContent>
         </Dialog>
 

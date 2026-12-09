@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import EmptyState from '@/components/EmptyState';
 import { useActiveKarens } from '@/hooks/useActiveKarens';
 import PageHeader from '@/components/PageHeader';
+import QueryNotice from '@/components/QueryNotice';
 
 type HealthSchedule = Tables<'health_schedules'>;
 interface HealthScheduleForm {
@@ -108,7 +109,7 @@ export default function Health() {
     notes: '',
   });
 
-  const { data: hens = [] } = useQuery({
+  const { data: hens = [], isLoading: hensLoading, isError: hensError, refetch: reloadHens } = useQuery({
     queryKey: ['hens', 'minimal'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -121,7 +122,7 @@ export default function Health() {
     },
   });
 
-  const { data: flocks = [] } = useQuery({
+  const { data: flocks = [], isLoading: flocksLoading, isError: flocksError, refetch: reloadFlocks } = useQuery({
     queryKey: ['flocks', 'minimal'],
     queryFn: async () => {
       const { data, error } = await supabase.from('flocks').select('id, name').in('user_id', await getFarmUserIds()).order('name');
@@ -130,7 +131,7 @@ export default function Health() {
     },
   });
 
-  const { data: events = [], isLoading } = useQuery({
+  const { data: events = [], isLoading, isError: eventsError, refetch: reloadEvents } = useQuery({
     queryKey: ['health_events'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -142,7 +143,7 @@ export default function Health() {
     },
   });
 
-  const { data: schedules = [] } = useQuery({
+  const { data: schedules = [], isLoading: schedulesLoading, isError: schedulesError, refetch: reloadSchedules } = useQuery({
     queryKey: ['health_schedules'],
     queryFn: async () => {
       const { data, error } = await supabase.from('health_schedules')
@@ -158,7 +159,7 @@ export default function Health() {
     for (const key of ['active-karens', 'egg-basket', 'withdrawal-lots', 'public-basket-packs'])
       void queryClient.invalidateQueries({ queryKey: [key] });
   };
-  const { data: karens = [] } = useActiveKarens();
+  const { data: karens = [], isLoading: karensLoading, isError: karensError, refetch: reloadKarens } = useActiveKarens();
 
   const filtered = useMemo(() => {
     return events.filter((e) => {
@@ -311,7 +312,11 @@ export default function Health() {
       queryClient.invalidateQueries({ queryKey: ['health_schedules'] });
       toast({ title: 'Schema borttaget' });
     },
+    onError: () => toast({ title: 'Kunde inte ta bort schemat', description: 'Kontrollera anslutningen och försök igen.', variant: 'destructive' }),
   });
+
+  if (eventsError || schedulesError || karensError || hensError || flocksError) return <QueryNotice title="Kunde inte läsa hälsa och karenstid" onRetry={() => { void reloadEvents(); void reloadSchedules(); void reloadKarens(); void reloadHens(); void reloadFlocks(); }} />;
+  if (isLoading || schedulesLoading || karensLoading || hensLoading || flocksLoading) return <QueryNotice loading title="Hämtar hälsa och karenstid…" />;
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 animate-fade-in">

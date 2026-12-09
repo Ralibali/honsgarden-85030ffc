@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { isNativeIos } from '@/lib/nativePlatform';
+import { clearPendingAuthDestination, pendingAuthDestination } from '@/lib/authDestination';
+import { pendingAccountLink } from '@/lib/linkedApps';
 
 /** Apples logotyp enligt deras riktlinjer (ärver textfärg). */
 function AppleLogo() {
@@ -43,13 +45,16 @@ export default function AppleAuthButton({ mode = 'login' }: AppleAuthButtonProps
   if (!isNativeIos()) return null;
 
   const handleClick = async () => {
+    const destination = pendingAccountLink() ? '/auth/connect' : pendingAuthDestination() || '/app';
     setLoading(true);
     try {
       const { trackEvent } = await import('@/lib/analytics');
       trackEvent('OAuth Started', { provider: 'apple', mode });
 
       await signInWithNativeApple();
-      window.location.href = '/app';
+      clearPendingAuthDestination();
+      window.history.replaceState(null, '', destination);
+      window.dispatchEvent(new PopStateEvent('popstate'));
     } catch (err) {
       // Closing Apple's sheet is recoverable and must not open another login flow.
       if (err && typeof err === 'object' && 'code' in err && err.code === 'SIGN_IN_CANCELED') return;

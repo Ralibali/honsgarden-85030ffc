@@ -10,6 +10,7 @@ import { isNativePlatform } from '@/lib/nativePlatform';
 import SeoCanonical from "./components/SeoCanonical";
 
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import ProtectedRoute from '@/components/ProtectedRoute';
 import React, { Suspense } from "react";
 import CookieConsent from "./components/CookieConsent";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -131,13 +132,6 @@ const GuiderRedirect = () => {
 
 const LoadingFallback = () => <SuspenseFallback fullScreen />;
 
-
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, loading } = useAuth();
-  if (loading) return <LoadingFallback />;
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return <>{children}</>;
-}
 
 function PageTracker() {
   usePageTracking();

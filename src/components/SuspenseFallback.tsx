@@ -52,7 +52,7 @@ export function SuspenseFallback({ timeoutMs = 8000, fullScreen = false }: Props
     : 'flex items-center justify-center py-20';
 
   return (
-    <div className={wrapper}>
+    <div className={wrapper} role="status" aria-busy={!tookTooLong}>
       <div className="flex flex-col items-center gap-3">
         <span className="text-2xl">🥚</span>
         {!tookTooLong ? (
