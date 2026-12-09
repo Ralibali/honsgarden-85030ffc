@@ -44,6 +44,12 @@ describe('computeMonthRecap', () => {
     expect(computeMonthRecap(month('2026-10', 4, 3), hens, '2026-11-02')).toBeNull();
   });
 
+  it('gör inte saknat eller trasigt antal till en loggad nolldag', () => {
+    const eggs = [...month('2026-10', 4, 3), { date: '2026-10-05', count: null }, { date: '2026-10-06', count: 1.5 }, { date: '2026-10-07', count: Infinity }];
+    expect(computeMonthRecap(eggs, hens, '2026-11-02')).toBeNull();
+    expect(computeMonthRecap([...eggs, { date: '2026-10-08', count: 0 }], hens, '2026-11-02')).toMatchObject({ totalEggs: 12, loggedDays: 5 });
+  });
+
   it('kräver minst två hönor för en topphöna', () => {
     const eggs = month('2026-10', 10, 2, ['gun']);
     expect(computeMonthRecap(eggs, hens, '2026-11-02')!.topHen).toBeNull();

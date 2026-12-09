@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { getUserId } from '@/lib/farmScope';
 import { Plus, Minus, Loader2, Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -25,6 +25,8 @@ interface Props {
   /** Egna positiva registreringar, senast först. Lokala rader får ha pending-id. */
   todayEggRowIds: string[];
   loggedToday?: boolean;
+  loggedDaysCount?: number;
+  demo?: boolean;
   allowZeroDay?: boolean;
   hens?: FlockHen[];
   todayByHen?: Record<string, number>;
@@ -49,12 +51,17 @@ export default function QuickEggLogCard({
   todayEggs,
   todayEggRowIds,
   loggedToday = todayEggs > 0,
+  loggedDaysCount = 0,
+  demo = false,
   allowZeroDay = false,
   hens = [],
   todayByHen = NO_HEN_COUNTS,
   yesterdayEggs,
 }: Props) {
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const demoDiaryLink = new URLSearchParams(location.search).get('source') === 'month_recap_share'
+    ? '/demo?view=diary&source=month_recap_share' : '/demo?view=diary';
   const { user } = useAuth();
   const ownerId = user?.id;
   const activeOwner = useRef(ownerId);
@@ -216,6 +223,10 @@ export default function QuickEggLogCard({
   if (saveNotice === 'error') status = 'Sparandet misslyckades';
   if (pending > 0 || logZero.isPending) status = 'Sparar …';
   if (removeOne.isPending) status = 'Uppdaterar antalet …';
+  const savedHere = pending === 0 && !busy && (saveNotice === 'saved' || saveNotice === 'offline');
+  // Props tar över den nya dagen när cacheuppdateringen kommer. Flera snabba
+  // registreringar samma dag får aldrig ge flera framstegsdagar.
+  const progressDays = Math.max(1, loggedDaysCount + (savedHere && !loggedToday ? 1 : 0));
 
   return (
     <section className="quick-egg-log" aria-labelledby="quick-eggs-heading">
@@ -269,6 +280,18 @@ export default function QuickEggLogCard({
       <p className="quick-egg-log__status" role="status" aria-atomic="true" data-testid="egg-save-status">
         {pending === 0 && saveNotice && saveNotice !== 'error' && <Check size={15} aria-hidden="true" />}{status}
       </p>
+      {savedHere && (
+        <div className="mb-3 border-t pt-3 text-[13px] leading-relaxed" data-testid="egg-next-step">
+          <p className="m-0 text-muted-foreground">{demo
+            ? 'Det här är exempeldata. Din egen flock får en egen historik.'
+            : progressDays === 1
+              ? 'Din första dag är registrerad. Fortsätt här nästa gång du kontrollerar flocken.'
+              : `${progressDays} dagar har en registrering. Även dagar med 0 ägg räknas.`}</p>
+          <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to={demo ? demoDiaryLink : '/app/dagbok'}>
+            {demo ? 'Prova dagboken' : 'Skriv en rad i dagboken'}
+          </Link>
+        </div>
+      )}
       <footer className="quick-egg-log__footer">
         {allowZeroDay && count === 0 && !recorded && (
           <button type="button" disabled={busy} onClick={() => {

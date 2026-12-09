@@ -6,6 +6,7 @@ import QuickEggLogCard from '../dashboard/QuickEggLogCard';
 import { todayLocal } from '@/lib/datetime';
 import * as datetime from '@/lib/datetime';
 import type { EggLog } from '@/lib/api';
+import { loggedDaySet } from '@/lib/logStreak';
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), remove: vi.fn(), toast: vi.fn(), enqueue: vi.fn(), tap: vi.fn(), success: vi.fn(), owner: 'owner' }));
 vi.mock('@/lib/api', () => ({ api: { createEggRecord: (...args: unknown[]) => mocks.create(...args), removeOneEgg: (...args: unknown[]) => mocks.remove(...args) } }));
@@ -24,7 +25,7 @@ const egg = (overrides: Partial<EggLog> = {}): EggLog => ({ id: 'start', client_
 const plus = () => screen.getByRole('button', { name: 'Logga ägg – lägg till ett ägg' });
 const displayedCount = () => screen.getByTestId('quick-egg-count').querySelector('strong')?.textContent;
 
-function renderCard(initial: EggLog[] = [], extra: Partial<React.ComponentProps<typeof QuickEggLogCard>> = {}) {
+function renderCard(initial: EggLog[] = [], extra: Partial<React.ComponentProps<typeof QuickEggLogCard>> = {}, entry = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   client.setQueryData(['eggs'], initial);
   function Observer() {
@@ -32,9 +33,9 @@ function renderCard(initial: EggLog[] = [], extra: Partial<React.ComponentProps<
     const today = rows.filter(row => row.date === todayLocal());
     const byHen: Record<string, number> = {};
     for (const row of today) if (row.hen_id) byHen[row.hen_id] = (byHen[row.hen_id] ?? 0) + row.count;
-    return <QuickEggLogCard todayEggs={today.reduce((sum, row) => sum + row.count, 0)} todayEggRowIds={today.filter(row => row.user_id === mocks.owner && row.count > 0).map(row => row.id)} todayByHen={byHen} loggedToday={today.length > 0} {...extra} />;
+    return <QuickEggLogCard todayEggs={today.reduce((sum, row) => sum + row.count, 0)} todayEggRowIds={today.filter(row => row.user_id === mocks.owner && row.count > 0).map(row => row.id)} todayByHen={byHen} loggedToday={today.length > 0} loggedDaysCount={loggedDaySet(rows, todayLocal()).size} {...extra} />;
   }
-  const view = () => <MemoryRouter><QueryClientProvider client={client}><Observer /></QueryClientProvider></MemoryRouter>;
+  const view = () => <MemoryRouter initialEntries={[entry]}><QueryClientProvider client={client}><Observer /></QueryClientProvider></MemoryRouter>;
   const result = render(view());
   return { ...result, client, refresh: () => result.rerender(view()) };
 }
@@ -51,6 +52,14 @@ beforeEach(() => {
 afterEach(() => { cleanup(); onlineManager.setOnline(true); vi.restoreAllMocks(); });
 
 describe('QuickEggLogCard', () => {
+  it('behåller delningskällan när provflocken leder vidare till dagboken', async () => {
+    renderCard([], { demo: true }, '/demo?source=month_recap_share');
+    fireEvent.click(plus());
+    await screen.findByTestId('egg-next-step');
+    expect(screen.getByRole('link', { name: 'Prova dagboken' })).toHaveAttribute('href', '/demo?view=diary&source=month_recap_share');
+    expect(screen.getByTestId('egg-next-step')).toHaveTextContent('exempeldata');
+  });
+
   it('saves today with an idempotency key and confirms only after persistence', async () => {
     let finish!: (value: EggLog) => void;
     mocks.create.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
@@ -59,12 +68,15 @@ describe('QuickEggLogCard', () => {
     expect(displayedCount()).toBe('3');
     expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparar');
     expect(mocks.success).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('egg-next-step')).not.toBeInTheDocument();
     const record = mocks.create.mock.calls[0][0];
     expect(record).toMatchObject({ date: todayLocal(), count: 1, expected_user_id: 'owner', analytics_source: 'quick_log_card', client_id: expect.any(String) });
     await act(async () => finish(egg({ ...record, id: 'new' })));
     await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('3 ägg i dag · sparat'));
     expect(client.getQueryData<EggLog[]>(['eggs'])).toHaveLength(2);
     expect(mocks.success).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('egg-next-step')).toHaveTextContent('Din första dag är registrerad');
+    expect(screen.getByRole('link', { name: 'Skriv en rad i dagboken' })).toHaveAttribute('href', '/app/dagbok');
   });
 
   it('retains fast taps when replies arrive in another order and a farm member also logs', async () => {
@@ -85,6 +97,7 @@ describe('QuickEggLogCard', () => {
     });
     await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('6 ägg i dag · sparat'));
     expect(client.getQueryData<EggLog[]>(['eggs'])?.reduce((sum, row) => sum + row.count, 0)).toBe(6);
+    expect(screen.getByTestId('egg-next-step')).toHaveTextContent('Din första dag är registrerad');
   });
 
   it('preserves hen attribution and excludes roosters', async () => {
@@ -114,6 +127,7 @@ describe('QuickEggLogCard', () => {
     expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparandet misslyckades');
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'behörighet saknas', variant: 'destructive' }));
     expect(mocks.success).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('egg-next-step')).not.toBeInTheDocument();
   });
 
   it('persists an egg-free day offline without pausing the mutation', async () => {
@@ -126,6 +140,7 @@ describe('QuickEggLogCard', () => {
     expect(client.getQueryData<EggLog[]>(['eggs'])).toHaveLength(1);
     expect(mocks.create).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Inga ägg idag' })).toBeNull();
+    expect(screen.getByTestId('egg-next-step')).toHaveTextContent('Din första dag är registrerad');
   });
 
   it('keeps only one cached row when an uncertain server save is queued offline', async () => {

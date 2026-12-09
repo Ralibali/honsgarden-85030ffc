@@ -59,8 +59,8 @@ function statsFor(eggs: RecapEgg[], monthKey: string): MonthStats {
   const byHen = new Map<string, number>();
   for (const row of eggs) {
     if (!isIsoDay(row?.date) || !row.date.startsWith(monthKey)) continue;
-    const count = Number(row.count ?? 0);
-    if (!Number.isFinite(count) || count < 0) continue;
+    const count = row.count;
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) continue;
     byDay.set(row.date, (byDay.get(row.date) || 0) + count);
     if (row.hen_id && count > 0) byHen.set(row.hen_id, (byHen.get(row.hen_id) || 0) + count);
   }

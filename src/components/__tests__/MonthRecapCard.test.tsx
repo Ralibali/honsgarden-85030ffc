@@ -24,7 +24,7 @@ describe('MonthRecapCard', () => {
   it('ger alla siffrorna och visar PDF:en som Plus för gratisanvändare', () => {
     renderCard(false);
     expect(screen.getByText('Oktober i hönsgården')).toBeInTheDocument();
-    expect(screen.getByText('12 % fler ägg per dag än i september')).toBeInTheDocument();
+    expect(screen.getByText('12 % fler ägg per loggad dag än i september')).toBeInTheDocument();
     expect(screen.getByText(/Månadens flitigaste: Blanka/)).toBeInTheDocument();
     expect(screen.getByText(/ingår i Plus/)).toBeInTheDocument();
     expect(screen.queryByText(/Ladda ner/)).not.toBeInTheDocument();

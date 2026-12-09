@@ -24,8 +24,8 @@ export function loggedDaySet(rows: LogRow[], todayIso?: string): Set<string> {
   for (const row of rows) {
     if (!isIsoDay(row?.date)) continue;
     if (todayIso && row.date > todayIso) continue;
-    const count = Number(row.count ?? 0);
-    if (!Number.isFinite(count) || count < 0) continue;
+    const count = row.count;
+    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) continue;
     days.add(row.date);
   }
   return days;
@@ -49,7 +49,10 @@ export function computeLogStreak(rows: LogRow[], todayIso: string): LogStreak {
     if (!day || !days.has(day)) break;
     current += 1;
   }
-  const eggsToday = rows.reduce((sum, row) => (row?.date === todayIso ? sum + Math.max(0, Number(row.count) || 0) : sum), 0);
+  const eggsToday = rows.reduce((sum, row) => (
+    row?.date === todayIso && typeof row.count === 'number' && Number.isInteger(row.count) && row.count >= 0
+      ? sum + row.count : sum
+  ), 0);
   return { current, loggedToday, eggsToday };
 }
 

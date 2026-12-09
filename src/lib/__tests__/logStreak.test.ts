@@ -9,6 +9,11 @@ describe('loggedDaySet', () => {
       { date: '2026-11-04', count: -1 },
       { date: null, count: 2 },
       { date: '2026-11-30', count: 1 },
+      { date: '2026-11-03', count: 2 },
+      { date: '2026-11-05', count: null },
+      { date: '2026-11-01' },
+      { date: '2026-10-31', count: Infinity },
+      { date: '2026-10-30', count: 0.5 },
     ], '2026-11-05');
     expect([...days].sort()).toEqual(['2026-11-02', '2026-11-03']);
   });

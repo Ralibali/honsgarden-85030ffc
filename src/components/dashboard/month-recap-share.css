@@ -1,0 +1,11 @@
+/* Juice Monthly Overview Share Dialog; controls reuse the app's shared components. */
+.hg-recap-share-modal {
+  --share-paper: #fffdf3;
+  --share-ink: #143600;
+  background-color: var(--share-paper);
+  color: var(--share-ink);
+  border: 1px solid var(--share-ink);
+  width: calc(100% - 24px);
+}
+.hg-share-primary { background: var(--share-ink); color: var(--share-paper); }
+.hg-share-secondary { background: var(--share-paper); color: var(--share-ink); }
