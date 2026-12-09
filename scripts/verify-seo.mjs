@@ -186,7 +186,17 @@ for (const page of Object.values(SEO_LANDING_PAGES)) {
   if (extractH1Texts(html).length !== 1) throw new Error(`Dubbla H1 för ${page.path}`);
   if ((html.match(/<main\b/gi) || []).length !== 1) throw new Error(`Fel antal main för ${page.path}`);
   if (!html.includes(`rel="canonical" href="https://honsgarden.se${page.path}"`)) throw new Error(`Fel canonical för ${page.path}`);
-  if (!html.includes(escapeHtml(page.sections[0].body))) throw new Error(`Sakinnehåll saknas för ${page.path}`);
+  if (page.path === '/foderkostnad-hons') {
+    // The full approved article and the existing calculator must both ship in initial HTML.
+    if (!page.editorialHtml || !html.includes(page.editorialHtml)
+      || !html.includes('Antal värphönor') || !html.includes('Säckens vikt')
+      || !html.includes('1,73 kronor per ägg') || !html.includes('Börja med nästa säck och nästa äggkorg')
+      || !html.includes('href="/agglogg"') || !html.includes('<table')) {
+      throw new Error(`Guide eller kalkylator saknas för ${page.path}`);
+    }
+  } else if (!html.includes(escapeHtml(page.sections[0].body))) {
+    throw new Error(`Sakinnehåll saknas för ${page.path}`);
+  }
 }
 // These pages must be useful on the first response, including with JavaScript disabled.
 const readPage = (path) => readFileSync('dist' + path + '/index.html', 'utf8');

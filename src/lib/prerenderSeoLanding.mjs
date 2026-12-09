@@ -13,6 +13,7 @@ export function renderSeoLandingBody(page, calculatorHtml = '') {
       <p class="my-5"><a class="underline text-primary" href="/login?mode=register">${escapeHtml(page.primaryCta)}</a> · <a class="underline" href="${secondaryPath}">${escapeHtml(page.secondaryCta)}</a></p>
       ${list(page.heroBullets)}</header>
     ${calculatorHtml}
+    ${page.editorialHtml ? `<article class="space-y-5 leading-relaxed">${page.editorialHtml}</article>` : ''}
     ${page.sections.map(section => `<section><h2 class="font-serif text-2xl mb-3">${escapeHtml(section.title)}</h2><p>${escapeHtml(section.body)}</p></section>`).join('')}
     <section><h2 class="font-serif text-2xl mb-3">Råd från hönsgården</h2>${list(page.practicalTips)}</section>
     <section><h2 class="font-serif text-2xl mb-3">Vanliga frågor</h2>${page.faq.map(item => `<div class="my-4"><h3 class="font-semibold">${escapeHtml(item.q)}</h3><p>${escapeHtml(item.a)}</p></div>`).join('')}</section>
