@@ -36,6 +36,13 @@
       "when": 1792097201585,
       "tag": "0004_restrict_public_image_listing",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796888828317,
+      "tag": "0005_preserve_verified_affiliate_links",
+      "breakpoints": true
     }
   ]
 }
