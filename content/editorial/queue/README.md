@@ -8,7 +8,9 @@ Spara genomförda publiceringar med URL och content-hash i en separat publicerin
 
 ## Nästa i kön
 
-Nästa utkast är `kycklingstart` (skrivet 2026-11-29). Det tar vid där `klacka-agg` slutar och länkar dit. Tidigaste publiceringsdag enligt varannandagsregeln är 2026-11-29 eftersom senaste nya artikel publicerades 2026-11-27; kontrollera den verkliga senaste publiceringen först.
+`kycklingstart` är ett sparat utkast (skrivet 2026-11-29). Det tar vid där `klacka-agg` slutar och länkar dit. Läs det igen och jämför med aktuell inventering innan det väljs; placeringen här är ingen reservation eller publiceringsstatus.
+
+Den tidigare anteckningen om senaste publicering den 27 november är ersatt. Läs aktuell sajt, publicerade databasposter och den beständiga jobbkön enligt [COORDINATOR.md](../COORDINATOR.md). Publiceringsdatum och nästa tillåtna dag ska inte beräknas från denna README. Artikeln `kopa-begagnat-honshus` syntes på bloggen den 10 december 2026; nästa körning måste ändå läsa det aktuella läget på nytt.
 
 ## Idéer med köpavsikt (inte skrivna)
 

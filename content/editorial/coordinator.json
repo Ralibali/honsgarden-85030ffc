@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "control_schema": "editorial_control",
+  "control_lovable_project_id": "f0c63bdf-2baf-4795-b008-16d49fc7d8ae",
+  "timezone": "Europe/Stockholm",
+  "max_parallel_content_workers": 2,
+  "max_tasks_per_run": 2,
+  "max_new_articles_per_site_per_run": 1,
+  "max_attempts_per_task": 3,
+  "lease_seconds": 900,
+  "renew_before_seconds_remaining": 300,
+  "run_deadline_minutes": 45,
+  "new_paid_model_calls": false,
+  "automatic_operations": ["create"],
+  "sites": [
+    {
+      "site": "honsgarden",
+      "repository": "Ralibali/honsgarden-85030ffc",
+      "origin": "https://honsgarden.se",
+      "lovable_project_id": "f0c63bdf-2baf-4795-b008-16d49fc7d8ae",
+      "cadence_days": 2,
+      "public_serving_provider": "vercel",
+      "publisher": "scripts/editorial-publisher.mjs",
+      "updater": null
+    },
+    {
+      "site": "odlingsdagboken",
+      "repository": "Ralibali/garden-magic-bloom",
+      "origin": "https://odlingsdagboken.com",
+      "lovable_project_id": "57180308-833a-4411-a64b-9d965797edb1",
+      "cadence_days": 2,
+      "public_serving_provider": "verify_current_provider",
+      "publisher": "scripts/editorial-publisher.mjs",
+      "updater": null
+    }
+  ]
+}
