@@ -77,6 +77,7 @@ export const SEO_LANDING_PAGES = {
     intro: "Dela kostnaden för fodret som gick åt under en period med antalet ägg under samma period. Om fem hönor tillsammans gör av med foder för 172,50 kronor på 30 dagar och du samlar in 100 ägg, blir foderkostnaden 1,73 kronor per ägg. Samlar du 50 ägg med samma foderkostnad blir den 3,45 kronor. Beloppen är exempel, inte normalpriser eller rekommenderade fodergivor.",
     primaryCta: 'Räkna foderkostnad i appen',
     secondaryCta: 'Börja med äggloggen',
+    signupNote: 'Kalkylatorn är gratis utan konto. Foderjournalen i appen ingår i Plus. Nya konton får prova Plus i 7 dagar utan kortuppgifter.',
     heroBullets: ['Registrera foderinköp', 'Se total foderkostnad', 'Räkna ungefärlig kostnad per ägg'],
     sections: [],
     // Build-owned editorial content: never populated from user or database input.
