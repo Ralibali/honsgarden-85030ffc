@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router-dom';
+import { HomeBrandMark } from '@/components/LandingNavbar';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { brandName } from '@/lib/brand';
 
@@ -55,7 +57,54 @@ const columns: { titleKey: string; links: FooterLink[] }[] = [
 
 export default function LandingFooter() {
   const { t } = useTranslation('footer');
+  const { pathname } = useLocation();
   const brand = brandName();
+
+  function trackHomeFooterCta() {
+    void import('@/lib/analytics').then(({ trackEvent }) =>
+      trackEvent('CTA Register Clicked', { source: 'landing_final_cta' }),
+    );
+  }
+
+  if (pathname === '/') {
+    return (
+      <footer data-landing-footer className="hg-home-footer">
+        <img src="/hero-farm-v2.webp" width="720" height="335" alt="" loading="lazy" decoding="async" className="hg-home-footer__image" />
+        <div className="hg-home-footer__inner">
+          <h2 className="hg-home-footer__headline">Börja följa din flock — idag.</h2>
+          <div className="hg-home-footer__actions">
+            <a href="/login?mode=register&source=landing_final_cta" onClick={trackHomeFooterCta} className="hg-home-footer__button hg-home-footer__button--lilac">Skapa konto gratis</a>
+            <a href="/demo" className="hg-home-footer__button">Prova demoflocken</a>
+          </div>
+
+          <a href="/" className="hg-home-footer__brand"><HomeBrandMark />{brand}</a>
+          <nav aria-label="Sidfotsnavigation" className="hg-home-footer__links">
+            <a href="/#funktioner">Funktioner</a>
+            <a href="/agglogg">{t('links.digital_egg_log')}</a>
+            <a href="/salja-agg">Agdas äggbod</a>
+            <a href="/priser">{t('links.pricing')}</a>
+            <a href="/blogg">Blogg & guider</a>
+          </nav>
+
+          <section aria-labelledby="home-newsletter-heading" className="hg-home-footer__newsletter">
+            <h2 id="home-newsletter-heading">{t('newsletter')}</h2>
+            <NewsletterSignup variant="inline" />
+          </section>
+
+          <div className="hg-home-footer__bottom">
+            <nav aria-label="Om Hönsgården och villkor" className="hg-home-footer__legal">
+              <a href="/om-oss">{t('links.about')}</a>
+              <a href="mailto:info@auroramedia.se">{t('links.contact')}</a>
+              <a href="/integritet">{t('links.privacy')}</a>
+              <a href="/terms">{t('links.terms')}</a>
+            </nav>
+            <p>{t('copyright', { year: new Date().getFullYear(), brand })}</p>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer data-landing-footer className="relative z-10 border-t border-[#00372d]/20 bg-[#faf4ed] text-[#00372d]">
       <div className="mx-auto max-w-6xl px-5 py-10 sm:px-6 sm:py-14">

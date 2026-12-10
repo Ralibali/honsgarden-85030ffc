@@ -1,0 +1,24 @@
+/* Juice's home typography, served locally. SIL OFL licences in public/fonts. */
+@font-face {
+  font-family: 'HG Home DM Sans';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/home-dm-sans-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'HG Home Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/home-lora-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'HG Home Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/home-lora-italic-latin.woff2') format('woff2');
+}

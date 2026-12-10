@@ -61,11 +61,11 @@ function swedishFooterTranslations() {
   return instance;
 }
 
-/** The menu and footer of the landing page, for the prerendered home page. */
-export function renderLandingNavigation(): { navbar: string; footer: string } {
+/** Render navigation for its route; the homepage has its own visual variant. */
+export function renderLandingNavigation(path = '/'): { navbar: string; footer: string } {
   return {
-    navbar: render('/', <LandingNavbar />),
-    footer: render('/', <I18nextProvider i18n={swedishFooterTranslations()}><LandingFooter /></I18nextProvider>),
+    navbar: render(path, <LandingNavbar />),
+    footer: render(path, <I18nextProvider i18n={swedishFooterTranslations()}><LandingFooter /></I18nextProvider>),
   };
 }
 

@@ -507,7 +507,7 @@ ${about ? `<p class="leading-relaxed mb-6">${escapeHtml(about)}</p>` : ''}
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
-export function buildStaticPage(template, page, { posts = [], calculatorHtml = '', publicPages = {}, landingNavigation = null, homeIntroduction = '', homeFaqs = [] } = {}) {
+export function buildStaticPage(template, page, { posts = [], calculatorHtml = '', publicPages = {}, landingNavigation = null, homeNavigation = landingNavigation, homeIntroduction = '', homeFaqs = [] } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
   if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts, landingNavigation);
@@ -533,8 +533,11 @@ export function buildStaticPage(template, page, { posts = [], calculatorHtml = '
     return injectTopicBody(withHead, '<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24"><h1>Om Hönsgården</h1><p>' + escapeHtml(page.description) + '</p></main>');
   }
   if (page.path === '/') {
-    // Menu and footer as React renders them, so crawlers without JavaScript find the links.
-    const body = landingNavigation ? landingNavigation.navbar + renderHomeTopicBody(homeIntroduction) + landingNavigation.footer : renderHomeTopicBody(homeIntroduction);
+    // Keep navigation inside the same homepage scope as IndexUpdated before JavaScript runs.
+    const homeBody = renderHomeTopicBody(homeIntroduction);
+    const body = homeNavigation
+      ? homeBody.replace(/<main\b[\s\S]*<\/main>/, (main) => homeNavigation.navbar + main + homeNavigation.footer)
+      : homeBody;
     return injectTopicBody(withHead, body);
   }
   if (publicPages[page.path]) {
@@ -689,7 +692,8 @@ async function loadPublicContent() {
       breedGuides: renderBreedGuides(),
       calculatorHtml: renderFeedCalculator(),
       publicPages: { ...renderPublicTools(), '/priser': renderPublicPrices() },
-      landingNavigation: renderLandingNavigation(),
+      homeNavigation: renderLandingNavigation('/'),
+      landingNavigation: renderLandingNavigation('/blogg'),
       homeIntroduction: renderHomeIntroduction(),
       homeFaqs,
     };
@@ -832,7 +836,7 @@ async function main() {
   let posts = [];
   // Sammanslagna artiklar (blogConsolidation.mjs): bara redirect-stubbar.
   let consolidatedPosts = [];
-  const { orter, breedGuides, calculatorHtml, publicPages, landingNavigation, homeIntroduction, homeFaqs } = await loadPublicContent();
+  const { orter, breedGuides, calculatorHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs } = await loadPublicContent();
   let activeListings = null; // null = okänd likviditet → fail-open
   const regulationSlugs = new Set(REGULATION_GUIDES.map((g) => g.slug));
 
@@ -855,7 +859,7 @@ async function main() {
 
 
   await runStep('static-pages', async () => {
-    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, publicPages, landingNavigation, homeIntroduction, homeFaqs }));
+    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs }));
     await writeRoute('terms', buildTermsPage(pageTemplate));
   });
 

@@ -38,7 +38,7 @@ describe('prerendered tool pages and landing menu', () => {
   });
 
   it('renders the landing menu and the footer with Swedish labels', () => {
-    const { navbar, footer } = renderLandingNavigation();
+    const { navbar, footer } = renderLandingNavigation('/blogg');
     for (const href of ['/blogg', '/priser', '/marknad', '/verktyg/aggkalkylator']) expect(navbar).toContain(`href="${href}"`);
     const mobileMenu = navbar.match(/<details\b[\s\S]*?<\/details>/)?.[0];
     expect(mobileMenu).toMatch(/<summary\b/);
@@ -48,6 +48,8 @@ describe('prerendered tool pages and landing menu', () => {
     expect(footer).toMatch(/href="\/integritet"[^>]*>Integritetspolicy<\/a>/);
     expect(footer).toMatch(/href="\/agglogg"[^>]*>Digital ägglogg<\/a>/);
     expect(footer).not.toMatch(/links\.|columns\.|Honsgarden/);
+    expect(navbar).not.toMatch(/class="[^"]*\bhg-home-nav\b/);
+    expect(footer).not.toContain('hg-home-footer');
   });
 
   it('prerenders one complete home with its links, prices and matching FAQ without API requests', () => {
@@ -55,12 +57,18 @@ describe('prerendered tool pages and landing menu', () => {
     const template = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
     const html = buildStaticPage(template, { path: '/', route: '', title: HOME_DOCUMENT_TITLE, description: BRAND_DESCRIPTION }, {
       homeIntroduction: renderHomeIntroduction(),
-      landingNavigation: renderLandingNavigation(),
+      homeNavigation: renderLandingNavigation('/'),
+      landingNavigation: renderLandingNavigation('/blogg'),
       homeFaqs,
     });
     const document = new JSDOM(html).window.document;
     expect(assertHomePageHtml(html).h1s).toEqual([HOME_TOPIC_H1]);
     expect(document.querySelectorAll('h1')).toHaveLength(1);
+    const home = document.querySelector('.hg-home-v3.hg-public-home');
+    expect(home).not.toBeNull();
+    expect(home?.querySelector(':scope > nav.hg-home-nav[aria-label="Huvudnavigation"]')).not.toBeNull();
+    expect(home?.querySelector(':scope > main#main-content')).not.toBeNull();
+    expect(home?.querySelector(':scope > footer.hg-home-footer')).not.toBeNull();
     expect(document.querySelectorAll('#prova-honsgarden')).toHaveLength(1);
     expect(document.querySelectorAll('[data-testid="preview-egg-count"]')).toHaveLength(1);
     for (const href of [
@@ -91,7 +99,7 @@ describe('prerendered tool pages and landing menu', () => {
     expect(schemas.filter((value) => value['@type'] === 'WebSite')).toHaveLength(1);
     expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://honsgarden.se/');
-    expect(html).toContain('src="/hero-home.jpg"');
+    expect(html).toContain('src="/hero-farm-v2.webp"');
     expect(html).toContain('Lillgården · Exempeldata');
     expect(html).toContain('Prova en dag i Hönsgården');
     expect(html).toMatch(/fetchpriority="high"/i);
