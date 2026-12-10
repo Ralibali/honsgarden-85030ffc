@@ -33,14 +33,16 @@ function mockPlausible() {
 
 function renderHqPage(slug: keyof typeof HQ_OUTBOUND_BLOG_PAGES) {
   const html = rewriteNakedShopAffiliateHrefs(PAGE_FIXTURES[slug], slug);
-  const handle = (e: MouseEvent<HTMLDivElement>) => trackOutboundShopClickFromEvent(e, slug);
+  const handle = (e: MouseEvent<HTMLDivElement>) => {
+    trackOutboundShopClickFromEvent(e, slug);
+    e.preventDefault(); // Avoid jsdom navigation after the activation is observed.
+  };
   render(
     <div
       data-testid={`hq-page-${slug}`}
       dangerouslySetInnerHTML={{ __html: html }}
-      onMouseDownCapture={handle}
-      onAuxClickCapture={handle}
-      onContextMenuCapture={handle}
+      onClick={handle}
+      onAuxClick={handle}
     />,
   );
   return html;
@@ -101,6 +103,18 @@ describe('HQ outbound shop click mapping', () => {
 });
 
 describe('Outbound Clicked on the four HQ blog pages', () => {
+  it('counts middle activation once and ignores canceled clicks, presses and menus', () => {
+    const calls = mockPlausible();
+    renderHqPage('bygga-honshus');
+    const link = screen.getByRole('link', { name: 'Jämför hönsluckor hos P-Lindberg' });
+    trackOutboundShopClickFromEvent({ type: 'mousedown', button: 0, target: link }, 'bygga-honshus');
+    trackOutboundShopClickFromEvent({ type: 'contextmenu', button: 2, target: link }, 'bygga-honshus');
+    trackOutboundShopClickFromEvent({ type: 'click', button: 0, defaultPrevented: true, target: link }, 'bygga-honshus');
+    expect(outboundCalls(calls)).toEqual([]);
+    fireEvent(link, new window.MouseEvent('auxclick', { bubbles: true, button: 1 }));
+    expect(outboundCalls(calls)).toEqual([{ event: 'Outbound Clicked', props: { program: 'p-lindberg', page: '/blogg/bygga-honshus' } }]);
+  });
+
   it.each([
     ['kopa-hons', 'Granngården', 'granngarden', 'https://www.granngarden.se/'],
     ['brahma', 'Jämför vattenautomater hos Granngården', 'granngarden', 'https://www.granngarden.se/'],
@@ -113,7 +127,7 @@ describe('Outbound Clicked on the four HQ blog pages', () => {
       const html = renderHqPage(slug);
       expect(html).toContain(`href="${href}"`);
 
-      fireEvent.mouseDown(screen.getByRole('link', { name }));
+      fireEvent.click(screen.getByRole('link', { name }));
 
       expect(outboundCalls(calls)).toEqual([
         { event: 'Outbound Clicked', props: { program, page: HQ_OUTBOUND_BLOG_PAGES[slug] } },
@@ -139,7 +153,7 @@ describe('Outbound Clicked on the four HQ blog pages', () => {
       const html = renderHqPage(slug);
       expect(html).toMatch(/\/t\/t\?a=/);
 
-      fireEvent.mouseDown(screen.getByRole('link', { name }));
+      fireEvent.click(screen.getByRole('link', { name }));
 
       expect(outboundCalls(calls)).toEqual([
         { event: 'Outbound Clicked', props: { program, page: HQ_OUTBOUND_BLOG_PAGES[slug] } },
@@ -150,7 +164,7 @@ describe('Outbound Clicked on the four HQ blog pages', () => {
   it('does not fire for FirstVet on vad-ater-hons (not in program enum)', () => {
     const calls = mockPlausible();
     renderHqPage('vad-ater-hons');
-    fireEvent.mouseDown(screen.getByRole('link', { name: 'FirstVet' }));
+    fireEvent.click(screen.getByRole('link', { name: 'FirstVet' }));
     expect(outboundCalls(calls)).toEqual([]);
   });
 
@@ -160,22 +174,24 @@ describe('Outbound Clicked on the four HQ blog pages', () => {
       '<a href="https://www.granngarden.se/">Granngården</a>',
       'fjaderplockning-hons',
     );
-    const handle = (e: MouseEvent<HTMLDivElement>) =>
+    const handle = (e: MouseEvent<HTMLDivElement>) => {
       trackOutboundShopClickFromEvent(e, 'fjaderplockning-hons');
+      e.preventDefault();
+    };
     render(
       <div
         dangerouslySetInnerHTML={{ __html: html }}
-        onMouseDownCapture={handle}
+        onClick={handle}
       />,
     );
-    fireEvent.mouseDown(screen.getByRole('link', { name: 'Granngården' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Granngården' }));
     expect(outboundCalls(calls)).toEqual([]);
   });
 
   it('does not double-wrap already-tracked hosts when the click HTML is rewritten', () => {
     const html = renderHqPage('bygga-honshus');
     expect(html).toContain('do.p-lindberg.se/t/t?a=1954027467');
-    expect(html).toContain('pin.bonden.se/t/t?a=1960530621');
+    expect(html).toContain('pin.bonden.se/t/t?a=1960530620');
     expect(html).not.toContain('do.p-lindberg.se/t/t?a=1954027467&amp;as=2056181186&amp;t=2&amp;tk=1&amp;url=https://do.p-lindberg.se');
     expect(html).toContain('href="https://www.granngarden.se/"');
   });

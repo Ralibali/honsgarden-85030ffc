@@ -76,7 +76,7 @@ describe('Packet 1 contextual shop placements', () => {
     expect(injectContextualShopPlacement(ras, 'bast-honsras-sverige')).toBe(ras);
 
     const foder = injectContextualShopPlacement('<p>Räkna på säcken.</p>', 'foder-till-hons-guide');
-    expect(foder).toContain('pin.bonden.se/t/t?a=1960530621');
+    expect(foder).toContain('pin.bonden.se/t/t?a=1960530620');
     expect(foder).toContain('do.p-lindberg.se/t/t?a=1954027467');
     expect(foder).toContain(encodeURIComponent(SHOP_DESTINATIONS.plindbergFodertraag));
 
@@ -112,7 +112,7 @@ describe('Packet 1 contextual shop placements', () => {
 
 
     const orpington = renderBreedGuide(longformPages.orpington);
-    expect(orpington).toContain('pin.bonden.se/t/t?a=1960530621');
+    expect(orpington).toContain('pin.bonden.se/t/t?a=1960530620');
     expect(orpington).toContain('url=https://www.bonden.se/');
 
     const sussex = renderBreedGuide(longformPages.sussex);

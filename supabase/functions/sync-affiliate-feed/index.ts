@@ -1,24 +1,11 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { parseDelimited } from './csv.ts';
-import { isRelevantAddRevenue, mapAddRevenueProduct, type FeedAdvertiser } from './addrevenue.ts';
-import { isRelevantAdtraction, mapAdtractionProduct } from './adtraction.ts';
-import { isAwinFeedUrl, isRelevantAwin, mapAwinProduct, readFeedText, resolveAwinFeedUrl } from './awin.ts';
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { type FeedAdvertiser } from './addrevenue.ts';
+import { isAwinFeedUrl, readFeedText, resolveAwinFeedUrl } from './awin.ts';
+import { importResult, parseAffiliateFeed, saveAffiliateRecords } from './import.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-type Client = ReturnType<typeof createClient>;
-
-async function save(client: Client, advertiser: FeedAdvertiser, records: Record<string, unknown>[], timestamp: string) {
-  for (let index = 0; index < records.length; index += 200) {
-    const { error } = await client.from('affiliate_products')
-      .upsert(records.slice(index, index + 200), { onConflict: 'advertiser_id,external_id' });
-    if (error) throw error;
-  }
-  await client.from('affiliate_products')
-    .update({ in_stock: false, updated_at: timestamp })
-    .eq('advertiser_id', advertiser.id)
-    .lt('last_scraped_at', timestamp);
-}
+type Client = SupabaseClient;
 
 async function sync(client: Client, advertiser: FeedAdvertiser, timestamp: string) {
   const awin = isAwinFeedUrl(advertiser.product_feed_url);
@@ -26,25 +13,9 @@ async function sync(client: Client, advertiser: FeedAdvertiser, timestamp: strin
   const response = await fetch(feedUrl);
   if (!response.ok) throw new Error(`feed ${response.status}`);
   const text = await readFeedText(response);
-  let records: Record<string, unknown>[];
+  const records = parseAffiliateFeed(text, advertiser, timestamp);
 
-  if (awin) {
-    records = parseDelimited(text, ',')
-      .filter((row) => (row.aw_product_id || row.merchant_product_id) && isRelevantAwin(row))
-      .map((row) => mapAwinProduct(row, advertiser.id, timestamp))
-      .filter((record) => record.image_url && record.affiliate_url);
-  } else if (advertiser.product_feed_url.includes('addrevenue.io')) {
-    records = parseDelimited(text, ';')
-      .filter((row) => row.id && isRelevantAddRevenue(row, advertiser.slug))
-      .map((row) => mapAddRevenueProduct(row, advertiser, timestamp))
-      .filter((record) => record.image_url && record.affiliate_url);
-  } else {
-    records = parseDelimited(text, '\t', "'")
-      .filter((row) => row.SKU && isRelevantAdtraction(row))
-      .map((row) => mapAdtractionProduct(row, advertiser.id, timestamp));
-  }
-
-  await save(client, advertiser, records, timestamp);
+  await saveAffiliateRecords(client, advertiser.id, records, timestamp);
   return {
     slug: advertiser.slug,
     matched: records.length,
@@ -85,7 +56,9 @@ Deno.serve(async (request) => {
     }
   }
 
-  return new Response(JSON.stringify({ ok: true, timestamp, summary }, null, 2), {
+  const result = importResult(summary);
+  return new Response(JSON.stringify({ ok: result.ok, timestamp, summary }, null, 2), {
+    status: result.status,
     headers: { 'Content-Type': 'application/json' },
   });
 });

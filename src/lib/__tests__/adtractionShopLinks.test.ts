@@ -11,7 +11,6 @@ import {
   PLINDBERG_REWRITE_SLUGS,
   VETAPOTEK_AD_ID,
   VETAPOTEK_REWRITE_SLUGS,
-  WEXTHUSET_AD_ID,
   WEXTHUSET_REWRITE_SLUGS,
   extractHrefValues,
   isNakedBondenShopHref,
@@ -51,7 +50,7 @@ const PAGE_FIXTURES: Record<string, string> = {
     '<strong>Digital veterinärrådgivning</strong> – <a href="https://firstvet.com/sv/butik" target="_blank">FirstVet.com</a></li><li><strong>Djurhälsoprodukter</strong> – <a href="https://www.vetzoo.se/">VetZoo.se</a>, <a href="https://vetapotek.se/">Vetapotek.se</a>',
   'hur-manga-agg-lagger-en-hona':
     '<a href="https://www.bonden.se/" target="_blank">Bonden.se</a> <a href="https://www.p-lindberg.se/" target="_blank">P-Lindberg.se</a> <a href="https://vetapotek.se/" target="_blank">Vetapotek.se</a> <a href="https://www.wexthuset.com/" target="_blank">Wexthuset.com</a>',
-  'brahma-hons':
+  'brahma':
     '<a href="https://www.p-lindberg.se/" target="_blank" rel="nofollow sponsored">Se värpreden hos P-Lindberg</a> <a href="https://www.granngarden.se/" target="_blank" rel="nofollow sponsored">Jämför vattenautomater hos Granngården</a> <a href="https://www.bonden.se/" target="_blank" rel="nofollow sponsored">Se foderutrustning hos Bonden</a>',
   'hons-pa-vintern':
     '<a href="https://www.bonden.se/" target="_blank">Bonden.se</a> <a href="https://www.p-lindberg.se/" target="_blank">P-Lindberg.se</a> <a href="https://www.wexthuset.com/" target="_blank">Wexthuset.com</a> <a href="https://vetapotek.se/" target="_blank">Vetapotek.se</a>',
@@ -146,14 +145,12 @@ describe('rewriteNakedShopAffiliateHrefs', () => {
     );
   });
 
-  it('matches Wexthuset owner prefix with encoded url=', () => {
+  it('keeps Wexthuset direct until the channel has an approved cooperation', () => {
     const html = rewriteNakedShopAffiliateHrefs(
       '<a href="https://www.wexthuset.com/">Wexthuset</a>',
       'vattenautomat-hons',
     );
-    expect(html).toContain(
-      `https://go.wexthuset.com/t/t?a=${WEXTHUSET_AD_ID}&amp;as=${ADTRACTION_SOURCE_ID}&amp;t=2&amp;tk=1&amp;url=https%3A%2F%2Fwww.wexthuset.com%2F`,
-    );
+    expect(html).toBe('<a href="https://www.wexthuset.com/">Wexthuset</a>');
   });
 
   it('matches FirstVet owner prefix with encoded url=', () => {
@@ -229,15 +226,15 @@ describe('rewriteNakedShopAffiliateHrefs', () => {
   );
 
   it.each(WEXTHUSET_REWRITE_SLUGS)(
-    'rewrites every naked Wexthuset shop href on %s and keeps link text',
+    'does not create unapproved Wexthuset tracking links on %s',
     (slug) => {
       const source = PAGE_FIXTURES[slug];
       expect(source, `missing fixture for ${slug}`).toBeTruthy();
       const rewritten = rewriteNakedShopAffiliateHrefs(source, slug);
       const hrefs = extractHrefValues(rewritten);
 
-      expectNoNakedShopHrefs(rewritten, { wexthuset: true });
-      expectTracked(hrefs, 'go.wexthuset.com', WEXTHUSET_AD_ID);
+      expect(hrefs.some(isNakedWexthusetShopHref)).toBe(true);
+      expect(hrefs.some((href) => href.includes('go.wexthuset.com'))).toBe(false);
 
       const originalText = source.replace(/<[^>]+>/g, '');
       const rewrittenText = rewritten.replace(/<[^>]+>/g, '');
@@ -302,7 +299,7 @@ describe('rewriteNakedShopAffiliateHrefs', () => {
     },
   );
 
-  it.each(['kopa-hons', 'brahma-hons', 'bygga-honshus'] as const)(
+  it.each(['kopa-hons', 'brahma', 'bygga-honshus'] as const)(
     'leaves Granngården naked on HQ slug %s (wrap BLOCKED — no real a=/host)',
     (slug) => {
       const rewritten = rewriteNakedShopAffiliateHrefs(PAGE_FIXTURES[slug], slug);
@@ -407,7 +404,8 @@ describe('rewriteNakedShopAffiliateHrefs', () => {
   it('does not wrap FirstVet on Wexthuset-only slugs or Wexthuset on FirstVet-only slugs', () => {
     const vatten = rewriteNakedShopAffiliateHrefs(PAGE_FIXTURES['vattenautomat-hons'], 'vattenautomat-hons');
     expect(vatten).not.toContain('firstvet');
-    expect(vatten).toContain('go.wexthuset.com');
+    expect(vatten).toContain('href="https://www.wexthuset.com/"');
+    expect(vatten).not.toContain('go.wexthuset.com');
 
     const aggledar = rewriteNakedShopAffiliateHrefs(
       PAGE_FIXTURES['aggledarinflammation-hons'],
@@ -452,12 +450,12 @@ describe('sitewide shop programs', () => {
 
   it('wraps naked approved-shop links on articles outside every slug allowlist', () => {
     const rewritten = rewriteNakedShopAffiliateHrefs(NAKED_SHOPS, 'helt-ny-artikel');
-    expectNoNakedShopHrefs(rewritten, { plindberg: true, bonden: true, vetapotek: true, wexthuset: true, outl1: true });
+    expectNoNakedShopHrefs(rewritten, { plindberg: true, bonden: true, vetapotek: true, outl1: true });
     const hrefs = extractHrefValues(rewritten);
     expectTracked(hrefs, 'do.p-lindberg.se', PLINDBERG_AD_ID);
     expectTracked(hrefs, 'pin.bonden.se', BONDEN_AD_ID);
     expectTracked(hrefs, 'id.vetapotek.se', VETAPOTEK_AD_ID);
-    expectTracked(hrefs, 'go.wexthuset.com', WEXTHUSET_AD_ID);
+    expect(hrefs.some(isNakedWexthusetShopHref)).toBe(true);
     expectTracked(hrefs, 'do.outl1.se', OUTL1_AD_ID);
     expect(rewritten.replace(/<[^>]+>/g, '')).toBe(NAKED_SHOPS.replace(/<[^>]+>/g, ''));
   });
@@ -465,7 +463,7 @@ describe('sitewide shop programs', () => {
   it('keeps FirstVet allowlist-only so cited advice pages stay plain links', () => {
     const source = '<a href="https://firstvet.com/sv/artiklar/kvalster">FirstVet om kvalster</a>';
     expect(rewriteNakedShopAffiliateHrefs(source, 'helt-ny-artikel')).toBe(source);
-    expect(rewriteNakedShopAffiliateHrefs(source, 'kvalster-hons')).toContain('do.shop.firstvet.com');
+    expect(rewriteNakedShopAffiliateHrefs(source, 'kvalster-hons')).toBe(source);
   });
 
   it('leaves reviewed editorial guides to their slug allowlists', () => {

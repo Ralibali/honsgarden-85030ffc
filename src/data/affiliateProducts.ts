@@ -11,7 +11,7 @@ export type AffiliateAdvertiser = 'p-lindberg' | 'bonden';
 
 export interface AffiliateProduct {
   id: string;
-  advertiser: AffiliateAdvertiser;
+  advertiser: string;
   name: string;
   price: string;
   imageUrl: string;
