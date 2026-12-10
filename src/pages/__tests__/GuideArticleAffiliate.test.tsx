@@ -3,10 +3,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import GuideArticle from '../GuideArticle';
 
-const { auth } = vi.hoisted(() => ({ auth: vi.fn() }));
+const { auth, catalog } = vi.hoisted(() => ({ auth: vi.fn(), catalog: vi.fn() }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: auth }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
-vi.mock('@/hooks/useSmartAffiliateCatalog', () => ({ useSmartAffiliateCatalog: () => [] }));
+vi.mock('@/hooks/useSmartAffiliateCatalog', () => ({ useSmartAffiliateCatalog: catalog }));
 vi.mock('@/components/affiliate/RecommendedProducts', () => ({ default: () => null }));
 vi.mock('@/components/LandingNavbar', () => ({ default: () => null }));
 vi.mock('@/components/LandingFooter', () => ({ default: () => null }));
@@ -44,6 +44,11 @@ function routerAt(slug: string) {
 describe('reviewed affiliate placement on the blog route', () => {
   beforeEach(() => {
     auth.mockReturnValue({ loading: false, premiumResolved: true, isAuthenticated: false, user: null });
+    catalog.mockReturnValue([{
+      id: 'water', externalId: '9065351', advertiser: 'p-lindberg', name: 'Vattenbehållare - 5 liter',
+      source: 'database', inStock: true, keywords: [], category: 'vatten', price: '',
+      trackingUrl: 'https://do.p-lindberg.se/t/t?a=1954027468&as=2056181186&cupa_sku=9065351',
+    }]);
   });
 
   it('places a single disclosed offer after the guide, not in the hero or sign-up CTA', async () => {
@@ -73,6 +78,13 @@ describe('reviewed affiliate placement on the blog route', () => {
 
   it('does not place a product on other article routes', () => {
     render(routerAt('annan-guide'));
+    expect(screen.getByRole('article')).toBeVisible();
+    expect(screen.queryByRole('complementary', { name: 'Annons' })).not.toBeInTheDocument();
+  });
+
+  it('removes the curated ad when its products disappear from the live catalog', () => {
+    catalog.mockReturnValue([]);
+    render(routerAt('vattenautomat-hons'));
     expect(screen.getByRole('article')).toBeVisible();
     expect(screen.queryByRole('complementary', { name: 'Annons' })).not.toBeInTheDocument();
   });

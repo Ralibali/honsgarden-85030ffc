@@ -12,6 +12,8 @@ import LandingFooter from '@/components/LandingFooter';
 import ArticleCta from '@/components/blog/ArticleCta';
 import DigitalGuideCard from '@/components/blog/DigitalGuideCard';
 import ReviewedProductAd from '@/components/blog/ReviewedProductAd';
+import ArticleProductLinks from '@/components/blog/ArticleProductLinks';
+import { articleResourcesFor, injectArticleGuideLinks } from '@/lib/articleResources.mjs';
 import { digitalGuideAudienceForArticle } from '@/lib/digitalGuidePlacements.mjs';
 import { linkGlossaryMentions, linkInternalMentions } from '@/lib/articleAutoLinks';
 import { useAuth } from '@/hooks/useAuth';
@@ -98,7 +100,7 @@ function renderContent(
   if (otherPosts && otherPosts.length > 0) raw = linkInternalMentions(raw, otherPosts, { currentSlug: slug });
 
   // In-text product links: first mention of a product type → matching product (ads, non-Plus only).
-  if (showAds && slug && allowsAutomaticProductPlacements(slug)) {
+  if (showAds && slug && !articleResourcesFor(slug) && allowsAutomaticProductPlacements(slug)) {
     raw = linkProductMentions(raw, productCatalog, { slug, title: postTitle });
   }
 
@@ -110,6 +112,7 @@ function renderContent(
   raw = rewriteNakedShopAffiliateHrefs(raw, slug, { sitewide: !slug || !isReviewedEditorialArticle(slug) });
 
   raw = injectContextualRegisterCta(raw, slug);
+  raw = injectArticleGuideLinks(raw, slug, otherPosts ?? []);
   // The "Annons" box is an ad unit; Plus customers do not see ads.
 
 
@@ -596,7 +599,9 @@ function GuideArticlePage() {
                 onClick={(e) => handleProseAffiliateClick(e, post.slug)}
                 onAuxClick={(e) => handleProseAffiliateClick(e, post.slug)}
               />
-              <ReviewedProductAd slug={post.slug} />
+              {articleResourcesFor(post.slug)
+                ? <ArticleProductLinks slug={post.slug} catalog={productCatalog} />
+                : <ReviewedProductAd slug={post.slug} />}
               {post.slug === 'honsvakt-checklista-overlamning' && (
                 <p className="mt-6 text-sm text-muted-foreground">AI-assisterad originalguide, skriven med ChatGPT. Arbetsmallen är ett redaktionellt förslag.</p>
               )}
@@ -640,7 +645,7 @@ function GuideArticlePage() {
           {digitalGuideAudienceForArticle(post.slug) && (
             <DigitalGuideCard audience={digitalGuideAudienceForArticle(post.slug)} placement="blog_article" />
           )}
-          {showAds && allowsAutomaticProductPlacements(post.slug) && (
+          {showAds && !articleResourcesFor(post.slug) && allowsAutomaticProductPlacements(post.slug) && (
             <RecommendedProducts
               slug={post.slug}
               title={post.title}

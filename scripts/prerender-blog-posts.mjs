@@ -16,6 +16,7 @@ import { rewriteNakedShopAffiliateHrefs } from '../src/lib/adtractionShopLinks.m
 import { RETIRED_TAG, consolidatedBlogTarget, rewriteConsolidatedBlogLinks, withoutConsolidatedPosts } from '../src/data/blogConsolidation.mjs';
 import { BLOG_CATEGORY_META, withBlogCategory } from '../src/data/blogCategories.mjs';
 import { injectContextualRegisterCta } from '../src/lib/contextualRegisterCtas.mjs';
+import { injectArticleGuideLinks } from '../src/lib/articleResources.mjs';
 import { extractBlogArticlePosts, countPostsPerTag, isRobotsDisallowed, isPublicEggSaleListing, mergeBlogPosts, ortHasSupply, parseStarDisallows } from '../src/lib/sitemapPolicy.mjs';
 import { matchRoute } from '../src/lib/routeInventory.mjs';
 import {
@@ -208,7 +209,7 @@ function renderArticle(post, { allPosts = [], sitewide = false } = {}) {
     post.slug,
     { sitewide },
   );
-  const content = sanitizeHtml(injectContextualRegisterCta(rewritten, post.slug));
+  const content = sanitizeHtml(injectArticleGuideLinks(injectContextualRegisterCta(rewritten, post.slug), post.slug, allPosts));
   const related = relatedPosts(post, allPosts, 4);
 
   return `<div class="min-h-screen bg-[#faf4ed] dark:bg-background">
