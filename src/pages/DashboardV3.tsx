@@ -6,7 +6,7 @@ import { isActiveHen } from '@/lib/farmMetrics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Bird, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, MessageCircle, Sun, ThermometerSun } from 'lucide-react';
+import { ArrowUpRight, Bird, ChevronDown, Store, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, MessageCircle, Sun, ThermometerSun } from 'lucide-react';
 import { api } from '@/lib/api';
 import { localCalendarDate } from '@/lib/datetime';
 import { buildDashboardWeek, ownTodayEggIds } from '@/lib/dashboardSummary';
@@ -233,8 +233,8 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
         <img className="today-v3__farm-photo" src="/hero-farm-v2.webp" alt="Rött gårdshus med hönsgård i kvällsljus" width="720" height="335" fetchPriority="high" />
         <div className="today-v3__welcome-body">
           <div>
-            <p className="today-v3__date">{formatDate(now)}</p>
             <h1 id="today-heading">{getGreeting(now)}{firstName ? `, ${firstName}` : ''}.</h1>
+            <p className="today-v3__date">{formatDate(now)}</p>
           </div>
           <div className="today-v3__context">
             <Link to="/app/hens"><Bird size={16} aria-hidden="true" />{activeHens} {activeHens === 1 ? 'höna' : 'hönor'}</Link>
@@ -245,15 +245,8 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
               </span>
             )}
           </div>
-          {!demo && <Link className="today-v3__farm-link" to="/app/egg-sales">Agdas äggbod <ArrowUpRight size={16} aria-hidden="true" /></Link>}
         </div>
       </header>
-
-      <TrialExpiryBanner />
-
-      {!demo && (
-        <OnboardingChecklistCard hensCount={hens.length} loggedDaysCount={loggedDaysCount} feedRecordsCount={feedRecords.length} />
-      )}
 
       <div className="today-v3__workspace">
         <div className="today-v3__egg">
@@ -270,30 +263,40 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
             yesterdayEggs={eggs.some((egg) => egg.date === yesterdayKey) ? yesterdayEggs : undefined}
             streak={streak}
           />
+          {!demo && (
+            <OnboardingChecklistCard hensCount={hens.length} loggedDaysCount={loggedDaysCount} feedRecordsCount={feedRecords.length} />
+          )}
+          <TrialExpiryBanner />
         </div>
 
-        <section className="today-v3__panel today-v3__chores" aria-labelledby="farm-today-heading">
-          <div className="today-v3__section-heading">
-            <h2 id="farm-today-heading">Dagens sysslor</h2>
-            <Link to="/app/tasks" className="today-v3__link">Alla sysslor <ArrowUpRight size={16} aria-hidden="true" /></Link>
-          </div>
-          {chores.length > 0 ? <TodayChoresInline chores={chores} /> : (
-            <div className="today-v3__empty">
-              <p>Du har inga sysslor inlagda ännu.</p>
-              <Link to="/app/tasks" className="today-v3__link">Lägg till en syssla <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <div className="today-v3__daily">
+          <section className="today-v3__panel today-v3__chores" aria-labelledby="farm-today-heading">
+            <div className="today-v3__section-heading">
+              <h2 id="farm-today-heading">Dagens sysslor</h2>
+              <Link to="/app/tasks" className="today-v3__link">Alla sysslor <ArrowUpRight size={16} aria-hidden="true" /></Link>
             </div>
+            {chores.length > 0 ? <TodayChoresInline chores={chores} /> : (
+              <div className="today-v3__empty">
+                <p>Du har inga sysslor inlagda ännu.</p>
+                <Link to="/app/tasks" className="today-v3__link">Lägg till en syssla <ArrowUpRight size={16} aria-hidden="true" /></Link>
+              </div>
+            )}
+            {!demo && <CoopDoor />}
+          </section>
+          <FarmPulseCard items={pulseItems} reminders={openReminders} seasonKey={seasonKey} />
+          {!demo && (
+            <Link className="today-v3__store" to="/app/egg-sales" aria-label="Öppna Agdas äggbod">
+              <span className="today-v3__store-icon"><Store size={20} aria-hidden="true" /></span>
+              <span><strong>Agdas äggbod</strong><small>Säljsidor, bokningar och hämtning</small></span>
+              <ArrowUpRight size={20} aria-hidden="true" />
+            </Link>
           )}
-          {!demo && <CoopDoor />}
-        </section>
+        </div>
 
         <section className="today-v3__panel today-v3__week" aria-labelledby="week-heading">
           <div className="today-v3__section-heading">
-            <h2 id="week-heading">Flockens vecka</h2>
-            <Link to="/app/statistics" className="today-v3__link">Statistik <ArrowUpRight size={16} aria-hidden="true" /></Link>
-          </div>
-          <div className="today-v3__week-total">
-            <strong>{week.total.toLocaleString('sv-SE')}</strong>
-            <div><span>ägg senaste 7 dagarna</span><small>{week.loggedDays} av 7 dagar loggade</small></div>
+            <h2 id="week-heading">Senaste 7 dagarna</h2>
+            <p className="today-v3__week-total"><strong>{week.total.toLocaleString('sv-SE')}</strong> ägg</p>
           </div>
           <figure className="today-v3__chart">
             <figcaption className="sr-only">Registrerade ägg de senaste sju dagarna. Dagens insamling pågår.</figcaption>
@@ -313,16 +316,22 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
             </ol>
             <p className="today-v3__chart-note">{week.loggedDays < 7 ? '– betyder ingen loggning. ' : ''}Idag pågår fortfarande.</p>
           </figure>
-          {weekProgress && activeHens > 0 && <WeekRingCard week={weekProgress} streak={streak} winter={season === 'winter'} demo={demo} />}
-          {monthPace && monthPace.soFar > 0 && (
-            <p className="today-v3__month" data-testid="month-pace"><span>{monthPace.monthLabel.charAt(0).toUpperCase() + monthPace.monthLabel.slice(1)}</span><strong>{monthPace.soFar.toLocaleString('sv-SE')} ägg hittills</strong></p>
-          )}
-          <WeekInsightLine insights={weekInsights} isPlus={canSeeInsights} demo={demo} />
-          {monthRecap && <MonthRecapShare recap={monthRecap} demo={demo} />}
+          <div className="today-v3__week-coverage">{week.loggedDays} av 7 dagar loggade</div>
+          <details className="today-v3__week-details">
+            <summary><span>Veckodetaljer &amp; insikter</span><ChevronDown size={16} aria-hidden="true" /></summary>
+            <div className="today-v3__week-detail-body">
+              {weekProgress && activeHens > 0 && <WeekRingCard week={weekProgress} streak={streak} winter={season === 'winter'} demo={demo} />}
+              {monthPace && monthPace.soFar > 0 && (
+                <p className="today-v3__month" data-testid="month-pace"><span>{monthPace.monthLabel.charAt(0).toUpperCase() + monthPace.monthLabel.slice(1)}</span><strong>{monthPace.soFar.toLocaleString('sv-SE')} ägg hittills</strong></p>
+              )}
+              <WeekInsightLine insights={weekInsights} isPlus={canSeeInsights} demo={demo} />
+              {monthRecap && <MonthRecapShare recap={monthRecap} demo={demo} />}
+              <Link to="/app/statistics" className="today-v3__link">Öppna all statistik <ArrowUpRight size={16} aria-hidden="true" /></Link>
+            </div>
+          </details>
         </section>
 
         <div className="today-v3__notes">
-          <FarmPulseCard items={pulseItems} reminders={openReminders} seasonKey={seasonKey} />
           <DiaryCard demo={demo} />
           <Link to="/app/agda" className="today-v3__ask"><MessageCircle size={19} aria-hidden="true" /><span>Fråga Agda</span><ArrowUpRight size={16} aria-hidden="true" /></Link>
         </div>

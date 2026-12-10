@@ -1,46 +1,21 @@
 /* Hönsgården application foundation.
    Keep this layer intentionally boring: theme tokens + shared chrome only.
-   Route-specific experiences live in their semantic route styles. */
+   Route-specific experiences live in their semantic route styles.
+   Shared theme tokens are supplied by the later app-polish layer. */
 
 .honsgarden-app-shell {
-  --background: 43 45% 97%;
-  --foreground: 148 27% 16%;
-  --card: 42 38% 98%;
-  --card-foreground: 148 27% 16%;
-  --popover: 42 38% 98%;
-  --popover-foreground: 148 27% 16%;
-  --primary: 142 36% 25%;
-  --primary-foreground: 45 60% 97%;
   --secondary: 38 37% 91%;
   --secondary-foreground: 145 25% 20%;
-  --muted: 39 30% 92%;
-  --muted-foreground: 72 10% 42%;
   --accent: 43 43% 88%;
   --accent-foreground: 145 28% 20%;
-  --border: 38 26% 84%;
-  background:
-    radial-gradient(circle at 18% 8%, rgba(243,229,190,.34), transparent 24rem),
-    linear-gradient(180deg, #fbf8f1 0%, #f7f2e8 100%);
   color: hsl(var(--foreground));
 }
 
 .dark .honsgarden-app-shell {
-  --background: 145 24% 9%;
-  --foreground: 43 35% 92%;
-  --card: 145 20% 12%;
-  --card-foreground: 43 35% 92%;
-  --popover: 145 20% 12%;
-  --popover-foreground: 43 35% 92%;
-  --primary: 93 30% 60%;
-  --primary-foreground: 145 28% 10%;
   --secondary: 145 16% 17%;
   --secondary-foreground: 43 30% 91%;
-  --muted: 145 14% 16%;
-  --muted-foreground: 43 12% 66%;
   --accent: 145 18% 19%;
   --accent-foreground: 43 30% 92%;
-  --border: 145 13% 23%;
-  background: linear-gradient(180deg, #122019 0%, #0d1813 100%);
 }
 
 .honsgarden-app-shell.noise-bg::before {

@@ -10,6 +10,12 @@ const navLinks = [
   { label: 'Priser', href: '/priser' },
 ];
 
+const homeLinks = [
+  { label: 'Prova', href: '/#prova-honsgarden' },
+  { label: 'Funktioner', href: '/#funktioner' },
+  { label: 'Priser', href: '/priser' },
+];
+
 function trackNavbarCta() {
   void import('@/lib/analytics').then(({ trackEvent }) =>
     trackEvent('CTA Register Clicked', { source: 'landing_navbar' }),
@@ -18,6 +24,9 @@ function trackNavbarCta() {
 
 export default function LandingNavbar() {
   const { pathname, hash } = useLocation();
+  const isHome = pathname === '/';
+  const primaryLinks = isHome ? homeLinks : navLinks;
+  const mobileLinks = isHome ? [...homeLinks, ...navLinks.filter((link) => !homeLinks.some((primary) => primary.href === link.href))] : navLinks;
   const menu = useRef<HTMLDetailsElement>(null);
   const toggle = useRef<HTMLElement>(null);
 
@@ -33,8 +42,8 @@ export default function LandingNavbar() {
     return () => document.removeEventListener('pointerdown', closeOnOutsidePress);
   }, []);
 
-  function renderLinks() {
-    return navLinks.map(({ href, label }) => {
+  function renderLinks(links = primaryLinks) {
+    return links.map(({ href, label }) => {
       const exact = href === pathname || href === pathname + hash;
       const section = pathname.startsWith(href + '/') || (href === '/#funktioner' && pathname.startsWith('/funktioner/'));
       return (
@@ -68,13 +77,13 @@ export default function LandingNavbar() {
 
         <div className="flex shrink-0 items-center gap-1 text-[13px] font-medium sm:gap-3 sm:text-sm">
           <a href="/login?mode=login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2 hover:underline underline-offset-4">Logga in</a>
-          <a
+          {!isHome && <a
             href="/login?mode=register"
             onClick={trackNavbarCta}
             className="hidden min-h-11 items-center rounded-full bg-[#00372d] px-5 font-semibold text-white hover:bg-[#175548] lg:inline-flex"
           >
             Kom igång gratis
-          </a>
+          </a>}
 
           <details
             ref={menu}
@@ -89,14 +98,14 @@ export default function LandingNavbar() {
               }
             }}
           >
-            <summary ref={toggle} className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 whitespace-nowrap rounded-full bg-[#00372d] px-3 font-semibold text-white hover:bg-[#175548] [&::-webkit-details-marker]:hidden">
+            <summary ref={toggle} className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#00372d] px-3 font-semibold text-white hover:bg-[#175548] [&::-webkit-details-marker]:hidden">
               <Menu className="size-4 group-open:hidden" aria-hidden="true" />
               <X className="hidden size-4 group-open:block" aria-hidden="true" />
-              Meny
+              <span className={isHome ? 'sr-only sm:not-sr-only' : undefined}>Meny</span>
             </summary>
             <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-y border-[#00372d]/20 bg-[#faf4ed] shadow-md">
               <div className="mx-auto grid max-w-6xl px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
-                {renderLinks()}
+                {renderLinks(mobileLinks)}
                 <a
                   href="/login?mode=register"
                   onClick={() => { closeMenu(); trackNavbarCta(); }}

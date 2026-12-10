@@ -1,6 +1,5 @@
-import { BRAND_DESCRIPTION } from '@/data/brandDescription.mjs';
-import { formatPlanPrice, PLANS } from '@/lib/entitlements';
 import { ArrowRight } from 'lucide-react';
+import LandingProductPreview from './LandingProductPreview';
 
 function trackHeroCta() {
   void import('@/lib/analytics').then(({ trackEvent }) =>
@@ -8,36 +7,40 @@ function trackHeroCta() {
   );
 }
 
+function focusPreview() {
+  const action = document.querySelector<HTMLElement>('#preview-add-egg:not(:disabled)')
+    ?? document.querySelector<HTMLElement>('#prova-honsgarden [role="tab"][data-state="active"]');
+  action?.focus({ preventScroll: true });
+}
+
 export default function LandingHeroV3() {
   return (
-    <section className="yard-hero yard-wrap" aria-labelledby="hg-hero-heading">
-      <picture className="yard-hero-photo">
-        <source srcSet="/hero-home.avif" type="image/avif" />
-        <source srcSet="/hero-home.webp" type="image/webp" />
-        <img
-          src="/hero-home.jpg"
-          width="1600"
-          height="2400"
-          alt="En hönsägare håller en höna vid hönshusets dörr."
-          {...{ fetchpriority: 'high' }}
-          decoding="async"
-        />
-      </picture>
-      <div className="yard-hero-copy">
-        <h1 id="hg-hero-heading">
-          Lite enklare att ha höns.
-          <span>Lite roligare att följa dem.</span>
-        </h1>
-        <p>{BRAND_DESCRIPTION}</p>
-        <div className="yard-hero-actions">
-          <a href="/login?mode=register" onClick={trackHeroCta} className="yard-button">
-            Kom igång gratis <ArrowRight size={17} aria-hidden="true" />
-          </a>
-          <a href="/demo" className="yard-demo-link">Prova utan konto</a>
+    <section className="hero-workspace" aria-labelledby="hg-hero-heading">
+      <div className="yard-wrap hero-grid">
+        <div className="hero-intro">
+          <p className="hero-eyebrow">Prova utan konto</p>
+          <h1 id="hg-hero-heading" className="hero-title">Logga dagens ägg.<br />Följ din flock.</h1>
+          <p className="hero-lead">Ägglogg, hönsprofiler och dagens sysslor på samma ställe. Med Agdas äggbod kan du också sälja ditt överskott.</p>
+          <div className="hero-actions">
+            <a href="#prova-honsgarden" className="yard-button" onClick={focusPreview}>Prova direkt <ArrowRight size={17} aria-hidden="true" /></a>
+            <a href="/login?mode=register&source=landing_hero" onClick={trackHeroCta} className="yard-button yard-button--outline">Skapa min hönsgård</a>
+          </div>
         </div>
-        <p className="yard-trial">Prova Plus i 7 dagar utan kort. <a href="/priser" className="underline">
-          Därefter väljer du Gratis eller Plus för {formatPlanPrice(PLANS.plus_monthly)} eller {formatPlanPrice(PLANS.plus_yearly)}.
-        </a></p>
+
+        <LandingProductPreview />
+
+        <div className="hero-farm-card">
+          <picture className="hero-farm-photo">
+            <source srcSet="/hero-home.avif" type="image/avif" />
+            <source srcSet="/hero-home.webp" type="image/webp" />
+            <img src="/hero-home.jpg" width="1600" height="2400" alt="En hönsägare håller en höna vid hönshusets dörr." {...{ fetchpriority: 'high' }} decoding="async" />
+          </picture>
+          <div className="hero-farm-meta">
+            <p className="hero-farm-title">Din hönsgård, i mobilen</p>
+            <p className="hero-farm-text">För svenska hönsägare. Börja med dagens ägg och fyll på med resten när du behöver det.</p>
+            <a href="/demo" className="yard-demo-link">Öppna hela demogården <ArrowRight size={15} aria-hidden="true" /></a>
+          </div>
+        </div>
       </div>
     </section>
   );

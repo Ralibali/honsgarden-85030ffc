@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Minus } from 'lucide-react';
 import type { WeekProgress } from '@/lib/logStreak';
 import './daily-rhythm.css';
@@ -11,7 +12,7 @@ interface Props {
 }
 
 /** Kalenderveckans registreringar, även äggfria dagar, utan en avbrytande firningsdialog. */
-export default function WeekRingCard({ week, streak }: Props) {
+export default function WeekRingCard({ week, streak, demo = false }: Props) {
   const headingId = useId();
 
   return (
@@ -26,8 +27,9 @@ export default function WeekRingCard({ week, streak }: Props) {
           const dateLabel = date.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
           const status = day.logged ? 'loggad' : day.isFuture ? 'kommande dag' : day.isToday ? 'inte loggad än' : 'ingen loggning';
           const state = day.logged ? 'logged' : day.isFuture ? 'future' : day.isToday ? 'today' : 'missing';
-          return (
-            <li key={day.date} data-state={state} aria-current={day.isToday ? 'date' : undefined} aria-label={`${dateLabel}${day.isToday ? ', idag' : ''}: ${status}`}>
+          const canBackfill = !demo && !day.logged && !day.isToday && !day.isFuture;
+          const dayContent = (
+            <>
               <time dateTime={day.date} className="week-rhythm__date" aria-hidden="true">
                 <span>{day.isToday ? 'Idag' : day.label}</span>
                 <span>{date.getDate()}/{date.getMonth() + 1}</span>
@@ -35,6 +37,18 @@ export default function WeekRingCard({ week, streak }: Props) {
               <span className="week-rhythm__mark" aria-hidden="true">
                 {day.logged ? <Check size={13} strokeWidth={2.5} /> : !day.isToday && !day.isFuture ? <Minus size={11} /> : null}
               </span>
+            </>
+          );
+          return (
+            <li key={day.date} data-state={state} aria-current={day.isToday ? 'date' : undefined} aria-label={`${dateLabel}${day.isToday ? ', idag' : ''}: ${status}`}>
+              {canBackfill ? (
+                <Link
+                  to={`/app/eggs?log=1&date=${day.date}`}
+                  className="week-rhythm__day-link"
+                  aria-label={`Logga ägg för ${dateLabel}, ingen loggning`}
+                  title={`Logga ägg för ${dateLabel}`}
+                >{dayContent}</Link>
+              ) : dayContent}
             </li>
           );
         })}

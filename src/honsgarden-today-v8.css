@@ -1,29 +1,36 @@
-/* Juice's ruled farm journal, adapted to the real daily workflow. */
+/* Juice's compact daily view, connected to the existing farm workflow. */
 .today-v3 {
   --today-ink: hsl(var(--foreground));
   --today-muted: hsl(var(--muted-foreground));
   --today-line: hsl(var(--border));
+  --today-wash: #ffdf68;
+  --today-chart: #e5e4d6;
   width: 100%;
   max-width: 1160px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
   color: var(--today-ink);
 }
 .today-v3 > *, .today-v3__workspace > * { min-width: 0; }
-.today-v3__welcome { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); overflow: hidden; border: 1px solid var(--today-line); border-radius: 18px; background: hsl(var(--card)); }
-.today-v3__farm-photo { display: block; width: 100%; height: 100%; min-height: 220px; max-height: 272px; object-fit: cover; object-position: 54% 50%; }
-.today-v3__welcome-body { display: flex; min-width: 0; flex-direction: column; justify-content: center; padding: 28px 32px; }
-.today-v3__farm-link { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; min-height: 44px; margin-top: 8px; color: hsl(var(--primary)); font-size: 13px; font-weight: 600; }
-.today-v3__farm-link:hover { text-decoration: underline; text-underline-offset: 4px; }
-.today-v3 .today-v3__date { margin: 0 0 7px; color: var(--today-muted); font-size: 13px; }
-.today-v3 .today-v3__welcome h1 { margin: 0; color: var(--today-ink); font-size: clamp(26px, 3.2vw, 37px); font-weight: 400; line-height: 1.2; letter-spacing: -.035em; overflow-wrap: anywhere; }
-.today-v3__context { display: flex; align-items: center; gap: 14px; padding-bottom: 4px; color: var(--today-muted); font-size: 13px; }
-.today-v3__context a, .today-v3__weather { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; white-space: nowrap; }
-.today-v3__context a:hover { color: hsl(var(--primary)); }
-.today-v3__workspace { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: start; gap: 24px; }
-.today-v3__panel, .today-v3__notes > .today-v3__journal, .today-v3__workspace > .today-v3__journal { padding: 24px; border: 1px solid var(--today-line); border-radius: 18px; background: hsl(var(--card)); box-shadow: none; }
+.dark .today-v3 { --today-wash: #414b2b; --today-chart: #29362a; }
+.today-v3__welcome { position: relative; overflow: hidden; border: 1px solid var(--today-line); border-radius: 20px; background: hsl(var(--muted)); }
+.today-v3__farm-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; }
+.today-v3__welcome::after { position: absolute; inset: 0; content: ''; background: linear-gradient(90deg,#111b13c7,#111b1399); }
+.today-v3__welcome-body { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 120px; padding: 18px 24px; color: #fffdf5; }
+.today-v3__welcome-body > div:first-child { min-width: 0; }
+.today-v3 .today-v3__date { margin: 6px 0 0; color: #fffdf5e0; font-size: 13px; }
+.today-v3 .today-v3__welcome h1 { margin: 0; color: #fffdf5; font-size: clamp(24px,3vw,30px); font-weight: 400; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.today-v3__context { display: flex; flex: none; align-items: center; gap: 12px; font-size: 12px; }
+.today-v3__context a, .today-v3__weather { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; white-space: nowrap; }
+.today-v3__context a { padding-inline: 12px; border-radius: 999px; background: #fffdf5ed; color: #243d2f; }
+.today-v3__context a:hover { background: #fffdf5; }
+.today-v3__workspace { display: grid; grid-template-columns: minmax(0,1.18fr) minmax(0,1fr); align-items: start; gap: 20px; }
+.today-v3__egg { display: grid; gap: 16px; grid-column: 1; grid-row: 1; }
+.today-v3__daily { display: grid; gap: 16px; grid-column: 2; grid-row: 1 / span 2; }
+.today-v3__week { grid-column: 1; grid-row: 2; }
+.today-v3__panel, .today-v3__notes > .today-v3__journal, .today-v3__daily > .today-v3__journal, .today-v3__workspace > .today-v3__journal { padding: 22px; border: 1px solid var(--today-line); border-radius: 17px; background: hsl(var(--card)); box-shadow: none; }
 .today-v3__section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .today-v3__section-heading h2 { margin: 0; font-size: 22px; font-weight: 400; line-height: 1.25; letter-spacing: -.025em; }
 .today-v3__section-meta { margin: 6px 0 0; color: var(--today-muted); font-size: 12px; line-height: 1.6; }
@@ -41,20 +48,33 @@
 .today-v3__line-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
 .today-v3__line-copy strong { font-size: 13px; line-height: 1.4; font-weight: 600; }
 .today-v3__line-copy small { color: var(--today-muted); font-size: 12px; line-height: 1.5; }
-.today-v3__week-total { display: flex; align-items: center; gap: 14px; margin-block: 8px 24px; }
-.today-v3__week-total > strong { font-size: 48px; font-weight: 500; line-height: 1; letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
-.today-v3__week-total > div { display: grid; gap: 4px; font-size: 13px; }
-.today-v3__week-total small { color: var(--today-muted); font-size: 12px; }
-.today-v3__chart ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
-.today-v3__chart li { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 9px; }
+.today-v3__week { border-color: transparent; border-radius: 26px; background: var(--today-chart); }
+.today-v3__week-total { margin: 0; color: var(--today-ink); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.today-v3__week-total strong { font-size: 16px; font-weight: 600; }
+.today-v3__chart ol { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.today-v3__chart li { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 7px; }
 .today-v3__bar-count { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.today-v3__bar-track { display: flex; align-items: flex-end; width: 100%; max-width: 38px; height: 96px; border-bottom: 1px solid var(--today-line); }
-.today-v3__bar-track > span { display: block; width: 100%; border-radius: 5px 5px 0 0; background: hsl(var(--primary) / .64); }
+.today-v3__bar-track { display: flex; align-items: flex-end; width: 100%; max-width: 44px; height: 96px; border-bottom: 1px solid hsl(var(--muted-foreground) / .4); }
+.today-v3__bar-track > span { display: block; width: 100%; border-radius: 6px 6px 0 0; background: #e2c34d; }
 .today-v3__bar-track > .is-logged { min-height: 4px; }
-.today-v3__chart .is-today .today-v3__bar-track > span { background: hsl(var(--primary)); }
-.today-v3__bar-label { color: var(--today-muted); font-size: 11px; }
-.today-v3__chart .is-today .today-v3__bar-label { color: var(--today-ink); font-weight: 700; }
-.today-v3__chart-note { margin: 14px 0 20px; color: var(--today-muted); font-size: 11px; line-height: 1.5; }
+.today-v3__chart .is-today .today-v3__bar-track > span { background: #bda020; }
+.today-v3__bar-label { padding: 3px 4px; border-radius: 5px; color: var(--today-muted); font-size: 11px; }
+.today-v3__chart .is-today .today-v3__bar-label { background: var(--today-wash); color: var(--today-ink); font-weight: 600; }
+.today-v3__chart-note { margin: 12px 0; color: var(--today-muted); font-size: 11px; line-height: 1.5; }
+.today-v3__week-coverage { color: var(--today-muted); font-size: 12px; }
+.today-v3__week-details { margin-top: 12px; }
+.today-v3__week-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--today-line); border-radius: 12px; background: hsl(var(--card)); color: var(--today-ink); font-size: 13px; font-weight: 600; list-style: none; cursor: pointer; }
+.today-v3__week-details > summary::-webkit-details-marker { display: none; }
+.today-v3__week-details[open] > summary svg { transform: rotate(180deg); }
+.today-v3__week-detail-body { margin-top: 12px; padding: 16px; border: 1px solid var(--today-line); border-radius: 17px; background: hsl(var(--card)); }
+.today-v3__week-detail-body .week-rhythm { padding-top: 0; border-top: 0; }
+.today-v3__store { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 16px 18px; border: 1px solid var(--today-line); border-radius: 17px; background: var(--today-wash); }
+.today-v3__store-icon { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: hsl(var(--card)); }
+.today-v3__store > span:nth-child(2) { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.today-v3__store strong { font-size: 15px; font-weight: 600; }
+.today-v3__store small { font-size: 12px; color: var(--today-muted); overflow-wrap: anywhere; }
+.today-v3__store > svg { flex: none; }
+.today-v3__store:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .today-v3__month { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--today-line); font-size: 12px; color: var(--today-muted); }
 .today-v3__month strong { color: var(--today-ink); font-weight: 500; }
 .today-v3 [data-testid='week-insight'] { margin-top: 16px; padding: 16px 0 0; border: 0; border-top: 1px solid var(--today-line); border-radius: 0; background: transparent; }
@@ -82,7 +102,7 @@
 .today-v3__hen-eggs { color: var(--today-muted); font-size: 12px; text-align: right; }
 .today-v3__hen-eggs > strong { color: var(--today-ink); font-size: 18px; font-weight: 500; }
 .today-v3__hen-eggs small { display: block; max-width: 92px; font-size: 11px; line-height: 1.4; }
-.today-v3 :is(a, button):focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 4px; }
+.today-v3 :is(a, button, summary):focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 4px; }
 
 /* The demo shares the application surfaces while keeping its isolated data. */
 .hg-app-demo { min-height: 100dvh; display: block; }
@@ -96,25 +116,25 @@
 .hg-app-demo__nav [aria-current='page'] { color: hsl(var(--primary)); border-bottom: 2px solid currentColor; font-weight: 600; }
 
 @media (max-width: 1100px) and (min-width: 768px) {
-  .honsgarden-app-shell:not(.hg-app-demo) .today-v3__workspace { grid-template-columns: minmax(0, 1fr); }
+  .honsgarden-app-shell:not(.hg-app-demo) .today-v3__workspace { grid-template-columns: minmax(0,1fr); }
+  .honsgarden-app-shell:not(.hg-app-demo) :is(.today-v3__egg,.today-v3__daily,.today-v3__week) { grid-column: auto; grid-row: auto; }
 }
 @media (max-width: 767px) {
   .today-v3 { gap: 18px; }
-  .today-v3__welcome { grid-template-columns: minmax(0, 1fr); border-radius: 16px; }
-  .today-v3__farm-photo { height: auto; min-height: 0; max-height: 210px; aspect-ratio: 720 / 335; }
-  .today-v3__welcome-body { padding: 20px 20px 12px; }
-  .today-v3__farm-link { margin-top: 0; }
-  .today-v3__welcome h1 { font-size: 27px; }
-  .today-v3__context { padding: 0; }
-  .today-v3__context a { min-height: 44px; }
-  .today-v3__weather { min-height: 32px; }
-  .today-v3__workspace { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .today-v3__panel, .today-v3__notes > .today-v3__journal, .today-v3__workspace > .today-v3__journal { padding: 20px; border-radius: 16px; }
+  .today-v3__welcome { border-radius: 17px; }
+  .today-v3__welcome-body { min-height: 96px; padding: 14px 16px; gap: 12px; }
+  .today-v3 .today-v3__welcome h1 { font-size: 22px; }
+  .today-v3 .today-v3__date { font-size: 12px; }
+  .today-v3__context { flex-direction: column; align-items: flex-end; gap: 0; }
+  .today-v3__context a { min-height: 44px; padding-inline: 9px; }
+  .today-v3__weather { min-height: 24px; }
+  .today-v3__workspace { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .today-v3__egg, .today-v3__daily, .today-v3__week { grid-column: auto; grid-row: auto; }
+  .today-v3__panel, .today-v3__notes > .today-v3__journal, .today-v3__daily > .today-v3__journal, .today-v3__workspace > .today-v3__journal { padding: 18px; }
   .today-v3__section-heading { margin-bottom: 15px; gap: 8px; }
   .today-v3__section-heading h2 { font-size: 21px; }
   .today-v3__notes { gap: 18px; }
   .today-v3__chart ol { gap: 10px; }
-  .today-v3__week-total { margin-bottom: 20px; }
   .hg-app-demo__header { flex-wrap: wrap; column-gap: 10px; row-gap: 0; padding: 8px 16px; }
   .hg-app-demo__brand { flex: 1; font-size: 16px; }
   .hg-app-demo__label { order: 3; width: 100%; flex: auto; padding-bottom: 2px; font-size: 11px; }

@@ -87,17 +87,17 @@ export function isGenericBrandTitle(title = '') {
 }
 
 export const HOME_PATH = '/';
-export const HOME_TOPIC_H1 = 'Lite enklare att ha höns';
+export const HOME_TOPIC_H1 = 'Logga dagens ägg. Följ din flock.';
 export const HOME_DOCUMENT_TITLE =
   'Hönsgården – svensk app för hönsägare, ägglogg och hönskalender';
 
 export function renderHomeTopicBody(introduction = '') {
   const shopPlacement = shopPlacementForPath('/');
   const fallbackIntroduction = `<section class="yard-wrap pt-28 pb-16">
-    <h1 class="font-serif text-4xl md:text-6xl leading-tight mb-5">Lite enklare att ha höns.<br />Lite roligare att följa dem.</h1>
+    <h1 class="font-serif text-4xl md:text-6xl leading-tight mb-5">${escapeHtml(HOME_TOPIC_H1)}</h1>
     <p class="max-w-xl text-base leading-relaxed mb-8">${BRAND_DESCRIPTION}</p>
-    <a href="/login?mode=register" class="yard-button">Kom igång gratis</a>
-    <a href="/demo" class="yard-demo-link ml-6">Prova utan konto</a>
+    <a href="/demo" class="yard-button">Prova utan konto</a>
+    <a href="/login?mode=register" class="yard-demo-link ml-6">Skapa min hönsgård</a>
   </section>`;
   return `<div class="hg-home-v3 hg-public-home">
 <main id="main-content" tabindex="-1">
@@ -154,8 +154,9 @@ export function assertHomePageHtml(html) {
   if (!root) {
     throw new Error('/ har tomt #root');
   }
-  if (!root.includes(HOME_TOPIC_H1)) {
-    throw new Error(`/#root saknar topic-H1 «${HOME_TOPIC_H1}»`);
+  const h1s = extractH1Texts(root);
+  if (h1s.length !== 1 || h1s[0] !== HOME_TOPIC_H1) {
+    throw new Error(`/#root ska ha en topic-H1 «${HOME_TOPIC_H1}» (hittade: ${h1s.join(' | ') || 'ingen'})`);
   }
   return assertTopicPageHtml(html, {
     path: HOME_PATH,
@@ -169,8 +170,8 @@ export function assertDemoPageHtml(html) {
   if (!root) {
     throw new Error('/demo har tomt #root');
   }
-  if (root.includes(HOME_TOPIC_H1) || String(html).includes(HOME_TOPIC_H1)) {
-    throw new Error('/demo first-byte är fortfarande landningens H1 «Lite enklare att ha höns»');
+  if (extractH1Texts(html).includes(HOME_TOPIC_H1)) {
+    throw new Error(`/demo first-byte är fortfarande landningens H1 «${HOME_TOPIC_H1}»`);
   }
   const canonicals = extractCanonicalHrefs(html);
   if (canonicals.length !== 1) {
