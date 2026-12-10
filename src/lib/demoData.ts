@@ -2,10 +2,10 @@
 // Data genereras deterministiskt (fast frö) så demon ser likadan ut vid varje besök.
 
 import type { Tables } from '@/integrations/supabase/types';
-import type { DailyChoreWithCompletion } from '@/lib/api';
+import type { DailyChoreWithCompletion, EggLog } from '@/lib/api';
 
 export type DemoHen = Tables<'hens'>;
-export type DemoEggLog = Tables<'egg_logs'>;
+export type DemoEggLog = EggLog;
 export type DemoHealthLog = Tables<'health_logs'>;
 export type DemoTransaction = Tables<'transactions'>;
 export type DemoFeedRecord = Tables<'feed_records'>;
@@ -91,6 +91,7 @@ export function createDemoStore(): DemoStore {
     mother_id: null,
     mother_name: null,
     hatch_session_id: null,
+    shell_color: null,
     created_at: dateKey(430) + 'T07:00:00Z',
     updated_at: now,
   }));

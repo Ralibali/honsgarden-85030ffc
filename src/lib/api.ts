@@ -1,4 +1,4 @@
-import { decrementEggBatch, type EggShellDetails } from '@/lib/eggColors';
+import { decrementEggBatch, type EggShellDetails, type ShellCounts, type ShellTraits } from '@/lib/eggColors';
 import { addDaysIso } from '@/lib/isoDay';
 import { presentForecast, type ForecastReport } from '@/lib/productionForecast';
 import { getFarmUserIds, getUserId } from '@/lib/farmScope';
@@ -21,7 +21,11 @@ export type Hen = Tables<'hens'>;
 type HenInsert = Omit<TablesInsert<'hens'>, 'user_id' | 'id' | 'created_at' | 'updated_at'>;
 type HenUpdate = Omit<TablesUpdate<'hens'>, 'user_id' | 'id' | 'created_at' | 'updated_at'>;
 
-export type EggLog = Tables<'egg_logs'>;
+// The generated row type stores shell details as untyped JSON; the app works with the typed shapes.
+export type EggLog = Omit<Tables<'egg_logs'>, 'shell_colors' | 'shell_traits'> & {
+  shell_colors?: ShellCounts | null;
+  shell_traits?: ShellTraits | null;
+};
 
 export type FeedRecord = Tables<'feed_records'>;
 type FeedRecordInsert = Omit<TablesInsert<'feed_records'>, 'user_id' | 'id' | 'created_at'>;
@@ -183,7 +187,7 @@ export async function getEggs(): Promise<EggLog[]> {
     ...row, id: `pending-${row.client_id}`, created_at: row.queued_at, hen_id: row.hen_id ?? null,
     flock_id: row.flock_id ?? null, notes: null, weather: null, user_id: userId, pending: true,
   } as EggLog));
-  return [...pending, ...remote].sort((a, b) => b.date.localeCompare(a.date));
+  return [...pending, ...(remote as EggLog[])].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export async function createEggRecord(record: EggShellDetails & { date: string; count: number; notes?: string; hen_id?: string; flock_id?: string; weather?: Record<string, unknown> | null; client_id?: string; expected_user_id?: string; analytics_source?: AnalyticsSource; analytics_persistence?: 'online' | 'offline_sync' }): Promise<EggLog> {
@@ -217,7 +221,7 @@ export async function createEggRecord(record: EggShellDetails & { date: string; 
     source: record.analytics_source,
     persistence: record.analytics_persistence ?? 'online',
   });
-  return data;
+  return data as EggLog;
 }
 
 
@@ -284,7 +288,7 @@ export async function updateEggRecord(
   const {data,error}=await query.select('*').maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('Registreringen har ändrats eller kan inte redigeras. Stäng och ladda om innan du försöker igen.');
-  return data;
+  return data as EggLog;
 }
 
 export async function removeOneEgg(id: string): Promise<void> {
@@ -293,7 +297,7 @@ export async function removeOneEgg(id: string): Promise<void> {
   if (error || !row || row.count < 1) throw new Error('Kunde inte läsa registreringen. Ladda om och försök igen.');
   const operation = row.count === 1
     ? supabase.from('egg_logs').delete()
-    : supabase.from('egg_logs').update(decrementEggBatch(row.count, row.shell_traits));
+    : supabase.from('egg_logs').update(decrementEggBatch(row.count, row.shell_traits as ShellTraits | null));
   let guarded = operation.eq('id', id).eq('user_id', userId).eq('count', row.count);
   if (row.shell_traits) guarded = guarded.filter('shell_traits', 'eq', JSON.stringify(row.shell_traits));
   else guarded = guarded.is('shell_traits', null);
