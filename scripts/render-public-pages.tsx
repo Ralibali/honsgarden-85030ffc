@@ -4,10 +4,12 @@ import { StaticRouter } from 'react-router-dom/server';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import Prices from '../src/pages/Prices';
+import About from '../src/pages/About';
 import LandingNavbar from '../src/components/LandingNavbar';
 import LandingFooter from '../src/components/LandingFooter';
 import LandingHomeContent from '../src/components/landing/LandingHomeContent';
 import svFooter from '../src/i18n/locales/sv/footer.json';
+import svAbout from '../src/i18n/locales/sv/about.json';
 import EggCalculator from '../src/pages/EggCalculator';
 import StartCostCalculator from '../src/pages/StartCostCalculator';
 import AggReglerVagvisare from '../src/pages/AggReglerVagvisare';
@@ -47,14 +49,14 @@ export function renderPublicTools(): Record<string, string> {
   return Object.fromEntries(Object.entries(PUBLIC_TOOL_PAGES).map(([path, Page]) => [path, render(path, <Page />)]));
 }
 
-function swedishFooterTranslations() {
+function swedishPublicTranslations() {
   const instance = i18next.createInstance();
   void instance.use(initReactI18next).init({
     lng: 'sv',
     fallbackLng: 'sv',
-    ns: ['footer'],
+    ns: ['footer', 'about'],
     defaultNS: 'footer',
-    resources: { sv: { footer: svFooter } },
+    resources: { sv: { footer: svFooter, about: svAbout } },
     interpolation: { escapeValue: false },
     initAsync: false,
   });
@@ -65,12 +67,17 @@ function swedishFooterTranslations() {
 export function renderLandingNavigation(path = '/'): { navbar: string; footer: string } {
   return {
     navbar: render(path, <LandingNavbar />),
-    footer: render(path, <I18nextProvider i18n={swedishFooterTranslations()}><LandingFooter /></I18nextProvider>),
+    footer: render(path, <I18nextProvider i18n={swedishPublicTranslations()}><LandingFooter /></I18nextProvider>),
   };
 }
 
 export function renderPublicPrices(): string {
-  return render('/priser', <I18nextProvider i18n={swedishFooterTranslations()}><Prices /></I18nextProvider>);
+  return render('/priser', <I18nextProvider i18n={swedishPublicTranslations()}><Prices /></I18nextProvider>);
+}
+
+/** Keep the operator, contact details and product explanation available without JavaScript. */
+export function renderPublicAbout(): string {
+  return render('/om-oss', <I18nextProvider i18n={swedishPublicTranslations()}><About region="se" /></I18nextProvider>);
 }
 
 /** Render the same home content before the client starts, including its single preview. */

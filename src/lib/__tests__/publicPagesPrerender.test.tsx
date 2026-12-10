@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 // The newsletter form imports the client; rendering never calls it.
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
-import { forSwedishSite, homeFaqs, PUBLIC_TOOL_PAGES, renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices } from '../../../scripts/render-public-pages';
+import { forSwedishSite, homeFaqs, PUBLIC_TOOL_PAGES, renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout } from '../../../scripts/render-public-pages';
+import aboutSv from '@/i18n/locales/sv/about.json';
 import { buildStaticPage } from '../../../scripts/prerender-blog-posts.mjs';
 import { assertHomePageHtml, extractH1Texts, HOME_DOCUMENT_TITLE, HOME_TOPIC_H1 } from '@/lib/prerenderTopicPages';
 import { BRAND_DESCRIPTION } from '@/data/brandDescription.mjs';
@@ -35,6 +36,24 @@ describe('prerendered tool pages and landing menu', () => {
     const html = renderPublicPrices();
     expect(extractH1Texts(html)).toEqual(['Välj det som passar din hönsgård']);
     for (const term of ['0 kr', '39 kr/mån', '299 kr/år', '7 dagar', 'utan kortuppgifter']) expect(html).toContain(term);
+  });
+
+  it('keeps the complete Swedish about page and contact details in the first response', () => {
+    const request = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Public rendering must not request API data'));
+    const template = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    const html = buildStaticPage(template, { path: '/om-oss', route: 'om-oss', ...aboutSv.seo }, {
+      publicPages: { '/om-oss': renderPublicAbout() },
+    });
+    const document = new JSDOM(html).window.document;
+    expect(extractH1Texts(html)).toEqual([aboutSv.header.title]);
+    expect(document.querySelector('main')?.textContent).toContain(aboutSv.why.p3);
+    expect(document.querySelector('a[href="mailto:info@auroramedia.se"]')).not.toBeNull();
+    expect(document.querySelector('footer')?.textContent).toContain('Drivs av Aurora Media AB (org.nr 559272-0220), Linköping');
+    expect(html).not.toMatch(/Operated by|Honsgarden|header\.title|why\.p1/);
+    expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
+    expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://honsgarden.se/om-oss');
+    expect(html).toContain('"@type":"AboutPage"');
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('renders the landing menu and the footer with Swedish labels', () => {

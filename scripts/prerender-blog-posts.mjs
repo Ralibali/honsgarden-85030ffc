@@ -514,7 +514,7 @@ export function buildStaticPage(template, page, { posts = [], calculatorHtml = '
   // The homepage's WebSite/WebPage graph lives in index.html; a second WebSite
   // node with the page title as `name` would compete for Google's site name.
   const homeFaqSchema = homeFaqs.length ? { '@context': 'https://schema.org', ...faqPageJsonLd(homeFaqs) } : undefined;
-  const jsonLd = page.path === '/' ? homeFaqSchema : { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title, description: page.description, url: `${BASE_URL}${page.path}`, isPartOf: { '@id': `${BASE_URL}/#website` }, inLanguage: 'sv-SE' };
+  const jsonLd = page.path === '/' ? homeFaqSchema : { '@context': 'https://schema.org', '@type': page.path === '/om-oss' ? 'AboutPage' : 'WebPage', name: page.title, description: page.description, url: `${BASE_URL}${page.path}`, isPartOf: { '@id': `${BASE_URL}/#website` }, inLanguage: 'sv-SE' };
   // useSeo reuses this home node when React starts, avoiding a second FAQ block.
   const withHead = injectHead(template, buildHeadGeneric({ ...page, jsonLd, jsonLdId: page.path === '/' ? 'json-ld-page' : undefined }));
   if (page.productTitle) {
@@ -528,9 +528,6 @@ export function buildStaticPage(template, page, { posts = [], calculatorHtml = '
   }
   if (page.path === '/verktyg/flockplanerare' || page.path === '/verktyg/honshusritare') {
     return injectTopicBody(withHead, `<main id="main-content"><h1>${escapeHtml(page.title.split(' | ')[0])}</h1><p>${escapeHtml(page.description)}</p><p><a href="/honsraser/sussex">Om Sussex</a> · <a href="/honsraser/orpington">Om Orpington</a> · <a href="/verktyg/vad-kostar-hons">Räkna på startkostnaden</a></p></main>`);
-  }
-  if (page.path === '/om-oss') {
-    return injectTopicBody(withHead, '<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24"><h1>Om Hönsgården</h1><p>' + escapeHtml(page.description) + '</p></main>');
   }
   if (page.path === '/') {
     // Keep navigation inside the same homepage scope as IndexUpdated before JavaScript runs.
@@ -686,12 +683,12 @@ async function loadPublicContent() {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
     const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
-    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
+    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
     return {
       orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
       breedGuides: renderBreedGuides(),
       calculatorHtml: renderFeedCalculator(),
-      publicPages: { ...renderPublicTools(), '/priser': renderPublicPrices() },
+      publicPages: { ...renderPublicTools(), '/priser': renderPublicPrices(), '/om-oss': renderPublicAbout() },
       homeNavigation: renderLandingNavigation('/'),
       landingNavigation: renderLandingNavigation('/blogg'),
       homeIntroduction: renderHomeIntroduction(),
