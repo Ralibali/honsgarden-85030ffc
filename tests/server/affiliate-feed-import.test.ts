@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { importResult, parseAffiliateFeed, saveAffiliateRecords } from '../../supabase/functions/sync-affiliate-feed/import';
 import { isRelevantAdtraction } from '../../supabase/functions/sync-affiliate-feed/adtraction';
 import { isSuitableAutomaticAffiliateProduct } from '../../supabase/functions/_shared/affiliateProductEligibility';
+import { parseDelimited } from '../../supabase/functions/sync-affiliate-feed/csv';
 
 const advertiser = { id: 'advertiser-1', slug: 'p-lindberg', product_feed_url: 'https://adtraction.com/productfeed.htm?format=CSV' };
 const timestamp = '2026-12-10T08:00:00Z';
@@ -16,6 +17,25 @@ function feed(rows = [item], delimiter = '\t') {
 }
 
 describe('affiliate import preflight', () => {
+  it('does not swallow subsequent products after literal apostrophes in feed text', () => {
+    const text = "'SKU'\t'Name'\t'Description'\n'one'\t'Spare part'\t'Fits the 1970\"'-1980\"'model and Farmer\"'s part'\n" +
+      "'two'\t'Foderautomat'\t'För höns'\n'four'\t'Vattenautomat'\t'För höns'";
+    const rows = parseDelimited(text, '\t', "'");
+    expect(rows.map((row) => row.SKU)).toEqual(['one', 'two', 'four']);
+    expect(rows[1]).toEqual({ SKU: 'two', Name: 'Foderautomat', Description: 'För höns' });
+  });
+
+  it('keeps multiline fields, escaped quotes and BOM-prefixed headers', () => {
+    expect(parseDelimited('\uFEFF"id","name"\r\n"one","Water ""Auto""\n5 l"\r\n"two","Feed"', ','))
+      .toEqual([{ id: 'one', name: 'Water "Auto"\n5 l' }, { id: 'two', name: 'Feed' }]);
+  });
+
+  it.each(["'SKU'\t'Name'\n'one'\t'Unfinished", "'SKU'\t'Name'\n'one'\t'Name'\t'Unexpected column'"])(
+    'rejects structurally malformed data instead of treating a partial catalog as complete', (text) => {
+      expect(() => parseDelimited(text, '\t', "'")).toThrow(/previous catalog retained/);
+    },
+  );
+
   it('imports verified tracking links and current values from a valid quoted TSV', () => {
     const records = parseAffiliateFeed(feed(), advertiser, timestamp);
     expect(records).toHaveLength(1);
