@@ -22,7 +22,7 @@ const hens = [
   { id: 'olle', name: 'Olle', hen_type: 'rooster' },
 ];
 const egg = (overrides: Partial<EggLog> = {}): EggLog => ({ id: 'start', client_id: null, date: todayLocal(), count: 1, user_id: 'owner', created_at: new Date().toISOString(), hen_id: null, flock_id: null, notes: null, weather: null, ...overrides });
-const plus = () => screen.getByRole('button', { name: '+1 ägg – logga ett ägg idag' });
+const plus = () => screen.getByRole('button', { name: 'Logga ägg – lägg till ett ägg' });
 const displayedCount = () => screen.getByTestId('quick-egg-count').querySelector('strong')?.textContent;
 
 function renderCard(initial: EggLog[] = [], extra: Partial<React.ComponentProps<typeof QuickEggLogCard>> = {}, entry = '/') {
@@ -52,27 +52,6 @@ beforeEach(() => {
 afterEach(() => { cleanup(); onlineManager.setOnline(true); vi.restoreAllMocks(); });
 
 describe('QuickEggLogCard', () => {
-  it('skiljer snabbregistrering av ett ägg från formuläret för ett helt plock', () => {
-    renderCard();
-    expect(plus()).toHaveTextContent('+1 ägg');
-    const formLink = screen.getByRole('link', { name: 'Ange antal' });
-    expect(formLink).toHaveAttribute('href', '/app/eggs?log=1');
-    fireEvent.click(formLink);
-    expect(mocks.create).not.toHaveBeenCalled();
-    expect(mocks.enqueue).not.toHaveBeenCalled();
-  });
-
-  it('behåller provhandlingen i demon utan länkar till verklig äggregistrering eller historik', async () => {
-    renderCard([], { demo: true }, '/demo');
-    expect(screen.queryByRole('link', { name: 'Ange antal' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Historik' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Logga en annan dag' })).not.toBeInTheDocument();
-    fireEvent.click(plus());
-    await screen.findByTestId('egg-next-step');
-    expect(displayedCount()).toBe('1');
-    expect(screen.getByRole('link', { name: 'Prova dagboken' })).toHaveAttribute('href', '/demo?view=diary');
-  });
-
   it('behåller delningskällan när provflocken leder vidare till dagboken', async () => {
     renderCard([], { demo: true }, '/demo?source=month_recap_share');
     fireEvent.click(plus());
@@ -133,22 +112,10 @@ describe('QuickEggLogCard', () => {
     expect(displayedCount()).toBe('3');
   });
 
-  it('visar hela dagens registrerade antal även när plocket är stort', () => {
+  it('fills a second carton row and shows the remaining eggs', () => {
     renderCard([egg({ count: 14 })]);
-    expect(displayedCount()).toBe('14');
-    expect(screen.getByTestId('quick-egg-count')).toHaveTextContent('14ägg idag');
-  });
-
-  it('skiljer en oregistrerad dag från en registrerad äggfri dag', () => {
-    const { unmount } = renderCard([], { allowZeroDay: true });
-    expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Inte registrerat idag');
-    expect(screen.getByRole('button', { name: 'Inga ägg idag' })).toBeInTheDocument();
-    unmount();
-
-    renderCard([egg({ count: 0 })], { allowZeroDay: true });
-    expect(displayedCount()).toBe('0');
-    expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Äggfri dag registrerad');
-    expect(screen.queryByRole('button', { name: 'Inga ägg idag' })).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.quick-egg-log__slot.is-filled')).toHaveLength(12);
+    expect(screen.getByText('+2')).toBeInTheDocument();
   });
 
   it('rolls back a rejected save and never signals success', async () => {
