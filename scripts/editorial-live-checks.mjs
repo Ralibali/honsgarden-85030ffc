@@ -51,9 +51,9 @@ export function verifyPublishedRow(article, row, httpStatus = 200) {
     if (row.slug !== article.slug) errors.push('Database slug differs');
     if (observedHash !== article.sha256) errors.push('Database content differs from the reviewed source');
     if (normalize(row.title) !== article.title) errors.push('Database title differs');
-    if (article.meta_title && normalize(row.meta_title || row.title) !== article.meta_title) errors.push('Database SEO title differs');
+    if (article.meta_title && normalize(article.row_id ? row.meta_title : (row.meta_title || row.title)) !== article.meta_title) errors.push('Database SEO title differs');
     const description = article.database_description || article.meta_description;
-    if (description && normalize(row.meta_description || row.excerpt) !== description) errors.push('Database description differs');
+    if (description && normalize(article.row_id ? row.meta_description : (row.meta_description || row.excerpt)) !== description) errors.push('Database description differs');
     if (article.published_at && Date.parse(row.published_at) !== Date.parse(article.published_at)) errors.push('Database publication date differs');
   }
   return {

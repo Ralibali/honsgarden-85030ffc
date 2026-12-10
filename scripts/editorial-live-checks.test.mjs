@@ -22,6 +22,7 @@ test('database gate compares actual content, metadata and publication state', ()
   assert.equal(verifyPublishedRow(article, { ...row, content: '<p>Older text</p>' }).verified, false);
   assert.equal(verifyPublishedRow(article, { ...row, is_published: false }).verified, false);
   assert.equal(verifyPublishedRow(article, { ...row, meta_description: 'Different metadata' }).verified, false);
+  assert.equal(verifyPublishedRow(article, { ...row, meta_description: null, excerpt: source.description }).verified, false);
   assert.equal(verifyPublishedRow(article, null, 401).verified, false);
 });
 

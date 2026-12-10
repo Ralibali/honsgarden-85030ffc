@@ -77,3 +77,12 @@ test('push selection reads committed article changes and distinguishes no-op fro
     assert.throws(() => cli('--slugs=' + source.slug), (error) => String(error.stderr).includes('differs from source_commit'));
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
+
+
+test('original description stays complete unless the destination explicitly has an HTML limit', () => {
+  const description = 'En utförlig artikelbeskrivning med kontrollerade uppgifter. '.repeat(3).slice(0, 170);
+  assert.ok(description.length > 160);
+  const full = createRelease([{ ...source, description }], { ...config, html_description_max_length: undefined }, commit);
+  assert.equal(full.articles[0].meta_description, description);
+  assert.equal(full.articles[0].database_description, description);
+});
