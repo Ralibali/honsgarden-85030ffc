@@ -1,6 +1,6 @@
 # Egen redaktion och publicering
 
-ChatGPT (eller Claude) skriver och källkontrollerar nya svenska artiklar; fältet author anger vem. Grundtakt: högst en ny artikel per sajt varannan dag. En enda återkommande redaktionell uppgift samordnar de tre befintliga sajterna. Ingen extra Grok-bot och ingen extern betald modellnyckel krävs för denna arbetsväg.
+ChatGPT (eller Claude) skriver och källkontrollerar nya svenska artiklar; fältet author anger vem. Grundtakt: högst en ny artikel per sajt varannan dag. [COORDINATOR.md](./COORDINATOR.md) beskriver den gemensamma arbetskön och körningen för Hönsgården och Odlingsdagboken. Övriga sajters publiceringsvägar nedan beskriver deras integration, inte att deras schemaläggning är aktiverad. Ingen extra Grok-bot och ingen extern betald modellnyckel krävs för denna arbetsväg.
 
 ## Före varje artikel
 
