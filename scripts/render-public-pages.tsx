@@ -6,13 +6,14 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import Prices from '../src/pages/Prices';
 import LandingNavbar from '../src/components/LandingNavbar';
 import LandingFooter from '../src/components/LandingFooter';
-import LandingHeroV3 from '../src/components/landing/LandingHeroV3';
-import LandingGuides from '../src/components/landing/LandingGuides';
+import LandingHomeContent from '../src/components/landing/LandingHomeContent';
 import svFooter from '../src/i18n/locales/sv/footer.json';
 import EggCalculator from '../src/pages/EggCalculator';
 import StartCostCalculator from '../src/pages/StartCostCalculator';
 import AggReglerVagvisare from '../src/pages/AggReglerVagvisare';
 import HatchCalculator from '../src/pages/HatchCalculator';
+
+export { homeFaqs } from '../src/data/homeFaqs';
 
 /**
  * The public tool pages and the landing navigation as React renders them,
@@ -72,7 +73,7 @@ export function renderPublicPrices(): string {
   return render('/priser', <I18nextProvider i18n={swedishFooterTranslations()}><Prices /></I18nextProvider>);
 }
 
-/** Reuse the visible home introduction before the client starts. */
+/** Render the same home content before the client starts, including its single preview. */
 export function renderHomeIntroduction(): string {
-  return render('/', <><LandingHeroV3 /><LandingGuides /></>);
+  return render('/', <LandingHomeContent />);
 }

@@ -22,6 +22,7 @@ export type AnalyticsSource =
   | 'quick_log_card'
   | 'signup_form'
   | 'landing_hero'
+  | 'landing_preview'
   | 'landing_navbar'
   | 'landing_final_cta'
   | 'demo_banner'
@@ -51,6 +52,7 @@ export type AnalyticsAuthMode = 'login' | 'register';
 export type AnalyticsDemoFeature =
   | 'diary'
   | 'egg_log'
+  | 'egg_sales'
   | 'hens'
   | 'calendar'
   | 'marketplace'
@@ -161,6 +163,7 @@ export type AnalyticsEventMap = {
   };
   'Demo Feature Used': {
     feature?: AnalyticsDemoFeature;
+    source?: AnalyticsSource;
   };
   'Demo To Signup': {
     feature?: AnalyticsDemoFeature;
@@ -441,6 +444,7 @@ export const ANALYTICS_SOURCES = [
   'quick_log_card',
   'signup_form',
   'landing_hero',
+  'landing_preview',
   'landing_navbar',
   'landing_final_cta',
   'demo_banner',

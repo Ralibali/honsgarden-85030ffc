@@ -124,7 +124,7 @@ describe('aktiveringskedjan signup → första hönan (swarm G)', () => {
     expect(ANALYTICS_SOURCES).toContain('hens_page');
   });
   it('retains known internal signup placements and rejects arbitrary query content', () => {
-    for (const source of ['tool', 'ai_pitch', 'ort_page', 'ort_page_cta']) {
+    for (const source of ['tool', 'ai_pitch', 'ort_page', 'ort_page_cta', 'landing_preview']) {
       expect(parseAnalyticsSource(source)).toBe(source);
     }
     expect(parseAnalyticsSource('private@example.test')).toBe('signup_form');

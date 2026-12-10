@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import { getUserId } from '@/lib/farmScope';
-import { Plus, Minus, Loader2, Check } from 'lucide-react';
+import { Egg, Minus, Loader2, Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, type EggLog } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
@@ -43,7 +43,6 @@ interface LocalEgg {
 }
 
 type SaveNotice = 'saved' | 'offline' | 'error' | null;
-const CARTON_ROW = 6;
 const REFRESH_DELAY_MS = 1200;
 const NO_HEN_COUNTS: Record<string, number> = {};
 
@@ -210,10 +209,9 @@ export default function QuickEggLogCard({
   const busy = logZero.isPending || removeOne.isPending;
   const disableMinus = busy || unreceived.length > 0 || todayEggs === 0 || !todayEggRowIds.some(id => !/^(pending|temp)-/.test(id));
   const recorded = loggedToday || zeroRecorded === date;
-  const slots = count <= CARTON_ROW ? CARTON_ROW : CARTON_ROW * 2;
-  const overflow = Math.max(0, count - slots);
   const layingHens = hens.filter(hen => hen.hen_type !== 'rooster');
   let status = yesterdayEggs === undefined ? '' : `${yesterdayEggs} ägg i går`;
+  if (!recorded && count === 0) status = `Inte registrerat idag${yesterdayEggs === undefined ? '' : ` · ${yesterdayEggs} ägg i går`}`;
   if (recorded && count === 0) status = 'Äggfri dag registrerad';
   if (saveNotice === 'saved') status = count > 0 ? `${count} ägg i dag · sparat` : 'Äggfri dag registrerad';
   if (saveNotice === 'offline') {
@@ -230,34 +228,34 @@ export default function QuickEggLogCard({
 
   return (
     <section className="quick-egg-log" aria-labelledby="quick-eggs-heading">
-      <header className="quick-egg-log__header">
-        <h2 id="quick-eggs-heading">Dagens ägg</h2>
-        <Link to="/app/eggs">Historik</Link>
-      </header>
-      <div className="quick-egg-log__controls">
-        <div className="quick-egg-log__count" aria-live="polite" aria-atomic="true" data-testid="quick-egg-count">
-          <strong>{count}</strong><span>ägg</span>
+      <div className="quick-egg-log__wash">
+        <header className="quick-egg-log__header">
+          <h2 id="quick-eggs-heading"><Egg size={20} aria-hidden="true" />Dagens ägg</h2>
+          {!demo && <Link to="/app/eggs">Historik</Link>}
+        </header>
+        <div className="quick-egg-log__controls">
+          <div className="quick-egg-log__count" aria-live="polite" aria-atomic="true" data-testid="quick-egg-count">
+            <strong>{count}</strong><span>ägg idag</span>
+          </div>
+          <button type="button" className="quick-egg-log__minus" aria-label="Ta bort ett ägg" disabled={disableMinus}
+            onClick={() => {
+              if (correctionInFlight.current) return;
+              correctionInFlight.current = true;
+              hapticTap();
+              removeOne.mutate();
+            }}>
+            {removeOne.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Minus aria-hidden="true" />}
+          </button>
         </div>
-        <button type="button" className="quick-egg-log__minus" aria-label="Ta bort ett ägg" disabled={disableMinus}
-          onClick={() => {
-            if (correctionInFlight.current) return;
-            correctionInFlight.current = true;
-            hapticTap();
-            removeOne.mutate();
-          }}>
-          {removeOne.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Minus aria-hidden="true" />}
-        </button>
-        <button type="button" className="quick-egg-log__add" onClick={() => logEgg()} aria-label="Logga ägg – lägg till ett ägg">
-          <Plus aria-hidden="true" /><span>Logga ägg</span>
-        </button>
-      </div>
-      <div className="quick-egg-log__carton" data-testid="egg-carton" aria-hidden="true">
-        <div className="quick-egg-log__tray">
-          {Array.from({ length: slots }, (_, index) => (
-            <span key={`${index}-${index < count}`} className={`quick-egg-log__slot ${index < count ? 'is-filled' : ''}`} />
-          ))}
+        <div className="quick-egg-log__actions">
+          <button type="button" className="quick-egg-log__add" onClick={() => logEgg()} aria-label="+1 ägg – logga ett ägg idag">
+            +1 ägg
+          </button>
+          {!demo && <Link className="quick-egg-log__amount" to="/app/eggs?log=1">Ange antal</Link>}
         </div>
-        {overflow > 0 && <span className="quick-egg-log__more">+{overflow}</span>}
+        <p className="quick-egg-log__status" role="status" aria-atomic="true" data-testid="egg-save-status">
+          {pending === 0 && saveNotice && saveNotice !== 'error' && <Check size={15} aria-hidden="true" />}{status}
+        </p>
       </div>
       {layingHens.length > 0 && (
         <ul className="quick-egg-log__hens" aria-label="Logga ägg per höna">
@@ -277,11 +275,8 @@ export default function QuickEggLogCard({
           })}
         </ul>
       )}
-      <p className="quick-egg-log__status" role="status" aria-atomic="true" data-testid="egg-save-status">
-        {pending === 0 && saveNotice && saveNotice !== 'error' && <Check size={15} aria-hidden="true" />}{status}
-      </p>
       {savedHere && (
-        <div className="mb-3 border-t pt-3 text-[13px] leading-relaxed" data-testid="egg-next-step">
+        <div className="quick-egg-log__next" data-testid="egg-next-step">
           <p className="m-0 text-muted-foreground">{demo
             ? 'Det här är exempeldata. Din egen flock får en egen historik.'
             : progressDays === 1
@@ -292,17 +287,16 @@ export default function QuickEggLogCard({
           </Link>
         </div>
       )}
-      <footer className="quick-egg-log__footer">
-        {allowZeroDay && count === 0 && !recorded && (
+      {allowZeroDay && count === 0 && !recorded && (
+        <footer className="quick-egg-log__footer">
           <button type="button" disabled={busy} onClick={() => {
             if (correctionInFlight.current) return;
             correctionInFlight.current = true;
             hapticTap();
             logZero.mutate(todayLocal());
           }}>Inga ägg idag</button>
-        )}
-        <Link to="/app/eggs?log=1">Logga en annan dag</Link>
-      </footer>
+        </footer>
+      )}
     </section>
   );
 }

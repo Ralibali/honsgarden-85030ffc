@@ -90,12 +90,12 @@ function sanitizeHtml(html = '') {
 
 const DEFAULT_OG_IMAGE = '/og-image.jpg';
 
-function buildHeadGeneric({ title, description, path, ogImage, ogImageAlt, noindex, ogType = 'website', jsonLd, extraHead = '' }) {
+function buildHeadGeneric({ title, description, path, ogImage, ogImageAlt, noindex, ogType = 'website', jsonLd, jsonLdId = 'json-ld-prerendered', extraHead = '' }) {
   const url = `${BASE_URL}${path}`;
   const image = ogImage || DEFAULT_OG_IMAGE;
   const imageUrl = image.startsWith('http') ? image : `${BASE_URL}${image}`;
   const robots = noindex === 'follow' ? 'noindex, follow' : noindex ? NOINDEX_ROBOTS : DEFAULT_ROBOTS;
-  const jsonLdTag = jsonLd ? `\n<script type="application/ld+json" id="json-ld-prerendered">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '';
+  const jsonLdTag = jsonLd ? `\n<script type="application/ld+json" id="${escapeHtml(jsonLdId)}">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '';
   // Only the default share image has known dimensions.
   const imageSize = image === DEFAULT_OG_IMAGE ? '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : '';
 
@@ -507,14 +507,16 @@ ${about ? `<p class="leading-relaxed mb-6">${escapeHtml(about)}</p>` : ''}
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
-function buildStaticPage(template, page, { posts = [], calculatorHtml = '', publicPages = {}, landingNavigation = null, homeIntroduction = '' } = {}) {
+export function buildStaticPage(template, page, { posts = [], calculatorHtml = '', publicPages = {}, landingNavigation = null, homeIntroduction = '', homeFaqs = [] } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
   if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts, landingNavigation);
   // The homepage's WebSite/WebPage graph lives in index.html; a second WebSite
   // node with the page title as `name` would compete for Google's site name.
-  const jsonLd = page.path === '/' ? undefined : { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title, description: page.description, url: `${BASE_URL}${page.path}`, isPartOf: { '@id': `${BASE_URL}/#website` }, inLanguage: 'sv-SE' };
-  const withHead = injectHead(template, buildHeadGeneric({ ...page, jsonLd }));
+  const homeFaqSchema = homeFaqs.length ? { '@context': 'https://schema.org', ...faqPageJsonLd(homeFaqs) } : undefined;
+  const jsonLd = page.path === '/' ? homeFaqSchema : { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title, description: page.description, url: `${BASE_URL}${page.path}`, isPartOf: { '@id': `${BASE_URL}/#website` }, inLanguage: 'sv-SE' };
+  // useSeo reuses this home node when React starts, avoiding a second FAQ block.
+  const withHead = injectHead(template, buildHeadGeneric({ ...page, jsonLd, jsonLdId: page.path === '/' ? 'json-ld-page' : undefined }));
   if (page.productTitle) {
     return injectTopicBody(withHead, `<main class="container mx-auto max-w-3xl px-5 pt-24 pb-16" id="main-content">
       <nav class="mb-5"><a href="/blogg">Hönsgårdens artiklar och PDF-produkter</a></nav>
@@ -681,7 +683,7 @@ async function loadPublicContent() {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
     const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
-    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
+    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
     return {
       orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
       breedGuides: renderBreedGuides(),
@@ -689,6 +691,7 @@ async function loadPublicContent() {
       publicPages: { ...renderPublicTools(), '/priser': renderPublicPrices() },
       landingNavigation: renderLandingNavigation(),
       homeIntroduction: renderHomeIntroduction(),
+      homeFaqs,
     };
   } finally {
     await server.close();
@@ -829,7 +832,7 @@ async function main() {
   let posts = [];
   // Sammanslagna artiklar (blogConsolidation.mjs): bara redirect-stubbar.
   let consolidatedPosts = [];
-  const { orter, breedGuides, calculatorHtml, publicPages, landingNavigation, homeIntroduction } = await loadPublicContent();
+  const { orter, breedGuides, calculatorHtml, publicPages, landingNavigation, homeIntroduction, homeFaqs } = await loadPublicContent();
   let activeListings = null; // null = okänd likviditet → fail-open
   const regulationSlugs = new Set(REGULATION_GUIDES.map((g) => g.slug));
 
@@ -852,7 +855,7 @@ async function main() {
 
 
   await runStep('static-pages', async () => {
-    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, publicPages, landingNavigation, homeIntroduction }));
+    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, publicPages, landingNavigation, homeIntroduction, homeFaqs }));
     await writeRoute('terms', buildTermsPage(pageTemplate));
   });
 

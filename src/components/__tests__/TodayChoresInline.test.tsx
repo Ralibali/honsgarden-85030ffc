@@ -165,6 +165,30 @@ describe('TodayChoresInline', () => {
     expect(screen.getByRole('link', { name: 'Visa alla 7 sysslor' })).toHaveAttribute('href', '/app/tasks');
   });
 
+  it('tar fram nästa ogjorda syssla även efter fem klara rader utan att bocka av eller flytta fokus vid sparning', async () => {
+    const initial = Array.from({ length: 7 }, (_, index) => ({
+      id: String(index), title: `Syssla ${index + 1}`, completed: index < 5,
+      completionId: index < 5 ? `completion-${index}` : undefined,
+    }));
+    const view = renderChores(initial);
+    mocks.complete.mockImplementation(async (id: string) => view.save(id, true));
+
+    expect(screen.queryByRole('checkbox', { name: 'Bocka av Syssla 6' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Nästa syssla: Syssla 6' }));
+    const checkbox = screen.getByRole('checkbox', { name: 'Bocka av Syssla 6' });
+    expect(checkbox).toHaveFocus();
+    expect(checkbox).not.toBeChecked();
+    expect(mocks.complete).not.toHaveBeenCalled();
+
+    fireEvent.click(checkbox);
+    await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith('5'));
+    await waitFor(() => expect(checkbox).not.toHaveAttribute('aria-disabled'));
+    expect(checkbox).toHaveFocus();
+    expect(checkbox).toHaveAccessibleName('Ångra Syssla 6');
+    expect(screen.getByRole('button', { name: 'Nästa syssla: Syssla 7' })).toBeVisible();
+    expect(screen.getByText('6 av 7 klara')).toBeInTheDocument();
+  });
+
   it('ger ett offlinebesked och återställer raden utan att lämna en pausad mutation', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     onlineManager.setOnline(false);

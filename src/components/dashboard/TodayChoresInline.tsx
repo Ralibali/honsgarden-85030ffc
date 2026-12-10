@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronRight, Loader2 } from 'lucide-react';
@@ -46,6 +46,15 @@ export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
   const savingIds = useRef(new Set<string>());
   const serverPendingIds = useRef(new Set<string>());
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
+  const [expanded, setExpanded] = useState(false);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const inputs = useRef(new Map<string, HTMLInputElement>());
+
+  useEffect(() => {
+    if (!focusId) return;
+    inputs.current.get(focusId)?.focus();
+    setFocusId(null);
+  }, [focusId, expanded]);
 
   const change = useMutation({
     mutationKey: MUTATION_KEY,
@@ -109,6 +118,8 @@ export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
 
   if (chores.length === 0) return null;
   const completedCount = chores.filter((chore) => chore.completed).length;
+  const nextChore = chores.find((chore) => !chore.completed && !pendingIds.has(chore.id));
+  const listId = `${idPrefix}-chores`;
 
   return (
     <div className="daily-chores">
@@ -116,8 +127,22 @@ export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
         <p aria-live="polite" aria-atomic="true">{completedCount} av {chores.length} klara</p>
         <span className="daily-chores__progress" aria-hidden="true"><span style={{ width: `${completedCount / chores.length * 100}%` }} /></span>
       </div>
-      <ul className="daily-chores__list" aria-label="Dagens sysslor">
-        {chores.slice(0, MAX_ROWS).map((chore) => {
+      {nextChore && (
+        <button
+          type="button"
+          className="daily-rhythm__link daily-chores__next"
+          aria-controls={listId}
+          aria-label={`Nästa syssla: ${nextChore.title}`}
+          onClick={() => {
+            if (chores.findIndex((chore) => chore.id === nextChore.id) >= MAX_ROWS) setExpanded(true);
+            setFocusId(nextChore.id);
+          }}
+        >
+          <span>Nästa: {nextChore.title}</span><ChevronRight size={15} aria-hidden="true" />
+        </button>
+      )}
+      <ul id={listId} className="daily-chores__list" aria-label="Dagens sysslor">
+        {(expanded ? chores : chores.slice(0, MAX_ROWS)).map((chore) => {
           const saving = pendingIds.has(chore.id);
           const undoAvailable = canUndo(chore);
           const readOnly = Boolean(chore.completed && !undoAvailable);
@@ -127,6 +152,10 @@ export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
             <li key={chore.id}>
               <label className={`daily-chores__row${chore.completed ? ' is-complete' : ''}${saving ? ' is-saving' : ''}`}>
                 <input
+                  ref={(input) => {
+                    if (input) inputs.current.set(chore.id, input);
+                    else inputs.current.delete(chore.id);
+                  }}
                   type="checkbox"
                   checked={Boolean(chore.completed)}
                   aria-disabled={saving || undefined}
@@ -149,7 +178,7 @@ export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
           );
         })}
       </ul>
-      {chores.length > MAX_ROWS && (
+      {chores.length > MAX_ROWS && !expanded && (
         <Link to="/app/tasks" className="daily-rhythm__link daily-chores__all">
           Visa alla {chores.length} sysslor <ChevronRight size={15} aria-hidden="true" />
         </Link>
