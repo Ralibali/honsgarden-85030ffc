@@ -1,10 +1,12 @@
 import { decodeFeedText, formatSek, normalizeFeedText, parseFeedMoney, slugifyFeedText, type FeedRow } from './csv.ts';
+import { isSuitableAutomaticAffiliateProduct } from '../_shared/affiliateProductEligibility.ts';
 
 const INCLUDE = ['höns','hönshus','hönsgård','värprede','värp','kyckling','kläck','ruvmaskin','ruvning','äggkläck','fjäderfä','vattenautomat','vattenkopp','foderautomat','värmelampa','värmehink','värmeplatta','lucköppnare','hönsnät','voljär','fågelnät'];
 const EXCLUDE = ['kanin','hundfoder','hund ','katt','häst','gris','bilvård','högtryck','kemtvätt','partytält','vedklyv','fordonstvätt'];
 
 export function isRelevantAdtraction(row: FeedRow): boolean {
-  const text = `${row.Name ?? ''} ${row.Description ?? ''} ${row.Category ?? ''}`.toLowerCase();
+  if (!isSuitableAutomaticAffiliateProduct(row.Name, row.Description, row.Category)) return false;
+  const text = decodeFeedText(`${row.Name ?? ''} ${row.Description ?? ''} ${row.Category ?? ''}`).toLowerCase();
   if (EXCLUDE.some((term) => text.includes(term)) && !/(höns|fjäderfä)/.test(text)) return false;
   return INCLUDE.some((term) => text.includes(term));
 }
