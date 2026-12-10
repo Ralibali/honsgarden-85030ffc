@@ -175,6 +175,7 @@ export async function verifyRelease(input, options = {}) {
   if (report.live_verified && release.schema_version === 1) {
     report.receipts = report.database.map((row) => ({
       canonical_url: release.origin + '/blogg/' + row.slug,
+      http_status: report.pages.find((page) => page.slug === row.slug).http_status,
       content_id: row.row_id, content_hash: row.observed_sha256,
       published_at: row.published_at, release_id: report.release_id,
       source_commit: report.source_commit, checked_at: report.checked_at,
