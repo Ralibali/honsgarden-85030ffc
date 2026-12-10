@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Hönsgården – granskning i mobilbredd</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#e6e8e7;color:#152e26;font:14px system-ui,sans-serif}.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:center;padding:12px;background:#fff;border-bottom:1px solid #c9d1cc}label{display:grid;gap:4px}input{width:440px;max-width:90vw}input,select,button{font:inherit;min-height:36px;border:1px solid #aebcb4;border-radius:6px;padding:6px 10px;background:#fff;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #00684a;outline-offset:2px}.view{margin:16px auto;width:390px;box-shadow:0 6px 30px #152e2626}iframe{display:block;width:100%;height:780px;border:0;background:#fff}output{display:block;text-align:center;padding:7px;font-size:12px}
+  </style>
+</head>
+<body>
+  <form class="controls" id="controls">
+    <label>Mål för granskning<input id="target" type="url" value="https://honsgarden.se/" required></label>
+    <label>Skärmbredd<select id="width"><option value="320">320 px</option><option value="375">375 px</option><option value="390" selected>390 px</option><option value="430">430 px</option><option value="768">768 px</option></select></label>
+    <label>Vy<select id="path"><option value="/">Startsida</option><option value="/demo">Idag – exempeldata</option><option value="/priser">Priser</option></select></label>
+    <button type="submit">Visa</button>
+  </form>
+  <output id="dimensions">390 × 780 CSS-pixlar</output>
+  <main class="view" id="view"><iframe title="Hönsgården i mobilbredd" id="app" src="https://honsgarden.se/"></iframe></main>
+  <script>
+    const form=document.getElementById('controls'),width=document.getElementById('width'),view=document.getElementById('view'),app=document.getElementById('app');
+    width.addEventListener('change',()=>{view.style.width=width.value+'px';document.getElementById('dimensions').textContent=width.value+' × 780 CSS-pixlar'});
+    form.addEventListener('submit',event=>{event.preventDefault();const url=new URL(document.getElementById('target').value);if(url.protocol!=='https:'||!(url.hostname==='honsgarden.se'||(/^honsgarden[^.]*\.vercel\.app$/).test(url.hostname)))return;app.src=url.origin+document.getElementById('path').value});
+  </script>
+</body>
+</html>
