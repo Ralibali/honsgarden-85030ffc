@@ -13,10 +13,9 @@ interface Props extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
 
 /**
  * Wrapper kring `<a>` som loggar ett affiliate-klick innan navigeringen sker.
- * Sätter automatiskt rel="sponsored noopener noreferrer" om ingen rel anges.
- *
- * Tracking sker på onMouseDown/onAuxClick/onContextMenu för att fånga
- * vänsterklick, mittenklick (öppna i ny flik) och högerklick → "öppna i ny flik".
+ * Bevarar alltid sponsored/noopener/noreferrer, även med egna rel-attribut.
+ * Räknar aktiveringar (klick, tangentbord och mittenklick), inte musknapp ned
+ * eller öppning av snabbmenyn där besökaren kanske inte följer länken.
  */
 export const AffiliateLink = forwardRef<HTMLAnchorElement, Props>(function AffiliateLink(
   {
@@ -29,9 +28,7 @@ export const AffiliateLink = forwardRef<HTMLAnchorElement, Props>(function Affil
     sectionTitle,
     rel,
     target,
-    onMouseDown,
     onAuxClick,
-    onContextMenu,
     onClick,
     children,
     ...rest
@@ -50,35 +47,23 @@ export const AffiliateLink = forwardRef<HTMLAnchorElement, Props>(function Affil
     });
   };
 
-  const handleMouseDown = (e: MouseEvent<HTMLAnchorElement>) => {
-    // Vänsterklick loggas här. Mittenklick loggas enbart i onAuxClick
-    // för att undvika dubbla events i webbläsare som triggar båda.
-    if (e.button === 0) fire();
-    onMouseDown?.(e);
-  };
   const handleAuxClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (e.button === 1) fire();
     onAuxClick?.(e);
-  };
-  const handleContextMenu = (e: MouseEvent<HTMLAnchorElement>) => {
-    fire();
-    onContextMenu?.(e);
+    if (!e.defaultPrevented && e.button === 1) fire();
   };
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    // Tangentbordsaktivering (Enter) går via onClick utan mousedown.
-    if (e.detail === 0) fire();
     onClick?.(e);
+    if (!e.defaultPrevented && e.button === 0) fire();
   };
+  const safeRel = [...new Set([...(rel?.toLowerCase().split(/\s+/).filter(Boolean) ?? []), 'sponsored', 'noopener', 'noreferrer'])].join(' ');
 
   return (
     <a
       ref={ref}
       href={href}
       target={target ?? '_blank'}
-      rel={rel ?? 'sponsored noopener noreferrer'}
-      onMouseDown={handleMouseDown}
+      rel={safeRel}
       onAuxClick={handleAuxClick}
-      onContextMenu={handleContextMenu}
       onClick={handleClick}
       {...rest}
     >

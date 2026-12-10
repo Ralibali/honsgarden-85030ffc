@@ -1,15 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { AFFILIATE_PRODUCTS, type AffiliateProduct, type AffiliateAdvertiser } from '@/data/affiliateProducts';
+import { type AffiliateProduct } from '@/data/affiliateProducts';
+import { mapDatabaseProduct } from '@/lib/affiliateCatalog';
 
 const ALLOWED_CATEGORIES: readonly string[] = [
   'vatten', 'foder', 'vaerme', 'hus', 'klackning', 'staengsel', 'redskap', 'tillskott', 'startset',
 ];
-
-function normalizeAdvertiser(slug?: string | null): AffiliateAdvertiser {
-  return slug === 'bonden' ? 'bonden' : 'p-lindberg';
-}
 
 function normalizeCategory(c?: string | null): AffiliateProduct['category'] {
   return (ALLOWED_CATEGORIES.includes(c ?? '') ? c : 'redskap') as AffiliateProduct['category'];
@@ -29,37 +26,32 @@ export function useAffiliateProducts(enabled = true) {
       const { data, error } = await supabase
         .from('affiliate_products')
         .select(
-          'external_id, name, price, price_original, image_url, image_urls, product_url, affiliate_url, category, in_stock, is_active, affiliate_advertisers(slug)',
+          'id, external_id, name, price, price_original, image_url, image_urls, product_url, affiliate_url, category, in_stock, is_active, last_scraped_at, affiliate_advertisers(slug, name)',
         )
         .eq('is_active', true)
         .eq('in_stock', true)
         .limit(500);
       if (error) throw error;
 
-      return ((data ?? []) as any[])
-        .map((r): AffiliateProduct => ({
-          id: r.external_id ?? String(r.id ?? ''),
-          advertiser: normalizeAdvertiser(r.affiliate_advertisers?.slug),
-          name: r.name ?? '',
-          price: r.price ?? '',
-          imageUrl: r.image_url ?? r.image_urls?.[0] ?? '',
-          trackingUrl: r.affiliate_url ?? r.product_url ?? '',
-          productUrl: r.product_url ?? undefined,
-          keywords: [],
-          category: normalizeCategory(r.category),
-          inStock: r.in_stock !== false,
-          priceOriginal: typeof r.price_original === 'number' ? r.price_original : undefined,
-        }))
-        .filter((p) => p.name && p.imageUrl && p.trackingUrl);
+      return (data ?? []).flatMap((row): AffiliateProduct[] => {
+        const product = mapDatabaseProduct(row);
+        if (!product || !product.inStock) return [];
+        return [{
+          ...product,
+          id: product.externalId ?? product.id,
+          category: normalizeCategory(product.category),
+          priceOriginal: product.priceOriginal ?? undefined,
+        }];
+      });
     },
     staleTime: 10 * 60_000,
   });
 }
 
-/** DB-katalogen om den har produkter, annars den statiska listan. */
+/** En tom eller otillgänglig katalog ska inte återuppliva gamla produktpriser. */
 export function useCatalog(enabled = true): AffiliateProduct[] {
   const { data } = useAffiliateProducts(enabled);
-  return useMemo(() => (data && data.length > 0 ? data : AFFILIATE_PRODUCTS), [data]);
+  return useMemo(() => data ?? [], [data]);
 }
 
 /** Map från SKU → live-produkt (för att overlaya färskt pris/lager på den statiska listan). */

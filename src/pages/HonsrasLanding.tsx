@@ -37,7 +37,7 @@ export default function HonsrasLanding({ slug }: { slug?: string }) {
   const rate = page.breedName && getBreedLayingRate(page.breedName);
   return <>
     <LandingNavbar />
-    <main id="main-content" tabIndex={-1} onMouseDownCapture={recordShopClick} onClickCapture={recordShopClick} onContextMenuCapture={recordShopClick} className="min-h-dvh bg-background">
+    <main id="main-content" tabIndex={-1} onClick={recordShopClick} onAuxClick={recordShopClick} className="min-h-dvh bg-background">
       <BreedArticle page={page}>
         {rate && rate !== DEFAULT_BREED_RATE && <p className="my-6 text-sm text-muted-foreground">Äggloggens riktvärde under värpsäsongen är {rate.min}–{rate.max} ägg per 100 hönor och dag.</p>}
         {placement && <ContextualShopCta path={page.path} placement={placement} />}

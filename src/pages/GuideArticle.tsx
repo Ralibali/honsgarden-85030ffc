@@ -41,8 +41,7 @@ function handleProseAffiliateClick(
   e: React.MouseEvent<HTMLDivElement>,
   slug: string,
 ) {
-  // Hoppa över synthetic 'click' triggad efter mousedown – vi loggar redan på mousedown
-  if (e.type === 'click' && e.detail > 0) return;
+  if (e.defaultPrevented || !((e.type === 'click' && e.button === 0) || (e.type === 'auxclick' && e.button === 1))) return;
   const target = e.target as HTMLElement | null;
   const anchor = target?.closest('a') as HTMLAnchorElement | null;
   if (!anchor) return;
@@ -594,9 +593,8 @@ function GuideArticlePage() {
                 id="guide-article-content"
                 className="prose-custom [overflow-wrap:break-word] [&_p>a:not([class])]:underline [&_li>a:not([class])]:underline [&_a]:underline-offset-2"
                 dangerouslySetInnerHTML={{ __html: renderedArticleHtml }}
-                onMouseDownCapture={(e) => handleProseAffiliateClick(e, post.slug)}
-                onAuxClickCapture={(e) => handleProseAffiliateClick(e, post.slug)}
-                onContextMenuCapture={(e) => handleProseAffiliateClick(e, post.slug)}
+                onClick={(e) => handleProseAffiliateClick(e, post.slug)}
+                onAuxClick={(e) => handleProseAffiliateClick(e, post.slug)}
               />
               <ReviewedProductAd slug={post.slug} />
               {post.slug === 'honsvakt-checklista-overlamning' && (

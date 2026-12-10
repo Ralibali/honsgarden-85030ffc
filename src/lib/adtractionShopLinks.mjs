@@ -22,7 +22,8 @@ const MARKDOWN_LINK_RE = /\]\((https?:\/\/[^)\s]+)\)/gi;
 
 function parseAbsoluteUrl(href) {
   try {
-    return new URL(unescapeHref(href));
+    const parsed = new URL(unescapeHref(href));
+    return /^https?:$/.test(parsed.protocol) && !parsed.username && !parsed.password ? parsed : null;
   } catch {
     return null;
   }
@@ -30,7 +31,7 @@ function parseAbsoluteUrl(href) {
 
 function programForSlugAndHost(slug, hostname, sitewide) {
   for (const program of PROGRAMS) {
-    if (!program.isNakedHost(hostname)) continue;
+    if (program.approved === false || !program.isNakedHost(hostname)) continue;
     if (program.slugs.includes(slug) || (sitewide && program.sitewide)) return program;
   }
   return null;
@@ -67,7 +68,8 @@ function trackedShopUrl(href, slug, sitewide) {
   const parsed = parseAbsoluteUrl(href);
   if (!parsed) return null;
   const program = programForSlugAndHost(slug, parsed.hostname.toLowerCase(), sitewide);
-  return program ? wrapShopDestination(parsed.toString(), program) : null;
+  if (!program || (program.isShopPath && !program.isShopPath(parsed.pathname))) return null;
+  return wrapShopDestination(parsed.toString(), program);
 }
 
 export function rewriteNakedShopAffiliateHrefs(content, slug, { sitewide = true } = {}) {

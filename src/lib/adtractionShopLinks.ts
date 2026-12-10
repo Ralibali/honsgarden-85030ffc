@@ -41,7 +41,8 @@ export type ShopRewriteOptions = {
 
 function parseAbsoluteUrl(href: string): URL | null {
   try {
-    return new URL(unescapeHref(href));
+    const parsed = new URL(unescapeHref(href));
+    return /^https?:$/.test(parsed.protocol) && !parsed.username && !parsed.password ? parsed : null;
   } catch {
     return null;
   }
@@ -49,7 +50,7 @@ function parseAbsoluteUrl(href: string): URL | null {
 
 function programForSlugAndHost(slug: string, hostname: string, sitewide: boolean): ShopProgram | null {
   for (const program of PROGRAMS) {
-    if (!program.isNakedHost(hostname)) continue;
+    if (program.approved === false || !program.isNakedHost(hostname)) continue;
     if (program.slugs.includes(slug) || (sitewide && program.sitewide)) return program;
   }
   return null;
@@ -88,7 +89,8 @@ function trackedShopUrl(href: string, slug: string, sitewide: boolean): string |
   const parsed = parseAbsoluteUrl(href);
   if (!parsed) return null;
   const program = programForSlugAndHost(slug, parsed.hostname.toLowerCase(), sitewide);
-  return program ? wrapShopDestination(parsed.toString(), program) : null;
+  if (!program || (program.isShopPath && !program.isShopPath(parsed.pathname))) return null;
+  return wrapShopDestination(parsed.toString(), program);
 }
 
 /**
