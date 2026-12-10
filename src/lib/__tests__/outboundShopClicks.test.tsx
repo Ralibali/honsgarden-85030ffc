@@ -206,11 +206,11 @@ describe('GuideArticle wires Outbound Clicked without mounting the strip', () =>
     expect(article).toContain('trackOutboundShopClick(href, slug)');
   });
 
-  it('does not mount AffiliateProductStrip and hides article ad units for Plus', () => {
+  it('does not mount AffiliateProductStrip and gates automatic ads for Plus and curated articles', () => {
     expect(article).not.toContain('AffiliateProductStrip');
     expect(flags).toMatch(/export const AFFILIATE_ENABLED = true/);
     expect(article).toContain('const showAds = useShowAds();');
     expect(article).not.toContain('<AffiliateBannerRotator');
-    expect(article).toMatch(/\{\s*showAds\s*&&\s*allowsAutomaticProductPlacements\(post\.slug\)\s*&&\s*\(?\s*<RecommendedProducts\b/);
+    expect(article).toMatch(/\{\s*showAds\s*&&\s*!articleResourcesFor\(post\.slug\)\s*&&\s*allowsAutomaticProductPlacements\(post\.slug\)\s*&&\s*\(?\s*<RecommendedProducts\b/);
   });
 });
