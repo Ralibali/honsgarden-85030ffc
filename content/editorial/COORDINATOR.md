@@ -12,7 +12,7 @@ Använd befintliga anslutningar. Inga nya modellnycklar, abonnemang eller betald
 
 Det privata PostgreSQL-schemat `editorial_control` i Hönsgårdens befintliga databas lagrar sajter, uppgifter, reservationer, granskningar, publiceringsunderlag, kvitton och händelser för båda projekten. `work_queue` visar per sajt vem som håller varje uppgift, mål, prioritet, källor, granskad version, senaste fel och nästa åtgärd. Läs och anropa det genom den befintliga autentiserade databasanslutningen till `control_lovable_project_id`. Schemat ska inte exponeras i webbappen eller via den publika Data API-nyckeln.
 
-GitHub är versionskälla för texter, granskningar och kod. Databasen håller körstatus. `queue/README.md` är ämnesvägledning, inte bevis för senaste publicering. Artikel-JSON:s `status: ready` betyder redaktionellt granskad och ska inte ändras till `published`; separat körstatus anger om artikeln verkligen finns på webben.
+GitHub är versionskälla för texter, granskningar och kod. Databasen håller körstatus. `queue/README.md` är ämnesvägledning, inte bevis för senaste publicering. Artikel-JSON:s `status: ready` betyder att skribenten anser texten klar för granskning och ska inte ändras till `published`. Godkännandet finns bara i kön, kopplat till exakt commit och text-hash. Separat körstatus anger om artikeln verkligen finns på webben.
 
 ## Roller
 
