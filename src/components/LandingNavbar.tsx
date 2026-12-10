@@ -11,10 +11,22 @@ const navLinks = [
 ];
 
 const homeLinks = [
-  { label: 'Prova', href: '/#prova-honsgarden' },
   { label: 'Funktioner', href: '/#funktioner' },
+  { label: 'Agdas äggbod', href: '/salja-agg' },
   { label: 'Priser', href: '/priser' },
+  { label: 'Blogg & guider', href: '/blogg' },
 ];
+
+export function HomeBrandMark({ className }: { className?: string }) {
+  return (
+    <svg className={className} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 13c0-3.5 2.5-6 6-6 2.5 0 4.5 1.5 5.5 3.5L19 10l-1 2.5c0 3-2.5 5.5-6 5.5-4 0-7-2-7-5z" />
+      <path d="M9 12.5c1.5 0 3 .8 3.5 2M5 12l-2-2.5M5.5 10.5L4 7.5" />
+      <circle cx="14.5" cy="10.5" r="0.6" fill="currentColor" />
+      <ellipse cx="11.5" cy="20.5" rx="2" ry="1.4" />
+    </svg>
+  );
+}
 
 function trackNavbarCta() {
   void import('@/lib/analytics').then(({ trackEvent }) =>
@@ -26,7 +38,14 @@ export default function LandingNavbar() {
   const { pathname, hash } = useLocation();
   const isHome = pathname === '/';
   const primaryLinks = isHome ? homeLinks : navLinks;
-  const mobileLinks = isHome ? [...homeLinks, ...navLinks.filter((link) => !homeLinks.some((primary) => primary.href === link.href))] : navLinks;
+  const mobileLinks = isHome
+    ? [
+      { label: 'Prova här', href: '/#prova-honsgarden' },
+      { label: 'Prova demoflocken', href: '/demo' },
+      ...homeLinks,
+      ...navLinks.filter((link) => !homeLinks.some((primary) => primary.href === link.href)),
+    ]
+    : navLinks;
   const menu = useRef<HTMLDetailsElement>(null);
   const toggle = useRef<HTMLElement>(null);
 
@@ -63,20 +82,20 @@ export default function LandingNavbar() {
   return (
     <nav
       aria-label="Huvudnavigation"
-      className="fixed inset-x-0 top-0 z-50 border-b border-[#00372d]/15 bg-[#faf4ed] text-[#00372d]"
+      className={`fixed inset-x-0 top-0 z-50 border-b border-[#00372d]/15 bg-[#faf4ed] text-[#00372d]${isHome ? ' hg-home-nav' : ''}`}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <a href="/" className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-serif text-xl tracking-tight sm:text-[1.7rem]">
-          <img src="/favicon.png" width="24" height="24" alt="" className="rounded-md" />
+      <div className="hg-home-nav__inner mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <a href="/" className="hg-home-nav__brand inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap font-serif text-xl tracking-tight sm:text-[1.7rem]">
+          {isHome ? <HomeBrandMark /> : <img src="/favicon.png" width="24" height="24" alt="" className="rounded-md" />}
           Hönsgården
         </a>
 
-        <div className="hidden items-center gap-5 text-sm lg:flex xl:gap-7">
+        <div className="hg-home-nav__links hidden items-center gap-5 text-sm lg:flex xl:gap-7">
           {renderLinks()}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 text-[13px] font-medium sm:gap-3 sm:text-sm">
-          <a href="/login?mode=login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2 hover:underline underline-offset-4">Logga in</a>
+        <div className="hg-home-nav__actions flex shrink-0 items-center gap-1 text-[13px] font-medium sm:gap-3 sm:text-sm">
+          <a href="/login?mode=login" className="hg-home-nav__login inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-2 hover:underline underline-offset-4">Logga in</a>
           {!isHome && <a
             href="/login?mode=register"
             onClick={trackNavbarCta}
@@ -93,25 +112,26 @@ export default function LandingNavbar() {
             }}
             onKeyDown={(event) => {
               if (event.key === 'Escape' && menu.current?.open) {
+                event.preventDefault();
                 closeMenu();
                 toggle.current?.focus();
               }
             }}
           >
-            <summary ref={toggle} className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#00372d] px-3 font-semibold text-white hover:bg-[#175548] [&::-webkit-details-marker]:hidden">
+            <summary ref={toggle} className="hg-home-nav__toggle flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#00372d] px-3 font-semibold text-white hover:bg-[#175548] [&::-webkit-details-marker]:hidden">
               <Menu className="size-4 group-open:hidden" aria-hidden="true" />
               <X className="hidden size-4 group-open:block" aria-hidden="true" />
               <span className={isHome ? 'sr-only sm:not-sr-only' : undefined}>Meny</span>
             </summary>
-            <div className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-y border-[#00372d]/20 bg-[#faf4ed] shadow-md">
-              <div className="mx-auto grid max-w-6xl px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
+            <div className="hg-home-nav__panel absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-y border-[#00372d]/20 bg-[#faf4ed] shadow-md">
+              <div className="hg-home-nav__menu-links mx-auto grid max-w-6xl px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 sm:px-6">
                 {renderLinks(mobileLinks)}
                 <a
                   href="/login?mode=register"
                   onClick={() => { closeMenu(); trackNavbarCta(); }}
-                  className="mt-2 flex min-h-11 items-center justify-center rounded-full bg-[#00372d] px-5 font-semibold text-white hover:bg-[#175548]"
+                  className="hg-home-nav__signup mt-2 flex min-h-11 items-center justify-center rounded-full bg-[#00372d] px-5 font-semibold text-white hover:bg-[#175548]"
                 >
-                  Kom igång gratis
+                  {isHome ? 'Skapa konto gratis' : 'Kom igång gratis'}
                 </a>
               </div>
             </div>
