@@ -25,6 +25,7 @@ interface LandingPageData {
   intro: string;
   primaryCta: string;
   secondaryCta: string;
+  signupNote?: string;
   heroBullets: string[];
   sections: { title: string; body: string; bullets?: string[] }[];
   editorialHtml?: string;
@@ -98,6 +99,9 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
                   <a href={page.secondaryCta.includes('foder') ? '/foderkostnad-hons' : page.secondaryCta.includes('ägg') || page.secondaryCta.includes('äggloggen') ? '/agglogg' : page.secondaryCta.includes('hönskalender') ? '/honskalender' : '/app-for-honsagare'}>{page.secondaryCta}</a>
                 </Button>
               </div>
+              {page.signupNote && <p className="mb-5 text-sm text-muted-foreground">
+                {page.signupNote} <a className="underline" href="/priser">Se vad Plus kostar</a>.
+              </p>}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {page.heroBullets.map((bullet) => (
                   <div key={bullet} className="flex items-start gap-2 rounded-xl bg-background/70 border border-border/50 p-3 text-sm text-foreground">

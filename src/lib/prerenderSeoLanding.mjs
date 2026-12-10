@@ -11,6 +11,7 @@ export function renderSeoLandingBody(page, calculatorHtml = '') {
     <header><p>${escapeHtml(page.eyebrow)}</p><h1 class="font-serif text-4xl my-5">${escapeHtml(page.h1)}</h1>
       <p class="text-lg leading-relaxed">${escapeHtml(page.intro)}</p>
       <p class="my-5"><a class="underline text-primary" href="/login?mode=register">${escapeHtml(page.primaryCta)}</a> · <a class="underline" href="${secondaryPath}">${escapeHtml(page.secondaryCta)}</a></p>
+      ${page.signupNote ? `<p class="mb-5 text-sm text-muted-foreground">${escapeHtml(page.signupNote)} <a class="underline" href="/priser">Se vad Plus kostar</a>.</p>` : ''}
       ${list(page.heroBullets)}</header>
     ${calculatorHtml}
     ${page.editorialHtml ? `<article class="space-y-5 leading-relaxed">${page.editorialHtml}</article>` : ''}
