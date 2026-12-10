@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supa
 import { type FeedAdvertiser } from './addrevenue.ts';
 import { isAwinFeedUrl, readFeedText, resolveAwinFeedUrl } from './awin.ts';
 import { importResult, parseAffiliateFeed, saveAffiliateRecords } from './import.ts';
+import { affiliateFeedRequestAllowed, affiliateFeedRequestSlug } from './request.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -24,9 +25,7 @@ async function sync(client: Client, advertiser: FeedAdvertiser, timestamp: strin
 }
 
 Deno.serve(async (request) => {
-  const secret = Deno.env.get('CRON_SECRET') ?? '';
-  const bearer = (request.headers.get('Authorization') ?? '').replace('Bearer ', '').trim();
-  if (!secret || (bearer !== secret && request.headers.get('x-cron-secret') !== secret)) {
+  if (!affiliateFeedRequestAllowed(request)) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
@@ -35,7 +34,7 @@ Deno.serve(async (request) => {
 
   const client = createClient(SUPABASE_URL, SERVICE_ROLE);
   const timestamp = new Date().toISOString();
-  const slug = new URL(request.url).searchParams.get('slug');
+  const slug = await affiliateFeedRequestSlug(request);
   let query = client.from('affiliate_advertisers')
     .select('id, slug, product_feed_url')
     .eq('is_active', true)
