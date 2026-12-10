@@ -53,6 +53,32 @@ function object(value, name) {
   if (Buffer.byteLength(encoded) > 16_384) throw new Error(`${name} is too large`);
   return `${literal(encoded)}::jsonb`;
 }
+function sources(value) {
+  if (!Array.isArray(value) || value.length > 50) throw new Error('sources must be an array of at most 50 items');
+  for (const source of value) {
+    if (!source || typeof source !== 'object' || Array.isArray(source) || typeof source.type !== 'string' || !source.type.trim()
+      || ![source.url, source.ref, source.period].some(v => typeof v === 'string' && v.trim())) {
+      throw new Error('Each source needs a type and a url, ref or period');
+    }
+  }
+  const encoded = JSON.stringify(value);
+  if (Buffer.byteLength(encoded) > 16_384) throw new Error('sources is too large');
+  return `${literal(encoded)}::jsonb`;
+}
+const checklistAreas = ['facts', 'sources', 'search_intent', 'language', 'internal_links', 'affiliate_links', 'metadata'];
+function checklist(value, verdict) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('checklist must be an object');
+  const status = item => (typeof item === 'string' ? item : item?.status);
+  for (const area of checklistAreas) if (!(area in value)) throw new Error(`checklist is missing ${area}`);
+  for (const [area, item] of Object.entries(value)) {
+    if (!['pass', 'fail', 'not_applicable'].includes(status(item))) throw new Error(`checklist item ${area} needs pass, fail or not_applicable`);
+    if (status(item) === 'not_applicable' && checklistAreas.includes(area) && area !== 'affiliate_links') throw new Error(`checklist item ${area} must be judged`);
+  }
+  const failures = Object.values(value).filter(item => status(item) === 'fail').length;
+  if (verdict === 'approved' && failures) throw new Error('An approval cannot contain failed checklist items');
+  if (verdict === 'changes_requested' && !failures) throw new Error('Requested changes need at least one failed item');
+  return object(value, 'checklist');
+}
 
 export function buildControlSql(command, request) {
   if (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('Request must be an object');
@@ -64,17 +90,40 @@ export function buildControlSql(command, request) {
   switch (command) {
     case 'status':
       fn = 'site_status'; args = [literal(site(request.site)) + '::text']; break;
-    case 'enqueue': {
+    case 'enqueue':
+    case 'plan': {
       const selectedSite = site(request.site);
       if (request.operation !== 'create') throw new Error('Automatic coordinator supports create only; updates require a complete row-version adapter');
       const url = new URL(string(request.canonical_url, 'canonical_url', 2048));
       if (url.origin !== sites.get(selectedSite) || url.username || url.password || !/^\/blogg\/[a-z0-9-]+$/.test(url.pathname) || url.search || url.hash) {
         throw new Error('canonical_url must be an article on the selected site');
       }
-      fn = 'enqueue_task';
-      args = [literal(selectedSite), text(request.task_key, 'task_key', 160), literal(request.operation), literal(url.href),
-        text(request.topic_key, 'topic_key', 200), request.content_id == null ? 'NULL' : taskId(request.content_id, 'content_id') + '::text',
+      const common = [literal(selectedSite), text(request.task_key, 'task_key', 160), literal(request.operation), literal(url.href),
+        text(request.topic_key, 'topic_key', 200)];
+      const tail = [request.content_id == null ? 'NULL' : taskId(request.content_id, 'content_id') + '::text',
         literal(hash(request.source_hash, 'source_hash', true))];
+      if (command === 'enqueue') { fn = 'enqueue_task'; args = [...common, ...tail]; break; }
+      fn = 'enqueue_planned_task';
+      args = [...common, text(request.goal, 'goal', 1000), `${integer(request.priority, 'priority', 1, 5)}::integer`, sources(request.sources), ...tail];
+      break;
+    }
+    case 'set_plan':
+      fn = 'set_task_plan'; args = [...identity(), text(request.goal, 'goal', 1000), `${integer(request.priority, 'priority', 1, 5)}::integer`, sources(request.sources)]; break;
+    case 'queue':
+      fn = 'work_queue'; args = [literal(site(request.site)) + '::text', request.include_finished === true ? 'true' : 'false']; break;
+    case 'task':
+      fn = 'task_status'; args = [taskId(request.task_id)]; break;
+    case 'submit':
+      fn = 'submit_for_review'; args = [...identity(), literal(artifactRef(request.draft_ref)), literal(hash(request.content_hash, 'content_hash')), taskId(request.content_id, 'content_id') + '::text']; break;
+    case 'claim_review':
+      fn = 'claim_for_review'; args = [literal(site(request.site)), text(request.worker_id, 'worker_id', 128),
+        request.task_key == null ? 'NULL' : text(request.task_key, 'task_key', 160), lease()]; break;
+    case 'review': {
+      if (!['approved', 'changes_requested'].includes(request.verdict)) throw new Error('verdict must be approved or changes_requested');
+      if (request.verdict === 'changes_requested') string(request.findings, 'findings', 8000);
+      fn = 'record_review';
+      args = [...identity(), `${integer(request.review_id, 'review_id')}::bigint`, literal(request.verdict), checklist(request.checklist, request.verdict),
+        request.findings == null ? 'NULL::text' : text(request.findings, 'findings', 8000)];
       break;
     }
     case 'claim':
@@ -93,7 +142,7 @@ export function buildControlSql(command, request) {
       if (request.retryable !== undefined && typeof request.retryable !== 'boolean') throw new Error('retryable must be boolean');
       fn = 'fail_task'; args = [...identity(), text(request.error, 'error', 4000), request.retryable === false ? 'false' : 'true']; break;
     default:
-      throw new Error('Command must be status, enqueue, claim, renew, ready, begin, receipt or fail');
+      throw new Error('Command must be status, queue, task, plan, enqueue, set_plan, claim, submit, claim_review, review, renew, ready, begin, receipt or fail');
   }
   return `-- Run only through the authenticated control database connection.\nSELECT editorial_control.${fn}(${args.join(', ')}) AS result;\n`;
 }

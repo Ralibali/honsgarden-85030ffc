@@ -47,3 +47,31 @@ test('ready pins the exact reviewed commit, target HTML hash and destination UUI
   assert.throws(() => buildControlSql('ready', { ...request, target_hash: 'unknown' }), /target_hash/);
   assert.throws(() => buildControlSql('ready', { ...request, content_id: 'logical-article-key' }), /content_id/);
 });
+
+const checklist = { facts: 'pass', sources: 'pass', search_intent: 'pass', language: 'pass', internal_links: 'pass', affiliate_links: 'not_applicable', metadata: 'pass' };
+
+test('planned work carries goal, priority and typed sources', () => {
+  const request = { site: 'odlingsdagboken', operation: 'create', task_key: 'create:grobarhet', topic_key: 'grobarhet', canonical_url: 'https://odlingsdagboken.com/blogg/grobarhet',
+    goal: 'Hjälp odlare att testa gamla fröer före sådd', priority: 2, sources: [{ type: 'search_console', period: '2026-11-10/2026-12-07' }] };
+  assert.match(buildControlSql('plan', request), /enqueue_planned_task\(.*2::integer, \$editorial_[a-f0-9_]+\$\[/s);
+  for (const priority of [0, 6, '2']) assert.throws(() => buildControlSql('plan', { ...request, priority }), /priority/);
+  assert.throws(() => buildControlSql('plan', { ...request, sources: [{ url: 'https://example.com' }] }), /type/);
+  assert.throws(() => buildControlSql('plan', { ...request, goal: '' }), /goal/);
+  assert.match(buildControlSql('queue', { site: 'honsgarden' }), /work_queue\(.*false\)/);
+  assert.match(buildControlSql('set_plan', { ...identity, goal: 'Nytt mål', priority: 1, sources: [] }), /set_task_plan/);
+});
+
+test('submit pins a commit; review needs every area judged and findings for changes', () => {
+  const draft_ref = 'https://github.com/Ralibali/garden-magic-bloom/blob/' + 'a'.repeat(40) + '/content/editorial/articles/grobarhet.json';
+  assert.match(buildControlSql('submit', { ...identity, draft_ref, content_hash: 'b'.repeat(64), content_id: '00000000-0000-4000-8000-000000000002' }), /submit_for_review/);
+  assert.throws(() => buildControlSql('submit', { ...identity, draft_ref: draft_ref.replace('a'.repeat(40), 'main'), content_hash: 'b'.repeat(64), content_id: '00000000-0000-4000-8000-000000000002' }), /full Git commit/);
+  assert.match(buildControlSql('claim_review', { site: 'honsgarden', worker_id: 'vega/run-1/reviewer' }), /claim_for_review/);
+  const review = { ...identity, review_id: 3, verdict: 'approved', checklist };
+  assert.match(buildControlSql('review', review), /record_review\(.*3::bigint, \$editorial_[a-f0-9_]+\$approved/s);
+  const { metadata, ...missing } = checklist;
+  assert.throws(() => buildControlSql('review', { ...review, checklist: missing }), /missing metadata/);
+  assert.throws(() => buildControlSql('review', { ...review, checklist: { ...checklist, facts: 'not_applicable' } }), /must be judged/);
+  assert.throws(() => buildControlSql('review', { ...review, checklist: { ...checklist, facts: 'fail' } }), /approval cannot/);
+  assert.throws(() => buildControlSql('review', { ...review, verdict: 'changes_requested', checklist: { ...checklist, facts: 'fail' } }), /findings/);
+  assert.match(buildControlSql('review', { ...review, verdict: 'changes_requested', checklist: { ...checklist, facts: { status: 'fail', note: 'källa saknas' } }, findings: 'Ange källa för antalet frön.' }), /changes_requested/);
+});
