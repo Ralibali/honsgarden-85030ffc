@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import { getUserId } from '@/lib/farmScope';
 import { Plus, Minus, Loader2, Check } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api, type EggLog } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import { hapticTap, hapticSuccess } from '@/lib/haptics';
@@ -12,6 +12,7 @@ import { saveEggLog } from '@/lib/saveEggLog';
 import { eggLogReceipt } from '@/lib/eggLogReceipt';
 import { invalidateEggQueries } from '@/lib/eggQueryCache';
 import { ShellEgg } from '@/components/eggs/ShellEgg';
+import { shellColors } from '@/lib/eggColors';
 import { DashboardEggCarton } from './DashboardEggCarton';
 import './quick-egg-log.css';
 
@@ -77,6 +78,8 @@ export default function QuickEggLogCard({
   const [localEggs, setLocalEggs] = useState<LocalEgg[]>([]);
   const [saveNotice, setSaveNotice] = useState<SaveNotice>(null);
   const [zeroRecorded, setZeroRecorded] = useState<string | null>(null);
+  const [showAllHens, setShowAllHens] = useState(false);
+  const henListId = useId();
   const nextOperation = useRef(0);
   const correctionInFlight = useRef(false);
   const refreshTimer = useRef<number | null>(null);
@@ -105,6 +108,7 @@ export default function QuickEggLogCard({
     setLocalEggs([]);
     setSaveNotice(null);
     setZeroRecorded(null);
+    setShowAllHens(false);
     return () => {
       mounted.current = false;
       if (refreshTimer.current) window.clearTimeout(refreshTimer.current);
@@ -266,29 +270,39 @@ export default function QuickEggLogCard({
           }}>
           {removeOne.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Minus aria-hidden="true" />}
         </button>
-        <button type="button" className="quick-egg-log__add" onClick={() => logEgg()} aria-label="Logga ägg – lägg till ett ägg">
-          <Plus aria-hidden="true" /><span>Logga ägg</span>
+        <button type="button" className="quick-egg-log__add" onClick={() => logEgg()} aria-label="Logga 1 ägg">
+          <Plus aria-hidden="true" /><span>1 ägg</span>
         </button>
       </div>
       <DashboardEggCarton key={`${ownerId}-${date}`} entries={cartonEntries} hens={hens} ownerId={ownerId} date={date} busy={busy} />
       {layingHens.length > 0 && (
-        <ul className="quick-egg-log__hens" aria-label="Logga ägg per höna">
-          {layingHens.map(hen => {
-            const laid = (todayByHen[hen.id] ?? 0) + (localByHen[hen.id] ?? 0);
-            return (
-              <li key={hen.id}>
-                <button type="button" onClick={() => logEgg(hen.id)} aria-label={`Logga ett ägg från ${hen.name}${laid > 0 ? `, ${laid} i dag` : ''}`}>
-                  <span className="quick-egg-log__avatar" aria-hidden="true">
-                    {hen.image_url ? <img src={hen.image_url} alt="" loading="lazy" /> : hen.name.trim().charAt(0).toLocaleUpperCase('sv-SE')}
-                  </span>
-                  <span>{hen.name}</span>
-                  {hen.shell_color && <ShellEgg shade={hen.shell_color} size={19} />}
-                  <span className="quick-egg-log__hen-count" aria-hidden="true">{laid > 0 ? laid : '+'}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="mt-3">
+          <p className="text-xs font-semibold">Logga per höna</p>
+          <ul id={henListId} className="quick-egg-log__hens" aria-label="Logga ägg per höna">
+            {(showAllHens ? layingHens : layingHens.slice(0, 6)).map(hen => {
+              const laid = (todayByHen[hen.id] ?? 0) + (localByHen[hen.id] ?? 0);
+              const colorLabel = shellColors.find(([key]) => key === hen.shell_color)?.[1] ?? 'Ej färgbestämd';
+              return (
+                <li key={hen.id}>
+                  <button type="button" onClick={() => logEgg(hen.id)} aria-label={`Logga ett ägg från ${hen.name}${laid > 0 ? `, ${laid} i dag` : ''}`} aria-describedby={`${henListId}-${hen.id}-color`}>
+                    <ShellEgg shade={hen.shell_color || 'unknown'} size={24} />
+                    <span className="min-w-0 flex-1 text-left">
+                      <span className="block break-words">{hen.name}</span>
+                      <small className="block text-xs opacity-70">{laid} idag</small>
+                    </span>
+                    <span id={`${henListId}-${hen.id}-color`} className="sr-only">Äggfärg: {colorLabel}</span>
+                    <span className="quick-egg-log__hen-count" aria-hidden="true">+1</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {layingHens.length > 6 && (
+            <button type="button" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" aria-expanded={showAllHens} aria-controls={henListId} onClick={() => setShowAllHens(value => !value)}>
+              {showAllHens ? 'Visa färre hönor' : `Visa alla ${layingHens.length} hönor`}
+            </button>
+          )}
+        </div>
       )}
       <p className="quick-egg-log__status" role="status" aria-atomic="true" data-testid="egg-save-status">
         {pending === 0 && saveNotice && saveNotice !== 'error' && <Check size={15} aria-hidden="true" />}{status}

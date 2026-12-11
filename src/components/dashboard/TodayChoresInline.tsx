@@ -46,6 +46,7 @@ export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
   const savingIds = useRef(new Set<string>());
   const serverPendingIds = useRef(new Set<string>());
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
+  const [expanded, setExpanded] = useState(false);
 
   const change = useMutation({
     mutationKey: MUTATION_KEY,
@@ -109,15 +110,20 @@ export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
 
   if (chores.length === 0) return null;
   const completedCount = chores.filter((chore) => chore.completed).length;
+  const remainingCount = chores.length - completedCount;
+  const hiddenRemaining = chores.slice(MAX_ROWS).filter((chore) => !chore.completed).length;
+  const listId = `${idPrefix}-chores`;
+  // Keep the stored order while completing/undoing, including expanded rows.
+  const visibleChores = expanded ? chores : chores.slice(0, MAX_ROWS);
 
   return (
     <div className="daily-chores">
       <div className="daily-chores__summary">
-        <p aria-live="polite" aria-atomic="true">{completedCount} av {chores.length} klara</p>
+        <p aria-live="polite" aria-atomic="true"><strong>{remainingCount === 0 ? 'Alla klara' : `${remainingCount} kvar`}</strong> · <span>{completedCount} av {chores.length} klara</span></p>
         <span className="daily-chores__progress" aria-hidden="true"><span style={{ width: `${completedCount / chores.length * 100}%` }} /></span>
       </div>
-      <ul className="daily-chores__list" aria-label="Dagens sysslor">
-        {chores.slice(0, MAX_ROWS).map((chore) => {
+      <ul id={listId} className="daily-chores__list" aria-label="Dagens sysslor">
+        {visibleChores.map((chore) => {
           const saving = pendingIds.has(chore.id);
           const undoAvailable = canUndo(chore);
           const readOnly = Boolean(chore.completed && !undoAvailable);
@@ -150,9 +156,15 @@ export default function TodayChoresInline({ chores }: { chores: ChoreRow[] }) {
         })}
       </ul>
       {chores.length > MAX_ROWS && (
-        <Link to="/app/tasks" className="daily-rhythm__link daily-chores__all">
-          Visa alla {chores.length} sysslor <ChevronRight size={15} aria-hidden="true" />
-        </Link>
+        <div className="flex flex-wrap gap-x-4">
+          <button type="button" className="daily-rhythm__link daily-chores__all" aria-expanded={expanded} aria-controls={listId}
+            onClick={() => setExpanded(value => !value)}>
+            {expanded ? 'Visa färre sysslor' : hiddenRemaining > 0 ? `Visa fler sysslor (${hiddenRemaining} kvar)` : `Visa alla ${chores.length} sysslor`}
+          </button>
+          <Link to="/app/tasks" className="daily-rhythm__link daily-chores__all">
+            Hantera sysslor <ChevronRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
       )}
     </div>
   );
