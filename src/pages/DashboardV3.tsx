@@ -161,6 +161,8 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   const yesterdayKey = localCalendarDate(yesterday, Intl.DateTimeFormat().resolvedOptions().timeZone);
 
   const todayRows = ownTodayEggIds(eggs, todayKey, user?.id);
+  const todayEggEntries = useMemo(() => eggs.filter(egg => egg.date === todayKey)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)), [eggs, todayKey]);
   const previousDate = useRef(todayKey);
   useEffect(() => {
     if (previousDate.current === todayKey) return;
@@ -261,6 +263,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
             key={todayKey}
             todayEggs={todayEggs}
             todayEggRowIds={todayRows}
+            todayEggEntries={todayEggEntries}
             loggedToday={loggedToday}
             loggedDaysCount={loggedDaysCount}
             demo={demo}
