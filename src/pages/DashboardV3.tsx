@@ -275,7 +275,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
           <nav className="today-v3__shortcuts" aria-label="Dagens genvägar">
             <a href="#today-eggs">Logga ägg <ArrowUpRight size={15} aria-hidden="true" /></a>
             <a href="#today-chores">{hasChoreData && chores.length > 0
-              ? remainingChores > 0 ? `${remainingChores} sysslor kvar` : 'Sysslorna är klara'
+              ? remainingChores > 0 ? `${remainingChores} ${remainingChores === 1 ? 'syssla' : 'sysslor'} kvar` : 'Sysslorna är klara'
               : 'Dagens sysslor'} <ArrowUpRight size={15} aria-hidden="true" /></a>
           </nav>
         </div>
