@@ -38,6 +38,11 @@ type WeatherSnapshot = {
   code: number;
 };
 
+const EMPTY_EGGS: Awaited<ReturnType<typeof api.getEggs>> = [];
+const EMPTY_HENS: Awaited<ReturnType<typeof api.getHens>> = [];
+const EMPTY_CHORES: Awaited<ReturnType<typeof api.getDailyChores>> = [];
+const EMPTY_FEED: Awaited<ReturnType<typeof api.getFeedRecords>> = [];
+
 function getGreeting(date: Date) {
   const hour = date.getHours();
   if (hour < 5 || hour >= 22) return 'God natt';
@@ -78,28 +83,47 @@ function weatherIcon(code: number) {
   return CloudLightning;
 }
 
+function CachedDataNotice({ title, onRetry }: { title: string; onRetry: () => void }) {
+  return (
+    <div role="status" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      <p>{title}</p>
+      <button type="button" className="min-h-11 underline underline-offset-4" onClick={onRetry}>Försök igen</button>
+    </div>
+  );
+}
+
 export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   usePageTitle('Idag');
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [now, setNow] = useState(() => new Date());
 
-  const { data: eggs = [], isPending: eggsLoading, isError: eggsError, refetch: reloadEggs } = useQuery({
+  const { data: eggData, isPending: eggsLoading, isError: eggsError, refetch: reloadEggs } = useQuery({
     queryKey: ['eggs'],
     queryFn: () => api.getEggs(),
   });
-  const { data: hens = [], isPending: hensLoading, isError: hensError, refetch: reloadHens } = useQuery({
+  const { data: henData, isPending: hensLoading, isError: hensError, refetch: reloadHens } = useQuery({
     queryKey: ['hens'],
     queryFn: () => api.getHens(),
   });
-  const { data: chores = [], isPending: choresLoading, isError: choresError, refetch: reloadChores } = useQuery({
+  const { data: choreData, isPending: choresLoading, isError: choresError, refetch: reloadChores } = useQuery({
     queryKey: ['daily-chores'],
     queryFn: () => api.getDailyChores(),
   });
-  const { data: feedRecords = [] } = useQuery({
+  const { data: feedData } = useQuery({
     queryKey: ['feed-records'],
     queryFn: () => api.getFeedRecords(),
   });
+  // An empty, successfully loaded list is meaningful. Missing data is unknown,
+  // and a failed refresh must not replace useful cached data with invented zeroes.
+  const hasEggData = eggData !== undefined;
+  const hasHenData = henData !== undefined;
+  const hasChoreData = choreData !== undefined;
+  const hasFeedData = feedData !== undefined;
+  const eggs = eggData ?? EMPTY_EGGS;
+  const hens = henData ?? EMPTY_HENS;
+  const chores = choreData ?? EMPTY_CHORES;
+  const feedRecords = feedData ?? EMPTY_FEED;
   const { data: hatchings = [] } = useQuery({
     queryKey: ['hatchings'],
     queryFn: () => api.getHatchings(),
@@ -181,6 +205,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   const week = useMemo(() => buildDashboardWeek(eggs, todayKey), [eggs, todayKey]);
 
   const activeHens = hens.filter(isActiveHen).length;
+  const remainingChores = chores.filter(chore => !chore.completed).length;
   const flockHens = useMemo(() => hens.filter(isActiveHen), [hens]);
   const todayByHen = useMemo(() => {
     const byHen: Record<string, number> = {};
@@ -196,7 +221,9 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   const weekProgress = useMemo(() => computeWeekProgress(eggs, todayKey), [eggs, todayKey]);
   const season = getSeasonalMode(now);
   const weighing = useFeedWeighing(user?.id, !demo);
-  const feedForecast = useMemo(() => computeFeedForecast(feedRecords, eggs, todayKey, demo ? null : weighing.data), [feedRecords, eggs, todayKey, weighing.data, demo]);
+  const feedForecast = useMemo(() => hasFeedData && hasEggData
+    ? computeFeedForecast(feedRecords, eggs, todayKey, demo ? null : weighing.data) : null,
+  [hasFeedData, hasEggData, feedRecords, eggs, todayKey, weighing.data, demo]);
   const openReminders = useMemo(() => reminders.filter((r) => isOpenReminder(r.status)), [reminders]);
   const pulseItems = useMemo(() => buildFarmPulse({
     todayIso: todayKey,
@@ -212,12 +239,13 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   const canDownloadReports = isPlusUser || hasCapability(user?.premium_type ?? null, 'reports');
   // Insikterna räknas för alla: Plus ser dem, gratis ser vilken sorts insikt som väntar.
   const weekInsights = useMemo(
-    () => buildPremiumInsights(eggs, hens, feedRecords.map((f) => ({ date: f.date, cost_sek: f.cost })), todayKey),
-    [eggs, hens, feedRecords, todayKey],
+    () => hasEggData && hasHenData && hasFeedData
+      ? buildPremiumInsights(eggs, hens, feedRecords.map((f) => ({ date: f.date, cost_sek: f.cost })), todayKey) : [],
+    [hasEggData, hasHenData, hasFeedData, eggs, hens, feedRecords, todayKey],
   );
   const monthRecap = useMemo(
-    () => computeMonthRecap(eggs, hens, todayKey),
-    [eggs, hens, todayKey],
+    () => hasEggData && hasHenData ? computeMonthRecap(eggs, hens, todayKey) : null,
+    [hasEggData, hasHenData, eggs, hens, todayKey],
   );
   const seasonKey = `${season}-${season === 'winter' && now.getMonth() <= 2 ? now.getFullYear() - 1 : now.getFullYear()}`;
 
@@ -226,70 +254,92 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   }, [demo, season]);
   const WeatherIcon = weather ? weatherIcon(weather.code) : ThermometerSun;
 
-  if (eggsError || hensError || choresError) return <QueryNotice title="Kunde inte läsa dagens översikt" onRetry={() => { void reloadEggs(); void reloadHens(); void reloadChores(); }} />;
-  if (eggsLoading || hensLoading || choresLoading) return <QueryNotice loading title="Hämtar din hönsgård…" />;
-
   return (
     <div className="today-v3" aria-labelledby="today-heading">
       <header className="today-v3__welcome">
         <img className="today-v3__farm-photo" src="/hero-farm-v2.webp" alt="Rött gårdshus med hönsgård i kvällsljus" width="720" height="335" fetchPriority="high" />
         <div className="today-v3__welcome-body">
-          <div>
+          <div className="min-w-0">
             <p className="today-v3__date">{formatDate(now)}</p>
             <h1 id="today-heading">{getGreeting(now)}{firstName ? `, ${firstName}` : ''}.</h1>
+            <div className="today-v3__context">
+              <Link to="/app/hens"><Bird size={16} aria-hidden="true" />{hasHenData ? `${activeHens} ${activeHens === 1 ? 'höna' : 'hönor'}` : 'Min flock'}</Link>
+              {(weather || weatherLoading) && (
+                <span className="today-v3__weather" aria-label={weather ? `Vädret just nu, ${Math.round(weather.temperature)} grader` : 'Hämtar väder'}>
+                  <WeatherIcon size={17} aria-hidden="true" />
+                  {weather ? `${Math.round(weather.temperature)}°` : '…'}
+                </span>
+              )}
+            </div>
           </div>
-          <div className="today-v3__context">
-            <Link to="/app/hens"><Bird size={16} aria-hidden="true" />{activeHens} {activeHens === 1 ? 'höna' : 'hönor'}</Link>
-            {(weather || weatherLoading) && (
-              <span className="today-v3__weather" aria-label={weather ? `Vädret just nu, ${Math.round(weather.temperature)} grader` : 'Hämtar väder'}>
-                <WeatherIcon size={17} aria-hidden="true" />
-                {weather ? `${Math.round(weather.temperature)}°` : '…'}
-              </span>
-            )}
-          </div>
-          {!demo && <Link className="today-v3__farm-link" to="/app/egg-sales">Agdas äggbod <ArrowUpRight size={16} aria-hidden="true" /></Link>}
+          <nav className="today-v3__shortcuts" aria-label="Dagens genvägar">
+            <a href="#today-eggs">Logga ägg <ArrowUpRight size={15} aria-hidden="true" /></a>
+            <a href="#today-chores">{hasChoreData && chores.length > 0
+              ? remainingChores > 0 ? `${remainingChores} sysslor kvar` : 'Sysslorna är klara'
+              : 'Dagens sysslor'} <ArrowUpRight size={15} aria-hidden="true" /></a>
+          </nav>
         </div>
       </header>
 
-      <TrialExpiryBanner />
-
-      {!demo && (
-        <OnboardingChecklistCard hensCount={hens.length} loggedDaysCount={loggedDaysCount} feedRecordsCount={feedRecords.length} />
-      )}
-
       <div className="today-v3__workspace">
-        <div className="today-v3__egg">
-          <QuickEggLogCard
-            key={todayKey}
-            todayEggs={todayEggs}
-            todayEggRowIds={todayRows}
-            todayEggEntries={todayEggEntries}
-            loggedToday={loggedToday}
-            loggedDaysCount={loggedDaysCount}
-            demo={demo}
-            allowZeroDay={activeHens > 0}
-            hens={flockHens}
-            todayByHen={todayByHen}
-            yesterdayEggs={eggs.some((egg) => egg.date === yesterdayKey) ? yesterdayEggs : undefined}
-            streak={streak}
-          />
+        <div id="today-eggs" className="today-v3__egg" tabIndex={-1}>
+          {!hasEggData ? (
+            <QueryNotice loading={eggsLoading} title={eggsLoading ? 'Hämtar äggloggen…' : 'Kunde inte läsa äggloggen'} onRetry={() => { void reloadEggs(); }} />
+          ) : (
+            <>
+              {eggsError && <CachedDataNotice title="Visar senast hämtade ägg. Uppdateringen misslyckades." onRetry={() => { void reloadEggs(); }} />}
+              <QuickEggLogCard
+                key={todayKey}
+                todayEggs={todayEggs}
+                todayEggRowIds={todayRows}
+                todayEggEntries={todayEggEntries}
+                loggedToday={loggedToday}
+                loggedDaysCount={loggedDaysCount}
+                demo={demo}
+                allowZeroDay={hasHenData && activeHens > 0}
+                hens={flockHens}
+                todayByHen={todayByHen}
+                yesterdayEggs={eggs.some((egg) => egg.date === yesterdayKey) ? yesterdayEggs : undefined}
+                streak={streak}
+              />
+              {!hasHenData ? (
+                <QueryNotice loading={hensLoading} title={hensLoading ? 'Hämtar flocken…' : 'Kunde inte läsa flocken'} onRetry={() => { void reloadHens(); }} />
+              ) : hensError && (
+                <CachedDataNotice title="Visar senast hämtade flock. Uppdateringen misslyckades." onRetry={() => { void reloadHens(); }} />
+              )}
+            </>
+          )}
         </div>
 
-        <section className="today-v3__panel today-v3__chores" aria-labelledby="farm-today-heading">
+        <section id="today-chores" className="today-v3__panel today-v3__chores" aria-labelledby="farm-today-heading" tabIndex={-1}>
           <div className="today-v3__section-heading">
             <h2 id="farm-today-heading">Dagens sysslor</h2>
             <Link to="/app/tasks" className="today-v3__link">Alla sysslor <ArrowUpRight size={16} aria-hidden="true" /></Link>
           </div>
-          {chores.length > 0 ? <TodayChoresInline chores={chores} /> : (
-            <div className="today-v3__empty">
-              <p>Du har inga sysslor inlagda ännu.</p>
-              <Link to="/app/tasks" className="today-v3__link">Lägg till en syssla <ArrowUpRight size={16} aria-hidden="true" /></Link>
-            </div>
+          {!hasChoreData ? (
+            <QueryNotice loading={choresLoading} title={choresLoading ? 'Hämtar dagens sysslor…' : 'Kunde inte läsa dagens sysslor'} onRetry={() => { void reloadChores(); }} />
+          ) : (
+            <>
+              {choresError && <CachedDataNotice title="Visar senast hämtade sysslor. Uppdateringen misslyckades." onRetry={() => { void reloadChores(); }} />}
+              {chores.length > 0 ? <TodayChoresInline chores={chores} /> : (
+                <div className="today-v3__empty">
+                  <p>Du har inga sysslor inlagda ännu.</p>
+                  <Link to="/app/tasks" className="today-v3__link">Lägg till en syssla <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                </div>
+              )}
+            </>
           )}
           {!demo && <CoopDoor />}
         </section>
 
-        <section className="today-v3__panel today-v3__week" aria-labelledby="week-heading">
+        <div className="today-v3__notes">
+          <FarmPulseCard items={pulseItems} reminders={openReminders} seasonKey={seasonKey} />
+          <DiaryCard demo={demo} />
+          {!demo && <Link to="/app/egg-sales" className="today-v3__ask"><span>Agdas äggbod</span><ArrowUpRight size={16} aria-hidden="true" /></Link>}
+          <Link to="/app/agda" className="today-v3__ask"><MessageCircle size={19} aria-hidden="true" /><span>Fråga Agda</span><ArrowUpRight size={16} aria-hidden="true" /></Link>
+        </div>
+
+        {hasEggData && <section className="today-v3__panel today-v3__week" aria-labelledby="week-heading">
           <div className="today-v3__section-heading">
             <h2 id="week-heading">Flockens vecka</h2>
             <Link to="/app/statistics" className="today-v3__link">Statistik <ArrowUpRight size={16} aria-hidden="true" /></Link>
@@ -316,26 +366,28 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
             </ol>
             <p className="today-v3__chart-note">{week.loggedDays < 7 ? '– betyder ingen loggning. ' : ''}Idag pågår fortfarande.</p>
           </figure>
-          {weekProgress && activeHens > 0 && <WeekRingCard week={weekProgress} streak={streak} winter={season === 'winter'} demo={demo} />}
-          {monthPace && monthPace.soFar > 0 && (
-            <p className="today-v3__month" data-testid="month-pace"><span>{monthPace.monthLabel.charAt(0).toUpperCase() + monthPace.monthLabel.slice(1)}</span><strong>{monthPace.soFar.toLocaleString('sv-SE')} ägg hittills</strong></p>
-          )}
-          <WeekInsightLine insights={weekInsights} isPlus={canSeeInsights} demo={demo} />
-          {monthRecap && <MonthRecapShare recap={monthRecap} demo={demo} />}
-        </section>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary">Veckans insikter och månadsbild</summary>
+            {weekProgress && activeHens > 0 && <WeekRingCard week={weekProgress} streak={streak} winter={season === 'winter'} demo={demo} />}
+            {monthPace && monthPace.soFar > 0 && (
+              <p className="today-v3__month" data-testid="month-pace"><span>{monthPace.monthLabel.charAt(0).toUpperCase() + monthPace.monthLabel.slice(1)}</span><strong>{monthPace.soFar.toLocaleString('sv-SE')} ägg hittills</strong></p>
+            )}
+            <WeekInsightLine insights={weekInsights} isPlus={canSeeInsights} demo={demo} />
+            {monthRecap && <MonthRecapShare recap={monthRecap} demo={demo} />}
+          </details>
+        </section>}
 
-        <div className="today-v3__notes">
-          <FarmPulseCard items={pulseItems} reminders={openReminders} seasonKey={seasonKey} />
-          <DiaryCard demo={demo} />
-          <Link to="/app/agda" className="today-v3__ask"><MessageCircle size={19} aria-hidden="true" /><span>Fråga Agda</span><ArrowUpRight size={16} aria-hidden="true" /></Link>
-        </div>
-
-        <HenRaceCard eggs={eggs} hens={flockHens} today={todayKey} />
+        {hasEggData && hasHenData && <HenRaceCard eggs={eggs} hens={flockHens} today={todayKey} />}
 
         {monthRecap && isRecapWindow(todayKey) && (
           <MonthRecapCard recap={monthRecap} eggs={eggs} hens={hens} isPlus={canDownloadReports} demo={demo} />
         )}
       </div>
+
+      {!demo && hasEggData && hasHenData && hasFeedData && (
+        <OnboardingChecklistCard hensCount={hens.length} loggedDaysCount={loggedDaysCount} feedRecordsCount={feedRecords.length} />
+      )}
+      <TrialExpiryBanner />
     </div>
   );
 }

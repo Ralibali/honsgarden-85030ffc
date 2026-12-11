@@ -22,7 +22,7 @@ const hens = [
   { id: 'olle', name: 'Olle', hen_type: 'rooster' },
 ];
 const egg = (overrides: Partial<EggLog> = {}): EggLog => ({ id: 'start', client_id: null, date: todayLocal(), count: 1, user_id: 'owner', created_at: new Date().toISOString(), hen_id: null, flock_id: null, notes: null, weather: null, ...overrides });
-const plus = () => screen.getByRole('button', { name: 'Logga ägg – lägg till ett ägg' });
+const plus = () => screen.getByRole('button', { name: 'Logga 1 ägg' });
 const displayedCount = () => screen.getByTestId('quick-egg-count').querySelector('strong')?.textContent;
 
 function renderCard(initial: EggLog[] = [], extra: Partial<React.ComponentProps<typeof QuickEggLogCard>> = {}, entry = '/') {
@@ -118,6 +118,26 @@ describe('QuickEggLogCard', () => {
     renderCard([egg({ count: 14 })]);
     expect(document.querySelectorAll('.quick-egg-log__slot.is-filled')).toHaveLength(12);
     expect(screen.getByText('+2')).toBeInTheDocument();
+  });
+
+  it('lets a larger flock expand and log an initially hidden hen without leaving today', async () => {
+    const flock = Array.from({ length: 8 }, (_, index) => ({
+      id: `hen-${index}`, name: `Höna ${index + 1}`, hen_type: 'hen', shell_color: 'green',
+    }));
+    renderCard([], { hens: [...flock, { id: 'rooster', name: 'Tuppen', hen_type: 'rooster' }] });
+    const list = screen.getByRole('list', { name: 'Logga ägg per höna' });
+    expect(within(list).getAllByRole('button')).toHaveLength(6);
+    expect(screen.queryByRole('button', { name: 'Logga ett ägg från Höna 8' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Visa alla 8 hönor' }));
+    const lastHen = screen.getByRole('button', { name: 'Logga ett ägg från Höna 8' });
+    expect(lastHen).toHaveAccessibleDescription('Äggfärg: Grön');
+    expect(lastHen).toHaveTextContent('+1');
+    fireEvent.click(lastHen);
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ hen_id: 'hen-7', count: 1, shell_colors: { green: 1 } })));
+    expect(await screen.findByRole('button', { name: 'Logga ett ägg från Höna 8, 1 i dag' })).toHaveTextContent('+1');
+    fireEvent.click(screen.getByRole('button', { name: 'Visa färre hönor' }));
+    expect(within(list).getAllByRole('button')).toHaveLength(6);
+    expect(displayedCount()).toBe('1');
   });
 
   it('shows each saved shell color and hen on the dashboard even after the hen profile changes', () => {
