@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQuery, onlineManager } from '@tanstack/react-query';
 import QuickEggLogCard from '../dashboard/QuickEggLogCard';
@@ -8,8 +8,8 @@ import * as datetime from '@/lib/datetime';
 import type { EggLog } from '@/lib/api';
 import { loggedDaySet } from '@/lib/logStreak';
 
-const mocks = vi.hoisted(() => ({ create: vi.fn(), remove: vi.fn(), toast: vi.fn(), enqueue: vi.fn(), tap: vi.fn(), success: vi.fn(), owner: 'owner' }));
-vi.mock('@/lib/api', () => ({ api: { createEggRecord: (...args: unknown[]) => mocks.create(...args), removeOneEgg: (...args: unknown[]) => mocks.remove(...args) } }));
+const mocks = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), remove: vi.fn(), toast: vi.fn(), enqueue: vi.fn(), tap: vi.fn(), success: vi.fn(), owner: 'owner' }));
+vi.mock('@/lib/api', () => ({ api: { createEggRecord: (...args: unknown[]) => mocks.create(...args), updateEggRecord: (...args: unknown[]) => mocks.update(...args), removeOneEgg: (...args: unknown[]) => mocks.remove(...args) } }));
 vi.mock('@/lib/offlineQueue', () => ({ enqueueEggLog: (...args: unknown[]) => mocks.enqueue(...args) }));
 vi.mock('@/lib/farmScope', () => ({ getUserId: async () => mocks.owner }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: mocks.owner } }) }));
@@ -17,8 +17,8 @@ vi.mock('@/hooks/use-toast', () => ({ toast: (...args: unknown[]) => mocks.toast
 vi.mock('@/lib/haptics', () => ({ hapticTap: (...args: unknown[]) => mocks.tap(...args), hapticSuccess: (...args: unknown[]) => mocks.success(...args) }));
 
 const hens = [
-  { id: 'blanka', name: 'Blanka', hen_type: 'hen' },
-  { id: 'greta', name: 'Greta', hen_type: 'hen' },
+  { id: 'blanka', name: 'Blanka', hen_type: 'hen', shell_color: 'blue' },
+  { id: 'greta', name: 'Greta', hen_type: 'hen', shell_color: 'green' },
   { id: 'olle', name: 'Olle', hen_type: 'rooster' },
 ];
 const egg = (overrides: Partial<EggLog> = {}): EggLog => ({ id: 'start', client_id: null, date: todayLocal(), count: 1, user_id: 'owner', created_at: new Date().toISOString(), hen_id: null, flock_id: null, notes: null, weather: null, ...overrides });
@@ -33,7 +33,7 @@ function renderCard(initial: EggLog[] = [], extra: Partial<React.ComponentProps<
     const today = rows.filter(row => row.date === todayLocal());
     const byHen: Record<string, number> = {};
     for (const row of today) if (row.hen_id) byHen[row.hen_id] = (byHen[row.hen_id] ?? 0) + row.count;
-    return <QuickEggLogCard todayEggs={today.reduce((sum, row) => sum + row.count, 0)} todayEggRowIds={today.filter(row => row.user_id === mocks.owner && row.count > 0).map(row => row.id)} todayByHen={byHen} loggedToday={today.length > 0} loggedDaysCount={loggedDaySet(rows, todayLocal()).size} {...extra} />;
+    return <QuickEggLogCard todayEggs={today.reduce((sum, row) => sum + row.count, 0)} todayEggEntries={today} todayEggRowIds={today.filter(row => row.user_id === mocks.owner && row.count > 0).map(row => row.id)} todayByHen={byHen} loggedToday={today.length > 0} loggedDaysCount={loggedDaySet(rows, todayLocal()).size} {...extra} />;
   }
   const view = () => <MemoryRouter initialEntries={[entry]}><QueryClientProvider client={client}><Observer /></QueryClientProvider></MemoryRouter>;
   const result = render(view());
@@ -46,6 +46,7 @@ beforeEach(() => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
   onlineManager.setOnline(true);
   mocks.create.mockImplementation(async record => egg({ ...record, id: `saved-${record.client_id}` }));
+  mocks.update.mockImplementation(async (original, changes) => ({ ...original, ...changes }));
   mocks.remove.mockResolvedValue(undefined);
   mocks.enqueue.mockResolvedValue({});
 });
@@ -105,7 +106,8 @@ describe('QuickEggLogCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Logga ett ägg från Blanka' }));
     fireEvent.click(screen.getByRole('button', { name: 'Logga ett ägg från Greta, 1 i dag' }));
     await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('sparat'));
-    expect(mocks.create).toHaveBeenNthCalledWith(1, expect.objectContaining({ hen_id: 'blanka', count: 1 }));
+    expect(mocks.create).toHaveBeenNthCalledWith(1, expect.objectContaining({ hen_id: 'blanka', count: 1, shell_colors: { blue: 1 } }));
+    expect(mocks.create).toHaveBeenNthCalledWith(2, expect.objectContaining({ hen_id: 'greta', count: 1, shell_colors: { green: 1 } }));
     expect(screen.getByRole('button', { name: 'Logga ett ägg från Blanka, 1 i dag' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Logga ett ägg från Greta, 2 i dag' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Olle/ })).toBeNull();
@@ -116,6 +118,196 @@ describe('QuickEggLogCard', () => {
     renderCard([egg({ count: 14 })]);
     expect(document.querySelectorAll('.quick-egg-log__slot.is-filled')).toHaveLength(12);
     expect(screen.getByText('+2')).toBeInTheDocument();
+  });
+
+  it('shows each saved shell color and hen on the dashboard even after the hen profile changes', () => {
+    renderCard([
+      egg({ id: 'brown-egg', hen_id: 'blanka', shell_colors: { dark_brown: 1 } }),
+      egg({ id: 'green-egg', hen_id: 'greta', shell_colors: { green: 1 } }),
+      egg({ id: 'blue-egg', shell_colors: { blue: 1 } }),
+    ], { hens });
+    const carton = within(screen.getByRole('group', { name: 'Dagens äggkarta' }));
+    expect(carton.getByRole('button', { name: /Ägg 1 från Blanka, Mörkbrun/ }).querySelector('svg')).toHaveAttribute('fill', '#794b36');
+    expect(carton.getByRole('button', { name: /Ägg 2 från Greta, Grön/ }).querySelector('svg')).toHaveAttribute('fill', '#9eaf90');
+    expect(carton.getByRole('button', { name: /Ägg 3, Blå/ }).querySelector('svg')).toHaveAttribute('fill', '#a9c9ce');
+    expect(displayedCount()).toBe('3');
+  });
+
+  it('adds speckles and bloom to the selected egg without changing the total or its hen', async () => {
+    const original = egg({ hen_id: 'blanka', shell_colors: { blue: 1 } });
+    const { client } = renderCard([original], { hens });
+    fireEvent.click(screen.getByRole('button', { name: /Ägg 1 från Blanka, Blå/ }));
+    const editor = within(screen.getByRole('form', { name: 'Ändra äggets utseende' }));
+    fireEvent.click(editor.getByRole('button', { name: 'Fläckar' }));
+    fireEvent.click(editor.getByRole('button', { name: 'Synlig bloom' }));
+    fireEvent.click(editor.getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(original, {
+      date: original.date, count: 1, shell_colors: { blue: 1 }, shell_traits: { blue: { both: 1 } },
+    }, 'owner'));
+    expect(await screen.findByRole('button', { name: /Ägg 1 från Blanka, Blå, fläckar och synlig bloom/ })).toHaveAttribute('data-trait', 'both');
+    expect(screen.queryByRole('form', { name: 'Ändra äggets utseende' })).not.toBeInTheDocument();
+    expect(client.getQueryData<EggLog[]>(['eggs'])).toEqual([{ ...original, shell_traits: { blue: { both: 1 } } }]);
+    expect(displayedCount()).toBe('1');
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it('changes only one egg in a mixed batch and preserves other colors and observations', async () => {
+    const original = egg({ count: 5, shell_colors: { blue: 3, green: 2 }, shell_traits: { blue: { both: 1 }, green: { speckled: 1 } } });
+    renderCard([original]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Ägg \d+, Blå, ändra fläckar och bloom/ })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Synlig bloom' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(original, {
+      date: original.date, count: 5, shell_colors: { blue: 3, green: 2 },
+      shell_traits: { blue: { both: 1, bloom: 1 }, green: { speckled: 1 } },
+    }, 'owner'));
+    await screen.findByRole('button', { name: /Ägg \d+, Blå, synlig bloom, ändra/ });
+    expect(screen.getByRole('button', { name: /Ägg \d+, Grön, fläckar, ändra/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Ägg \d+, Blå, fläckar och synlig bloom, ändra/ })).toBeVisible();
+    expect(displayedCount()).toBe('5');
+  });
+
+  it('opens existing markings and can remove them without creating another egg', async () => {
+    const original = egg({ shell_colors: { blue: 1 }, shell_traits: { blue: { both: 1 } } });
+    const { client } = renderCard([original]);
+    fireEvent.click(screen.getByRole('button', { name: /Ägg 1, Blå, fläckar och synlig bloom/ }));
+    const speckles = screen.getByRole('button', { name: 'Fläckar' });
+    const bloom = screen.getByRole('button', { name: 'Synlig bloom' });
+    expect(speckles).toHaveAttribute('aria-pressed', 'true');
+    expect(bloom).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(speckles);
+    fireEvent.click(bloom);
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(client.getQueryData<EggLog[]>(['eggs'])?.[0].shell_traits).toBeNull());
+    expect(screen.getByRole('button', { name: 'Ägg 1, Blå, ändra fläckar och bloom' })).toHaveAttribute('data-trait', 'plain');
+    expect(displayedCount()).toBe('1');
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it('cancels the appearance editor without a write or cache change', () => {
+    const original = egg({ shell_colors: { green: 1 } });
+    const { client } = renderCard([original]);
+    fireEvent.click(screen.getByRole('button', { name: /Ägg 1, Grön/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fläckar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Avbryt' }));
+    expect(screen.queryByRole('form', { name: 'Ändra äggets utseende' })).not.toBeInTheDocument();
+    expect(client.getQueryData<EggLog[]>(['eggs'])).toEqual([original]);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it('makes every egg accessible when there are more than twelve', async () => {
+    const original = egg({ count: 14, shell_colors: { dark_brown: 14 } });
+    renderCard([original]);
+    expect(screen.getByRole('button', { name: 'Föregående ägg' })).toBeDisabled();
+    expect(screen.getByText('1–12 av 14')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Visa fler ägg' }));
+    expect(screen.getByText('13–14 av 14')).toBeVisible();
+    expect(within(screen.getByRole('group', { name: 'Dagens äggkarta' })).getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Visa fler ägg' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Ägg 14, Mörkbrun/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Synlig bloom' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await screen.findByRole('button', { name: /Ägg 14, Mörkbrun, synlig bloom/ });
+    expect(mocks.update).toHaveBeenCalledWith(original, expect.objectContaining({ count: 14, shell_traits: { dark_brown: { bloom: 1 } } }), 'owner');
+    fireEvent.click(screen.getByRole('button', { name: 'Föregående ägg' }));
+    expect(screen.getByText('1–12 av 14')).toBeVisible();
+    expect(displayedCount()).toBe('14');
+  });
+
+  it('shows the captured hen color during a pending save and enables editing only after confirmation', async () => {
+    let finish!: (row: EggLog) => void;
+    mocks.create.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const extra = { hens: [{ id: 'blanka', name: 'Blanka', hen_type: 'hen', shell_color: 'blue' }] };
+    const view = renderCard([], extra);
+    fireEvent.click(screen.getByRole('button', { name: 'Logga ett ägg från Blanka' }));
+    expect(screen.getByRole('button', { name: /Ägg 1 från Blanka, Blå, väntar/ })).toBeDisabled();
+    extra.hens = [{ ...extra.hens[0], shell_color: 'green' }];
+    view.refresh();
+    expect(screen.getByRole('button', { name: /Ägg 1 från Blanka, Blå, väntar/ })).toBeDisabled();
+    const record = mocks.create.mock.calls[0][0];
+    expect(record.shell_colors).toEqual({ blue: 1 });
+    await act(async () => finish(egg({ ...record, id: 'new-blue-egg' })));
+    expect(await screen.findByRole('button', { name: /Ägg 1 från Blanka, Blå, ändra/ })).not.toBeDisabled();
+    expect(displayedCount()).toBe('1');
+  });
+
+  it('retains the click-time hen color in the offline queue and blocks unsynced appearance edits', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    const extra = { hens: [{ id: 'blanka', name: 'Blanka', hen_type: 'hen', shell_color: 'blue' }] };
+    const view = renderCard([], extra);
+    fireEvent.click(screen.getByRole('button', { name: 'Logga ett ägg från Blanka' }));
+    extra.hens = [{ ...extra.hens[0], shell_color: 'green' }];
+    view.refresh();
+    await waitFor(() => expect(screen.getByTestId('egg-save-status')).toHaveTextContent('Sparat på enheten'));
+    expect(mocks.enqueue).toHaveBeenCalledWith(expect.objectContaining({ hen_id: 'blanka', shell_colors: { blue: 1 }, count: 1 }));
+    const queued = screen.getByRole('button', { name: /Ägg 1 från Blanka, Blå, väntar/ });
+    expect(queued).toBeDisabled();
+    fireEvent.click(queued);
+    expect(screen.queryByRole('form', { name: 'Ändra äggets utseende' })).not.toBeInTheDocument();
+    expect(view.client.getQueryData<EggLog[]>(['eggs'])?.[0].shell_colors).toEqual({ blue: 1 });
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it('explains why an offline appearance change cannot be saved and enables saving after reconnection', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    renderCard([egg({ shell_colors: { green: 1 } })]);
+    fireEvent.click(screen.getByRole('button', { name: /Ägg 1, Grön/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fläckar' }));
+    expect(screen.getByText('Anslut till internet för att spara ändringen.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Spara' })).toBeDisabled();
+    fireEvent.submit(screen.getByRole('form', { name: 'Ändra äggets utseende' }));
+    expect(mocks.update).not.toHaveBeenCalled();
+    await act(async () => { online.mockReturnValue(true); onlineManager.setOnline(true); window.dispatchEvent(new Event('online')); });
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await screen.findByRole('button', { name: /Ägg 1, Grön, fläckar, ändra/ });
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('locks repeated appearance submits and leaves the saved carton unchanged on failure', async () => {
+    let reject!: (error: Error) => void;
+    mocks.update.mockImplementation(() => new Promise((_resolve, fail) => { reject = fail; }));
+    const original = egg({ shell_colors: { blue: 1 } });
+    const { client } = renderCard([original]);
+    fireEvent.click(screen.getByRole('button', { name: /Ägg 1, Blå/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fläckar' }));
+    const form = screen.getByRole('form', { name: 'Ändra äggets utseende' });
+    act(() => { fireEvent.submit(form); fireEvent.submit(form); });
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('button', { name: 'Sparar …' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Avbryt' })).toBeDisabled();
+    await act(async () => reject(new Error('Registreringen har ändrats. Ladda om och välj ägget igen.')));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Registreringen har ändrats');
+    expect(screen.getByRole('button', { name: 'Spara' })).not.toBeDisabled();
+    expect(client.getQueryData<EggLog[]>(['eggs'])).toEqual([original]);
+    expect(screen.getByRole('button', { name: 'Ägg 1, Blå, ändra fläckar och bloom' })).toHaveAttribute('data-trait', 'plain');
+    expect(displayedCount()).toBe('1');
+    expect(mocks.success).not.toHaveBeenCalled();
+  });
+
+  it('discards an appearance result that arrives after switching accounts', async () => {
+    let finish!: (row: EggLog) => void;
+    mocks.update.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    const original = egg({ shell_colors: { blue: 1 } });
+    const view = renderCard([original]);
+    fireEvent.click(screen.getByRole('button', { name: /Ägg 1, Blå/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fläckar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Spara' }));
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(original, expect.any(Object), 'owner'));
+    const nextAccount = egg({ id: 'new-account-egg', user_id: 'another-owner', shell_colors: { green: 1 } });
+    await act(async () => {
+      mocks.owner = 'another-owner';
+      view.client.setQueryData(['eggs'], [nextAccount]);
+      view.refresh();
+    });
+    await act(async () => finish({ ...original, shell_traits: { blue: { speckled: 1 } } }));
+    expect(view.client.getQueryData<EggLog[]>(['eggs'])).toEqual([nextAccount]);
+    expect(screen.queryByRole('form', { name: 'Ändra äggets utseende' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ägg 1, Grön/ })).toBeVisible();
+    expect(mocks.success).not.toHaveBeenCalled();
+    expect(mocks.toast).not.toHaveBeenCalledWith({ title: 'Äggets utseende är sparat' });
   });
 
   it('rolls back a rejected save and never signals success', async () => {

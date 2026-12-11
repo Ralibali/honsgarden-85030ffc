@@ -59,12 +59,12 @@ function demoId(prefix: string): string {
   return `demo-${prefix}-${idCounter}`;
 }
 
-const HEN_SEED: { name: string; breed: string; color: string; layingRate: number }[] = [
-  { name: 'Blanka', breed: 'Leghorn', color: 'Vit', layingRate: 0.92 },
-  { name: 'Agda', breed: 'Isbrun', color: 'Svartvit', layingRate: 0.85 },
-  { name: 'Doris', breed: 'Maran', color: 'Svart', layingRate: 0.72 },
-  { name: 'Greta', breed: 'Sussex', color: 'Ljusbrun', layingRate: 0.78 },
-  { name: 'Sigrid', breed: 'Dvärgkochin', color: 'Gul', layingRate: 0.55 },
+const HEN_SEED: { name: string; breed: string; color: string; shellColor: string; layingRate: number }[] = [
+  { name: 'Blanka', breed: 'Leghorn', color: 'Vit', shellColor: 'white', layingRate: 0.92 },
+  { name: 'Agda', breed: 'Isbrun', color: 'Svartvit', shellColor: 'brown', layingRate: 0.85 },
+  { name: 'Doris', breed: 'Maran', color: 'Svart', shellColor: 'dark_brown', layingRate: 0.72 },
+  { name: 'Greta', breed: 'Sussex', color: 'Ljusbrun', shellColor: 'light_brown', layingRate: 0.78 },
+  { name: 'Sigrid', breed: 'Dvärgkochin', color: 'Gul', shellColor: 'cream', layingRate: 0.55 },
 ];
 
 export function createDemoStore(): DemoStore {
@@ -91,7 +91,7 @@ export function createDemoStore(): DemoStore {
     mother_id: null,
     mother_name: null,
     hatch_session_id: null,
-    shell_color: null,
+    shell_color: h.shellColor,
     created_at: dateKey(430) + 'T07:00:00Z',
     updated_at: now,
   }));
@@ -113,6 +113,7 @@ export function createDemoStore(): DemoStore {
           flock_id: null,
           date: dateKey(daysAgo),
           count: 1,
+          shell_colors: { [hen.shell_color!]: 1 },
           notes: null,
           weather: null,
           client_id: null,

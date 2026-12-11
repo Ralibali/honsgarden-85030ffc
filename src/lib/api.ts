@@ -266,13 +266,17 @@ export async function deleteEggRecord(id: string): Promise<void> {
 export async function updateEggRecord(
   original: Pick<EggLog, 'id' | 'date' | 'count' | 'shell_colors' | 'shell_traits'>,
   changes: Pick<EggLog, 'date' | 'count' | 'shell_colors' | 'shell_traits'>,
+  expectedUserId?: string,
 ): Promise<EggLog> {
   const validationError = eggLogValidationError(changes.date, changes.count);
   if (validationError) throw new Error(validationError);
   if (!navigator.onLine || /^(pending|temp)-/.test(original.id)) {
     throw new Error('Anslut till internet och låt registreringen synkas innan du ändrar den.');
   }
-  await getUserId();
+  const userId = await getUserId();
+  if (expectedUserId && expectedUserId !== userId) {
+    throw new Error('Kontot har ändrats. Öppna ägget igen innan du sparar.');
+  }
   // RLS retains the existing farm editor permissions. Never rewrite ownership,
   // hen/flock links, notes or the offline idempotency key during a correction.
   const update: TablesUpdate<'egg_logs'> = { date: changes.date, count: changes.count };
@@ -281,8 +285,8 @@ export async function updateEggRecord(
   if (changes.date !== original.date) update.weather = null;
   let query = supabase.from('egg_logs').update(update)
     .eq('id', original.id).eq('date', original.date).eq('count', original.count);
-  if(original.shell_colors === null) query=query.is('shell_colors',null);
-  else if(original.shell_colors) query=query.filter('shell_colors','eq',JSON.stringify(original.shell_colors));
+  if (original.shell_colors) query = query.filter('shell_colors', 'eq', JSON.stringify(original.shell_colors));
+  else query = query.is('shell_colors', null);
   if (original.shell_traits) query = query.filter('shell_traits', 'eq', JSON.stringify(original.shell_traits));
   else query = query.is('shell_traits', null);
   const {data,error}=await query.select('*').maybeSingle();
