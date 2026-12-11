@@ -28,7 +28,9 @@ on:
       - 'content/editorial/config.json'
       - 'content/editorial/live-release.json'
       - 'scripts/editorial-*'
-      - 'scripts/sql/editorial-control*'
+      - 'scripts/sql/editorial-*'
+      - 'drizzle/migrations/0006_editorial_control.sql'
+      - 'drizzle/migrations/0007_editorial_review_gate.sql'
       - 'scripts/verify-editorial-live.mjs'
       - '.github/workflows/editorial-live.yml'
       - 'package.json'
@@ -40,7 +42,9 @@ on:
       - 'content/editorial/config.json'
       - 'content/editorial/live-release.json'
       - 'scripts/editorial-*'
-      - 'scripts/sql/editorial-control*'
+      - 'scripts/sql/editorial-*'
+      - 'drizzle/migrations/0006_editorial_control.sql'
+      - 'drizzle/migrations/0007_editorial_review_gate.sql'
       - 'scripts/verify-editorial-live.mjs'
       - '.github/workflows/editorial-live.yml'
       - 'package.json'
@@ -143,3 +147,35 @@ jobs:
           path: artifacts/editorial-live/
           if-no-files-found: warn
           retention-days: 30
+
+  queue-concurrency:
+    # PGlite has one connection. This job runs the queue on a real PostgreSQL
+    # server with simultaneous sessions and a worker that disappears mid-claim.
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: editorial_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run the queue against simultaneous PostgreSQL sessions
+        env:
+          EDITORIAL_CONTROL_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/editorial_test
+          EDITORIAL_CONTROL_REQUIRE_PG: '1'
+        run: node --test scripts/sql/editorial-control.pg.test.mjs

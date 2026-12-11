@@ -179,11 +179,58 @@ For a corrected artifact that has never been submitted for publication, use
 review again. Cancellation is rejected once any publication has begun. No receipt,
 published article or audit event is deleted by either recovery function.
 
+## Step 2: review gate, plans and manifests (migration 0007)
+
+`editorial-review-gate.sql` (recorded as `0007_editorial_review_gate`) builds on 0006.
+It replaces `claim_task`, `enqueue_task`, `mark_ready`, `begin_publication` and
+`task_status` with the same signatures and adds:
+
+| Function | Arguments |
+| --- | --- |
+| `enqueue_planned_task` | as `enqueue_task`, plus `goal text, priority integer (1 highest – 5), sources jsonb` |
+| `set_task_plan` | `task_id, worker_id, fence, goal, priority, sources` — writer only, before submission; old and new values go to events |
+| `submit_for_review` | `task_id, worker_id, fence, draft_ref, content_hash, content_id` — releases the claim |
+| `claim_for_review` | `site_key, worker_id, task_key = null, lease_seconds = 300` — never returns the author's own version |
+| `record_review` | `task_id, worker_id, fence, review_id, verdict, checklist jsonb, findings = null` |
+| `work_queue` | `site_key, include_finished = false` — owner, plan, version, stage and next action per task |
+
+Flow: `queued → drafting → (submit) → awaiting review → (approved) ready → publishing → …`.
+An approval freezes exactly the reviewed commit, content hash and destination ID as
+`ready`. `mark_ready` and a new `begin_publication` both refuse a version without a
+matching approval, so text changed after review needs a new review. A writer cannot
+take a version waiting for review, and the reviewer must use a different worker ID
+and its own claim. The checklist must judge `facts`, `sources`, `search_intent`,
+`language`, `internal_links`, `affiliate_links` and `metadata` as `pass`, `fail` or
+(affiliate links only) `not_applicable`. An approval has no `fail`; requested changes
+need at least one `fail` and written findings. Three review rounds per task (counted
+from the latest operator recovery), then the task stops as `failed`.
+
+A clean handoff (submission or recorded review) returns the claim's attempt, so the
+three-claim budget still measures failures, not the number of roles.
+
+`begin_publication` stores an immutable `publication_manifests` row: site, operation,
+target URL, destination ID, content hash, commit-pinned reference, approving review,
+publisher and fence. Triggers stop updates and deletes of manifests, receipts and
+recorded reviews.
+
+`claim_task` now takes unfinished publications first (`deployed`, `database_written`,
+`publishing`, `ready`), then drafts, then queued work, each by priority and age.
+
+0007 also fixes a race in `enqueue_task`: two identical enqueues at the same moment
+could fail on the URL or topic index, because `ON CONFLICT` only covers the task-key
+index. A per-key transaction lock now makes the second call return the first task.
+
+The database enforces distinct worker identities, not independent minds. The
+orchestrator must run the reviewer as a separate agent without the writer's context.
+
 ## Verification
 
 ```sh
 node --test scripts/sql/editorial-control.test.mjs
 ```
+
+The PGlite suite applies 0006 and 0007 together and checks that the recorded Drizzle
+migrations are byte-identical to the tested SQL.
 
 The tests execute the SQL on the repository's existing `@electric-sql/pglite`
 dependency (PostgreSQL WASM), with standard Supabase roles created in the isolated
@@ -192,7 +239,18 @@ bounded retries, preserved publication slots, receipt ordering and idempotency,
 immutable reviewed artifacts, Stockholm cadence and explicit recovery.
 
 PGlite uses a single connection, so these tests do not claim to demonstrate real
-multi-session lock scheduling. `FOR UPDATE`, `SKIP LOCKED`, unique constraints and
+multi-session lock scheduling. `editorial-control.pg.test.mjs` covers that on a real
+PostgreSQL server: 20 workers on 5 tasks, 10 reviewers on one version, two articles
+racing for one site slot, 25 identical enqueues, repeated receipts, a worker that
+disappears mid-claim and a lost publisher whose slot stays held. It runs only against
+a local database whose name contains `test`:
+
+```sh
+EDITORIAL_CONTROL_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5432/editorial_test \
+  node --test scripts/sql/editorial-control.pg.test.mjs
+```
+
+The `queue-concurrency` job in `editorial-live.yml` runs it on PostgreSQL 16. `FOR UPDATE`, `SKIP LOCKED`, unique constraints and
 the site row lock provide the PostgreSQL concurrency rules. After the recorded
 migration is applied, verify the installed function signatures and an isolated
 claim/renew/rollback smoke test before enabling the recurring writer.
