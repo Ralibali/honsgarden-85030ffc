@@ -1,0 +1,26 @@
+name: Editorial pinned dry run
+on:
+  push:
+    branches: ['editorial/verify-pinned-182-20261212']
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '7cf7b8e8a2bee975b1bdaa4cf812e42c6fc1e770'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run editorial:check
+      - name: Generate exact reviewed release and create-only SQL (no database writes)
+        run: |
+          test "$(git rev-parse HEAD)" = "7cf7b8e8a2bee975b1bdaa4cf812e42c6fc1e770"
+          node scripts/editorial-release.mjs --slugs=vad-vager-ett-honsagg > /tmp/release.json
+          node scripts/editorial-publisher.mjs sql content/editorial/articles/vad-vager-ett-honsagg.json > /tmp/publish.sql
+          node --input-type=module -e 'import fs from "node:fs"; import crypto from "node:crypto"; const sql=fs.readFileSync("/tmp/publish.sql","utf8"); const release=JSON.parse(fs.readFileSync("/tmp/release.json","utf8")); console.log("EDITORIAL_PINNED_RESULT "+JSON.stringify({release,sql,sql_sha256:crypto.createHash("sha256").update(sql).digest("hex")}))'
