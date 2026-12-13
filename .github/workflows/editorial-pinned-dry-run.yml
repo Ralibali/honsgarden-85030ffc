@@ -5,9 +5,13 @@ on:
 permissions:
   contents: read
 jobs:
-  generate:
+  preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
+    env:
+      # Read-only public publishable key, the same as in affiliate-coverage.yml.
+      VITE_SUPABASE_URL: https://sikbymtrbhrofysgkqsj.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpa2J5bXRyYmhyb2Z5c2drcXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NjQ0MjAsImV4cCI6MjA4ODI0MDQyMH0.SlgJoYwkD5GWeZ2mK-GihDvEWpt8noKWE8xulzSOqaU
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -17,10 +21,20 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm run editorial:check
-      - name: Generate exact reviewed release and create-only SQL (no database writes)
+      - name: Probe public production host (no credentials)
         run: |
-          test "$(git rev-parse HEAD)" = "5e2b46634ac13887711cdb0729fa8656cfa29b2c"
-          node scripts/editorial-release.mjs --slugs=vad-vager-ett-honsagg > /tmp/release.json
-          node scripts/editorial-publisher.mjs sql content/editorial/articles/vad-vager-ett-honsagg.json > /tmp/publish.sql
-          node --input-type=module -e 'import fs from "node:fs"; import crypto from "node:crypto"; const sql=fs.readFileSync("/tmp/publish.sql","utf8"); const release=JSON.parse(fs.readFileSync("/tmp/release.json","utf8")); console.log("EDITORIAL_PINNED_RESULT "+JSON.stringify({release,sql,sql_sha256:crypto.createHash("sha256").update(sql).digest("hex")}))'
+          getent ahosts honsgarden.se
+          curl -sSI --max-time 30 https://honsgarden.se/blogg/vad-vager-ett-honsagg | grep -Ei '^(HTTP/|server:|via:|location:|x-vercel-|x-lovable-|cf-ray:|x-powered-by:)'
+      - run: mkdir -p artifacts/editorial-live && node scripts/editorial-release.mjs --slugs=vad-vager-ett-honsagg > artifacts/editorial-live/release.json
+      - run: npm install --prefix "$RUNNER_TEMP/editorial-browser" --no-save --package-lock=false playwright@1.56.1
+      - run: '"$RUNNER_TEMP/editorial-browser/node_modules/.bin/playwright" install --with-deps chromium'
+      - name: Verify the frozen release on the real domain (read only)
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/editorial-browser/node_modules/playwright/index.mjs
+        run: node scripts/verify-editorial-live.mjs --release=artifacts/editorial-live/release.json --wait=900 --browser
+      - name: Print frozen release verification report
+        if: always()
+        run: |
+          if test -f artifacts/editorial-live/report.json; then
+            node -e 'console.log("EDITORIAL_PINNED_LIVE_RESULT "+JSON.stringify(require("./artifacts/editorial-live/report.json")))'
+          fi
