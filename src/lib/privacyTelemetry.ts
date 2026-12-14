@@ -1,10 +1,11 @@
+import { isNativeIos } from './nativePlatform';
 import { readPrivacyConsent } from './privacyConsent';
 /** Shared gate for first-party usage telemetry. A legacy decision never grants consent. */
 const CONSENT_KEY = 'honsgarden_ga4_consent_v2';
 const PRIVATE_PATHS = ['/app', '/admin', '/auth', '/bestallning', '/honsvakt', '/honspass', '/helglista', '/shop/checkout', '/shop/order', '/shop/thank-you'];
 
 export function hasTelemetryConsent(): boolean {
-  return readPrivacyConsent(CONSENT_KEY)?.analytics === true;
+  return !isNativeIos() && readPrivacyConsent(CONSENT_KEY)?.analytics === true;
 }
 
 export function telemetryPath(raw = window.location.pathname): string | null {

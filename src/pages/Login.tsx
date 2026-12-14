@@ -3,11 +3,11 @@ import LandingFooter from '@/components/LandingFooter';
 import { pendingAccountLink } from '@/lib/linkedApps';
 import { loginErrorMessage } from '@/lib/loginError';
 import { clearPendingAuthDestination, loginDestination, rememberAuthDestination } from '@/lib/authDestination';
-import { isNativePlatform } from '@/lib/nativePlatform';
+import { isNativeIos, isNativePlatform } from '@/lib/nativePlatform';
 import { getNativeAuthRedirect } from '@/lib/nativeAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSeo } from '@/hooks/useSeo';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { parseAnalyticsSource, trackEvent } from '@/lib/analytics';
 import heroFarm from '@/assets/hero-farm.webp';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,7 @@ const readAuthMode = (mode: string | null): AuthMode => mode === 'register' || m
 const TERMS_VERSION = '2026-07-12';
 
 export default function Login() {
+  const ios = isNativeIos();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { login, register, isAuthenticated, loading: authLoading } = useAuth();
@@ -248,7 +249,11 @@ export default function Login() {
   };
 
   return (
-    <><LandingNavbar /><main id="main-content" tabIndex={-1} className="min-h-dvh pt-16 flex">
+    <>
+    {!ios && <LandingNavbar />}
+    <main id="main-content" tabIndex={-1} className={ios
+      ? 'min-h-dvh flex pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+      : 'min-h-dvh pt-16 flex'}>
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
         <img src={heroFarm} alt="Svensk hönsgård med höns i morgonljus" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-black/65" />
@@ -532,9 +537,16 @@ export default function Login() {
               <button type="button" className="min-h-11 text-sm text-primary hover:underline" onClick={() => setAuthMode('login')}>← Till inloggningen</button>
             </form>
           )}
+          {ios && (authMode === 'login' || authMode === 'welcome') && (
+            <Link to="/demo" className="mt-4 flex min-h-11 items-center justify-center text-sm font-medium text-primary underline underline-offset-4">
+              Prova med exempeldata
+            </Link>
+          )}
         </div>
       </div>
-    </main><LandingFooter /></>
+    </main>
+    {!ios && <LandingFooter />}
+    </>
   );
 }
 
