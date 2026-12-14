@@ -156,6 +156,9 @@ button{font:inherit;border:0;background:none;color:inherit;padding:0;cursor:poin
 .hons .preview-context{text-align:center;margin:-8px auto 22px;line-height:1.55;font-size:15px}
 .hons .copy h3{overflow-wrap:anywhere;text-wrap:balance;line-height:1.28}
 .hons .copy small{overflow-wrap:anywhere}
-.hons .view img[src^="data:image/svg"]{object-fit:contain}
+.hons .view,.hons .thumb{background:#fff}
+.hons .view img,.hons .thumb img{object-fit:contain;object-position:center;background:white}
+.hons .large{background:#fff;border-radius:12px}
+.hons .photo-note{font-size:.93em;border-left:3px solid currentColor;padding-left:12px;line-height:1.55}
 .hons .copy>button{margin-top:auto}
 @media(max-width:480px){.hons .copy{padding:14px 10px}.hons .copy h3{font-size:15px}.hons .copy small{font-size:11px}}

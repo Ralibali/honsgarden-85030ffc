@@ -3,7 +3,8 @@ import {createPortal} from "react-dom";
 import {Heart,ShoppingBag,Search,X,ArrowRight,Plus,Minus,Check} from "lucide-react";
 import {searchShopProducts,shopSearchSuggestions,type ShopSort} from "../lib/shop/search";
 import theme from "./theme.json";
-import {catalogSymbol} from "./catalogSymbol";
+import originals from "./photoSources.json";
+import localFiles from "./photoFiles.json";
 import design from "./juice.css?raw";
 import layout from "./store.css?raw";
 
@@ -16,8 +17,22 @@ const endpoint="https://cyymcdqkpvcvwjoqxbco.functions.supabase.co/butik";
 const previewHost=location.hostname.endsWith(".vercel.app")||["localhost","127.0.0.1","[::1]"].includes(location.hostname);
 const sample=location.protocol==="file:"||(previewHost&&new URLSearchParams(location.search).get("forhandsvisa")==="1");
 // Preview quantities limit the simulator only. Stock in the live shop comes exclusively from the server.
-const previewProducts=()=>theme.products.map(p=>({...p,images:[catalogSymbol(p.sku)],mode:"stock",group:"",prompt:"",
-  stock:50,lead:"Illustration i väntan på produktfoto. Lagersaldo är inte bekräftat."}));
+const photos:Record<string,string>=localFiles;
+const approved:Record<string,string>=originals;
+const photoNotes:Record<string,string>={
+  HG04:"Bilden visar flera redenägg i ett värprede.",
+  HG16:"På skylten står det ”Frische Eier”.",
+  HG20:"Bilden visar tre redenägg. Förpackningen innehåller två.",
+  HG32:"Bilden visar flera hållare. Varje hållare har plats för nio ägg.",
+  HG36:"Bilden visar brickor i tre olika storlekar."
+};
+const previewProducts=()=>theme.products.map(p=>({...p,images:[photos[p.sku]],mode:"stock",group:"",prompt:"",
+  stock:50,lead:"Lagersaldo är inte bekräftat."}));
+// Match the approved source as well as the SKU. A later replacement in admin takes precedence.
+function localProduct(p:Product):Product {
+  if(!photos[p.sku]||!approved[p.sku])return p;
+  return {...p,images:p.images.map(src=>src===approved[p.sku]?photos[p.sku]:src)};
+}
 const brand=theme.channel, hen=brand==="hons", garden=brand==="odling";
 const key="aurora.shop.1."+brand;
 const money=(ore:number)=>new Intl.NumberFormat("sv-SE",{style:"currency",currency:"SEK",minimumFractionDigits:0,maximumFractionDigits:2}).format(ore/100);
@@ -145,7 +160,7 @@ function Shop(){
         write(cartKey+".id","");history.replaceState(null,"",location.pathname);setPanel("cart");
       }
       const c=await request<Catalog>("catalog");
-      if(alive)setData(c);
+      if(alive)setData({...c,products:(c.products||[]).map(localProduct)});
     }
     if(!preview)void init().catch(()=>{if(alive)fail("Kunde inte hämta butiken.");});
     return ()=>{alive=false;};
@@ -189,7 +204,7 @@ function Shop(){
       document.head.append(canonical);
       if(current){
         structured.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",
-          name:current.name,sku:current.sku,image:current.images,description:current.description,
+          name:current.name,sku:current.sku,image:current.images.map(src=>new URL(src,"https://honsgarden.se").href),description:current.description,
           offers:{"@type":"Offer",url:canonical.href,price:(current.price_ore/100).toFixed(2),priceCurrency:"SEK",
             availability:"https://schema.org/"+(!current.stock?"OutOfStock":current.mode==="stock"?"InStock":"BackOrder")}});
         document.head.append(structured);
@@ -308,7 +323,7 @@ function Shop(){
     </section>
     <section className="shelf" ref={shelf} aria-label="Sortiment">
       <h2 className={hen?"display-heading":""}>{onlySaved?"Dina favoriter":"I butiken"}</h2>
-      {preview&&<p className="preview-context">Illustrationer i väntan på produktfoton · Priser inklusive moms</p>}
+      {preview&&<p className="preview-context">Priser inklusive moms · Lagersaldo är ännu inte bekräftat</p>}
       <div className="filters">
         <label><Search size={18}/><input ref={input} type="search" aria-label="Sök i butiken" placeholder="Sök i butiken" list="suggest" value={query} onChange={e=>search(e.target.value)}/></label>
         <datalist id="suggest">{shopSearchSuggestions(products,category).map(n=><option key={n} value={n}/>)}</datalist>
@@ -338,6 +353,7 @@ function Shop(){
         <div><small>Art.nr {product.sku}{product.variant?" · "+product.variant:""}</small><h2>{product.name}</h2><p>{money(product.price_ore)} inkl. moms</p><p className="pre">{product.description}</p>
         {product.group&&<label>Variant<select value={product.sku} onChange={e=>open(products.find(x=>x.sku===e.target.value)!,extra)}>{products.filter(p=>p.group===product.group).map(p=><option value={p.sku} key={p.sku}>{p.variant} · {money(p.price_ore)}</option>)}</select></label>}
         {product.prompt&&<label>{product.prompt}<textarea maxLength={160} value={custom} onChange={e=>personalize(e.target.value)}/>{custom.trim()&&<output className="proof">{custom}</output>}</label>}
+        {image===0&&photoNotes[product.sku]&&product.images[0]===photos[product.sku]&&<p className="photo-note">{photoNotes[product.sku]}</p>}
         <p>{product.lead}</p>
         <small>{s.free>0&&subtotal+product.price_ore*qty>=s.free||s.shipping===0?"Fri frakt":("Frakt "+money(s.shipping)+(s.free>0?" · Fri från "+money(s.free):""))}</small>
         {product.maker&&<div className="legal"><b>Produkt och tillverkare</b><p>{product.identifier||product.sku}</p><p className="pre">{product.maker}</p>
