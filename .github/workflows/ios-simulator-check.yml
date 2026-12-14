@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: 4d2f6235cf95765ca63c9482f40db031518e987d
+          ref: 46161a294151018b3eab68442dbc259c6aebb573
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
@@ -24,6 +24,20 @@ jobs:
           npm run build
           npm run native:sync:ios
           node scripts/native-readiness.mjs --check
+          test "$(git rev-parse HEAD)" = "46161a294151018b3eab68442dbc259c6aebb573"
+          plutil -extract NSLocationWhenInUseUsageDescription raw ios/App/App/Info.plist
+          COPYFILE_DISABLE=1 tar -czf ios-3-project.tar.gz ios/App node_modules/@capacitor/{app,browser,camera,haptics,push-notifications} node_modules/@capawesome/capacitor-apple-sign-in node_modules/@capgo/native-purchases
+          shasum -a 256 ios-3-project.tar.gz
+      - name: Save project with synced public assets for local Xcode signing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: honsgarden-ios-3-project
+          path: ios-3-project.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - name: Compile simulator release
+        run: |
+          set -euo pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath .mobile-build/simulator -jobs 3 \
@@ -49,6 +63,16 @@ jobs:
           fs.writeFileSync(file, JSON.stringify(config));
           NODE
           codesign --force --deep --sign - "$demo"
+          # Open the actual diary tab using the same address as the in-app link.
+          diary="$RUNNER_TEMP/Diary.app"
+          ditto "$demo" "$diary"
+          node - "$diary/public/index.html" <<'NODE'
+          const fs = require('node:fs');
+          const file = process.argv[2];
+          const html = fs.readFileSync(file, 'utf8');
+          fs.writeFileSync(file, html.replace('<head>', '<head><script>history.replaceState(null,"","/demo?view=diary")</script>'));
+          NODE
+          codesign --force --deep --sign - "$diary"
           cat > "$RUNNER_TEMP/read.swift" <<'SWIFT'
           import Foundation
           import Vision
@@ -63,18 +87,20 @@ jobs:
           SWIFT
           swiftc "$RUNNER_TEMP/read.swift" -o "$RUNNER_TEMP/read-screen"
           xcrun simctl list devices available
-          for family in iphone ipad; do
+          for family in medium iphone ipad; do
             udid=$(xcrun simctl list devices available -j | python3 -c '
           import json,sys
           names = ["iPhone 17 Pro Max", "iPhone 16 Pro Max"] if sys.argv[1]=="iphone" else ["iPad Pro 13-inch", "iPad Air 13-inch", "iPad Pro (12.9-inch)"]
+          if sys.argv[1]=="medium": names = ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16", "iPhone 15 Pro", "iPhone 15"]
           devices = json.load(sys.stdin)["devices"]
-          print(next(item["udid"] for name in names for key,rows in reversed(list(devices.items())) if "iOS-" in key for item in rows if item["name"].startswith(name)))' "$family")
+          print(next(item["udid"] for name in names for key,rows in reversed(list(devices.items())) if "iOS-" in key for item in rows if (item["name"]==name or (sys.argv[1]=="ipad" and item["name"].startswith(name)))))' "$family")
             xcrun simctl bootstatus "$udid" -b
             xcrun simctl ui "$udid" appearance light
             xcrun simctl status_bar "$udid" override --time 09:41 --batteryState charged --batteryLevel 100 || true
-            for screen in launch demo; do
+            for screen in launch demo diary; do
               bundle="$real"
               if [ "$screen" = demo ]; then bundle="$demo"; fi
+              if [ "$screen" = diary ]; then bundle="$diary"; fi
               xcrun simctl install "$udid" "$bundle"
               xcrun simctl launch "$udid" "$id" -AppleLanguages '(sv)' -AppleLocale sv_SE
               file="captures/$family-$screen.png"
@@ -91,7 +117,7 @@ jobs:
             done
             xcrun simctl shutdown "$udid"
           done
-          for family in iphone ipad; do
+          for family in medium iphone ipad; do
             test "$(wc -l < "captures/$family-launch.png.txt")" -ge 6
             grep -Ei 'Logga in|fortsätt med Apple' "captures/$family-launch.png.txt"
             if grep -Ei 'Acceptera alla|Endast n.dv.ndiga|Cookies p.|Blogg . guider' "captures/$family-"*.txt; then
@@ -104,7 +130,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: honsgarden-ios-3-simulator-clean
+          name: honsgarden-ios-3-simulator-sv
           path: captures/
           if-no-files-found: warn
           retention-days: 14
