@@ -43,7 +43,6 @@ const Community = lazyWithRetry(() => import("./pages/Community"));
 const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
 const Admin = lazyWithRetry(() => import("./pages/Admin"));
 const GrowthIntelligence = lazyWithRetry(() => import("./pages/GrowthIntelligence"));
-const Shop = lazyWithRetry(() => import("./pages/Shop"));
 const Terms = lazyWithRetry(() => import("./pages/Terms"));
 const Integritet = lazyWithRetry(() => import("./pages/Integritet"));
 const HenProfile = lazyWithRetry(() => import("./pages/HenProfile"));
@@ -107,10 +106,7 @@ const MinaForstaHons = lazyWithRetry(() => import("./pages/guider/MinaForstaHons
 const MinaForstaHonsTack = lazyWithRetry(() => import("./pages/guider/MinaForstaHonsTack"));
 const MinaForstaHonsHamta = lazyWithRetry(() => import("./pages/guider/MinaForstaHonsHamta"));
 const ShopPublic = lazyWithRetry(() => import("./butik/Store"));
-const ShopProductPage = lazyWithRetry(() => import("./pages/shop/ShopProductPage"));
 const ShopThankYou = lazyWithRetry(() => import("./pages/shop/ShopThankYou"));
-const ShopTerms = lazyWithRetry(() => import("./pages/shop/ShopTerms"));
-const ShopWithdrawal = lazyWithRetry(() => import("./pages/shop/ShopWithdrawal"));
 
 
 // Slugs som har egna prerendrade regelguider – vi vill INTE redirecta dem
@@ -220,9 +216,10 @@ const AppRoutes = () => (
         <Route path="/marknad/:slug" element={<MarketplaceDetail />} />
         <Route path="/butik" element={<ShopPublic />} />
         <Route path="/butik/tack" element={<ShopThankYou />} />
-        <Route path="/butik/villkor" element={<ShopTerms />} />
-        <Route path="/butik/angra" element={<ShopWithdrawal />} />
-        <Route path="/butik/:slug" element={<ShopProductPage />} />
+        <Route path="/butik/villkor" element={<ShopPublic />} />
+        <Route path="/butik/angra" element={<ShopPublic />} />
+        <Route path="/butik/integritet" element={<ShopPublic />} />
+        <Route path="/butik/:slug" element={<Navigate to="/butik" replace />} />
 
 
         <Route path="/app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
@@ -251,7 +248,7 @@ const AppRoutes = () => (
           <Route path="community" element={<Community />} />
           <Route path="admin" element={<Admin />} />
           <Route path="growth-intelligence" element={<GrowthIntelligence />} />
-          <Route path="butik" element={<Shop />} />
+          <Route path="butik" element={<ShopPublic />} />
           <Route path="hens/:henId" element={<HenProfile />} />
           <Route path="weekly-report" element={<WeeklyReport />} />
           <Route path="year-report" element={<YearReport />} />

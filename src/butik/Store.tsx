@@ -6,12 +6,13 @@ import theme from "./theme.json";
 import design from "./juice.css?raw";
 import layout from "./store.css?raw";
 
-type Product = typeof theme.products[number];
+type Product = typeof theme.products[number] & {maker?:string;responsible?:string;safety?:string;identifier?:string};
 type Item = {sku:string;quantity:number;text:string;extra:boolean};
-type Settings = {shipping:number;free:number;email?:string;delivery?:string;terms?:string;privacy?:string;seller?:string;reg?:string;address?:string;hero?:string;intro?:string;cover?:string};
+type Settings = {phone?:string;returns?:string;notice?:string;version?:string;shipping:number;free:number;email?:string;delivery?:string;terms?:string;privacy?:string;seller?:string;reg?:string;address?:string;hero?:string;intro?:string;cover?:string};
 type Catalog = {opened:boolean;test:boolean;settings:Settings;products:Product[]};
 type Receipt = {paid:boolean;number:number;total:number;tracking:string;status:string;requested:boolean;items:{name:string;quantity:number}[]};
 const endpoint="https://cyymcdqkpvcvwjoqxbco.functions.supabase.co/butik";
+const sample=location.protocol==="file:"||new URLSearchParams(location.search).get("forhandsvisa")==="1";
 const brand=theme.channel, hen=brand==="hons", garden=brand==="odling";
 const key="aurora.shop.1."+brand;
 const money=(ore:number)=>new Intl.NumberFormat("sv-SE",{style:"currency",currency:"SEK",minimumFractionDigits:0,maximumFractionDigits:2}).format(ore/100);
@@ -24,7 +25,7 @@ function read<T>(id:string,fallback:T):T{
   try{return JSON.parse(sessionStorage.getItem(id)||"null")??fallback;}catch{return fallback;}
 }
 function write(id:string,data:unknown){try{sessionStorage.setItem(id,JSON.stringify(data));}catch{/* In-memory cart still works. */}}
-function photo(p:Product){return <img loading="lazy" decoding="async" src={p.images[0]} alt={p.name}/>;}
+function photo(p:Product){return <img referrerPolicy="no-referrer" loading="lazy" decoding="async" src={p.images[0]} alt={p.name}/>;}
 function Dialog({children,label,close,wide=false}:{children:ReactNode;label:string;close:()=>void;wide?:boolean}){
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
@@ -41,22 +42,57 @@ export default function Store(){
   const mount=useCallback((el:HTMLDivElement|null)=>{if(el)setShadow(el.shadowRoot||el.attachShadow({mode:"open"}));},[]);
   useEffect(()=>{
     const old=document.title;document.title="Butik · "+theme.name;
-    const link=document.createElement("link");link.rel="stylesheet";link.href=theme.font;document.head.append(link);
+    const link=document.createElement("link");link.rel="stylesheet";if(sample){link.href=theme.font;document.head.append(link);}
     const robots=document.createElement("meta");robots.name="robots";robots.content="noindex,follow";document.head.append(robots);
     return ()=>{link.remove();robots.remove();document.title=old;};
   },[]);
-  return <div ref={mount}>{shadow&&createPortal(<><style>{design+layout}</style><Shop/></>,shadow)}</div>;
+  return <div ref={mount}>{shadow&&createPortal(<><style>{design+layout+(sample?"":'.hons{--heading:"DM Serif Display",Georgia,serif;font-family:"Fira Sans",Arial,sans-serif}.hons .display-heading{font-family:var(--heading)}')}</style><Shop/></>,shadow)}</div>;
 }
+function Withdrawal({number,preview,done}:{number?:number;preview:boolean;done:()=>void}){
+  const [detail,review]=useState(false),[name,who]=useState(""),[email,address]=useState(""),[order,identify]=useState(String(number||""));
+  const [message,change]=useState("Hela beställningen"),[busy,wait]=useState(false),[error,fail]=useState("");
+  const [proof,setProof]=useState("");
+  async function send(){
+    if(busy)return;
+    wait(true);fail("");
+    try{
+      const data=preview?{at:Date.now(),sent:false}:await request<{at:number;sent:boolean}>("withdraw",{number:order.trim(),name:name.trim(),email:email.trim(),message:message.trim(),confirmed:true});
+      const time=new Date(data.at).toLocaleString("sv-SE",{timeZone:"Europe/Stockholm",timeZoneName:"short"});
+      setProof([preview?"Test av ångerfunktionen. Inget skickades.":"Hönsgården · Mottagningsbevis för ånger", "Order #"+order, name, message, "Mottaget "+time, data.sent?"Beviset skickades även till din e-post.":"Spara beviset här. E-postutskicket är inte bekräftat.", "Mottagandet avgör inte om återbetalningen är klar.","aurora media AB · info@auroramedia.se"].join("\n"));
+      done();
+    }catch{fail("Vi kunde inte bekräfta att meddelandet kom fram. Kontrollera ordernummer och e-post eller mejla info@auroramedia.se direkt.");}
+    finally{wait(false);}
+  }
+  if(proof)return <><p className="pre" role="status">{proof}</p><button className="primary" onClick={()=>{
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([proof],{type:"text/plain;charset=utf-8"}));a.download="Angerbevis-"+order+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  }}>Spara mottagningsbevis</button></>;
+  if(detail)return <><h2>Kontrollera din ånger</h2><p className="pre">{name} · Order #{order}{"\n"}{message}</p><p>Jag vill ångra detta köp och få mottagningsbeviset till {email}.</p>
+    <button className="under" disabled={busy} onClick={()=>review(false)}>Ändra uppgifter</button>
+    <button className="primary" disabled={busy} onClick={send}>{busy?"Skickar …":"Bekräfta att jag ångrar köpet"}</button>{error&&<p role="alert">{error}</p>}</>;
+  return <form className="withdraw" onSubmit={e=>{e.preventDefault();if(name.trim()&&message.trim()&&order.trim())review(true);}}>
+    <p>Du kan ångra hela beställningen eller enstaka varor. Du behöver inte ange något skäl. Du kan också mejla <a href="mailto:info@auroramedia.se">info@auroramedia.se</a>.</p>
+    <label>Namn<input autoComplete="name" required maxLength={150} value={name} onChange={e=>who(e.target.value)}/></label>
+    <label>Ordernummer<input inputMode="numeric" pattern="[0-9]{1,15}" required value={order} onChange={e=>identify(e.target.value)}/></label>
+    <label>E-post från beställningen<input autoComplete="email" type="email" required maxLength={180} value={email} onChange={e=>address(e.target.value)}/></label>
+    <label>Varor som du ångrar<textarea required maxLength={1200} value={message} onChange={e=>change(e.target.value)}/></label>
+    <small>Orderuppgifterna används för att registrera ångern och skicka ditt bevis via e-post. <a href="/butik/integritet" target="_blank" rel="noreferrer">Om personuppgifter</a></small>
+    <button className="primary">Granska uppgifterna</button>
+  </form>;
+}
+
 function Shop(){
-  const preview=location.protocol==="file:"||new URLSearchParams(location.search).get("forhandsvisa")==="1";
+  const preview=sample;
+  const entry=location.pathname.replace(/\/$/,"").split("/").pop();
+  const [accepted,accept]=useState(false);
+  const [withdrawn,register]=useState(false);
   const [data,setData]=useState<Catalog | undefined>(()=>preview?{opened:true,test:true,products:theme.products,settings:{shipping:5900,free:49900,delivery:"Simulerad leverans inom Sverige"}}:undefined),[error,fail]=useState("");
   const [query,search]=useState(""),[category,filter]=useState("all"),[sort,sortBy]=useState<ShopSort>("featured");
   const [onlySaved,favorites]=useState(false);
-  const [saved,save]=useState<string[]>(()=>read<string[]>(key+".saved",[]));
+  const [saved,save]=useState<string[]>([]);
   const orderId=preview?undefined:location.hash.match(/^#order=([a-f0-9-]{36})$/)?.[1];
   const cartKey=key+(preview?".demo":".cart");
   const [cart,setCart]=useState<Item[]>(()=>read<Item[]>(cartKey,[]));
-  const [panel,setPanel]=useState(orderId?"order":location.hash==="#korg"?"cart":"");
+  const [panel,setPanel]=useState(entry==="angra"?"withdraw":entry==="integritet"?"privacy":entry==="villkor"?"terms":orderId?"order":location.hash==="#korg"?"cart":"");
   const [receipt,setReceipt]=useState<Receipt | undefined>(undefined),[busy,setBusy]=useState(false);
   const [product,pick]=useState<Product | undefined>(undefined),[image,showImage]=useState(0),[custom,personalize]=useState("");
   const [qty,quantity]=useState(1),[extra,up]=useState(false);
@@ -92,7 +128,13 @@ function Shop(){
     void poll();return ()=>{alive=false;clearTimeout(timer);};
   },[orderId,cartKey,preview]);
   const products=data?.products||[];
-  const s:Settings=data?.settings||{shipping:0,free:0};
+  const s:Settings={seller:"aurora media AB",reg:"559272-0220",address:"Stjärnorp Skolan 1, 585 78 Vreta Kloster",email:"info@auroramedia.se",shipping:5900,free:49900,...data?.settings};
+  const policy=s.notice||"När du handlar i Hönsgården är aurora media AB, 559272-0220, Stjärnorp Skolan 1, 585 78 Vreta Kloster, personuppgiftsansvarig för butikens behandling. Frågor och rättigheter hanteras via info@auroramedia.se.\n\nNär du beställer\nVi behöver namn, e-post, leveransadress, vad du beställt och betalningens referens för att kunna ingå och fullgöra köpet, leverera, skicka orderbesked och hantera returer. Utan de uppgifter som behövs kan vi inte genomföra köpet. Skriv inte in privata uppgifter i eventuell märktext. Du behöver inget medlemskonto. Vi använder inte orderuppgifterna för reklam eller automatiska beslut om dig.\n\nBetalning och leverans\nStripe hanterar kortuppgifterna på sin betalsida. Vi sparar inte ditt kortnummer. Stripe kan också behandla data för egna ändamål enligt sin integritetspolicy på stripe.com/privacy. PostNord får nödvändiga leveransuppgifter. Vi använder Lovable och Supabase för drift och orderlagring, Vercel för webbplatsen och Resend för ordermejl. Vi lämnar vid behov bokföringsuppgifter till redovisningsleverantör och myndigheter för att uppfylla lagkrav.\n\nLagring och skydd\nVarukorgen sparas i din flik för att du ska kunna slutföra köpet. Favoriter finns bara i sidans minne. Vi använder en kortlivad kod baserad på nätverksadressen för att begränsa missbruk av kassan. Vårt berättigade intresse är att hålla butiken tillgänglig och skydda kunders order. Koderna rensas inom ett dygn. Vi tar bort egna texter ur utgångna reservationer. Vi behöver orderuppgifter för avtal, reklamation och för att tillvarata vårt berättigade intresse att hantera rättsliga anspråk. Vi går igenom avslutade order för gallring efter tre år och två månader. Pågående ärenden kan behöva sparas tills de avslutas. Bokföringsunderlag bevaras enligt lag i sju år efter det kalenderår då räkenskapsåret avslutades.\n\nOm en leverantör behandlar uppgifter utanför EU/EES måste det finnas stöd för överföringen. Du kan kontakta oss för uppgifter om mottagare, skyddsåtgärder och kopior av tillämpliga garantier.\n\nDina rättigheter\nDu kan begära tillgång, rättelse, radering, begränsning och i tillämpliga fall få ut dina uppgifter för flytt. Du kan invända mot behandling som bygger på berättigat intresse. Vi kan behöva kontrollera din identitet och ibland måste vi behålla uppgifter enligt lag. Du kan klaga hos Integritetsskyddsmyndigheten på www.imy.se.";
+  const conditions=s.terms||"Beställning och betalning\nVi säljer till privatpersoner i Sverige. Alla priser är i svenska kronor inklusive moms. Du ser frakten och hela beloppet i varukorgen. Kontrollera antal och eventuella egna texter innan du går vidare. Du kan ändra eller ta bort varor där. Kortbetalningen görs hos Stripe och beställningen blir bindande när du bekräftar betalningen. Vi skickar orderbekräftelse och köpvillkor till den e-postadress du anger i kassan. Spara mejlet.\n\nLeverans\nVi skickar lagervaror med PostNord inom Sverige. Beräknad leveranstid är 1–5 arbetsdagar. Frakten kostar 59 kr och ingår från 499 kr i varuvärde. Kontakta oss vid försening, uteblivet paket eller transportskada. Vi ansvarar för varan tills du har tagit emot den.\n\nOm du ångrar dig\nDu kan ångra hela köpet eller en del av det utan att ange skäl. Meddela oss inom 14 dagar från dagen efter att du tagit emot varan. Om en beställning levereras i flera paket räknas fristen från den sista varan. Du kan även meddela oss innan leverans. Använd Ångra köp i butiken, mejla, ring eller skriv till oss. Du kan också använda formuläret nedan. Du behöver inte vänta på ett godkännande för att meddela att du ångrar dig. Vid ånger i butiken får du ett mottagningsbevis.\n\nSkicka tillbaka varorna till returadressen ovan senast 14 dagar efter ditt meddelande. Du betalar direktkostnaden för returfrakten vid ånger. Packa varan väl och spara inlämningskvittot. Du får undersöka varan för att avgöra vad det är, vilka egenskaper den har och hur den fungerar. Vid mer hantering än så kan avdrag för faktisk värdeminskning bli aktuellt.\n\nVi återbetalar utan onödigt dröjsmål och senast 14 dagar efter ditt meddelande, med samma betalningssätt utan avgift. Vid ånger av hela köpet ingår kostnaden för standardleverans. Vi får vänta med återbetalningen tills vi fått tillbaka varan eller du visat att du skickat den, beroende på vad som inträffar först.\n\nFel på varan\nDu har tre års reklamationsrätt enligt konsumentköplagen. Kontakta oss inom skälig tid efter att du märkt felet. Två månader räknas alltid som skälig tid. Berätta vad som blev fel och vilken vara det gäller. Vi hjälper dig med kostnadsfri retur vid berättigad reklamation och med avhjälpande eller omleverans. Prisavdrag eller hävning kan bli aktuellt enligt lag.\n\nTvist\nKontakta oss först. Om vi inte kommer överens kan du vända dig till Allmänna reklamationsnämnden, www.arn.se, Box 174, 101 23 Stockholm, eller till allmän domstol. Tvingande konsumentskydd gäller alltid.\n\nÅngerblankett\nTill säljaren på adressen eller e-postadressen ovan\nJag/vi meddelar härmed att jag/vi frånträder avtalet om köp av följande varor ____________________\nBeställdes den __________ och togs emot den __________\nNamn ____________________  Adress ____________________\nDatum __________  Underskrift vid pappersbrev ____________________";
+  const info=<div className="legal"><b>{s.seller} · {s.reg}</b><p>{s.address}<br/>Returadress · {s.returns||s.address}</p>
+    <a href={"mailto:"+s.email}>{s.email}</a>{s.phone&&<p><a href={"tel:"+s.phone}>{s.phone}</a></p>}</div>;
+  const withdraw=()=>{backTo(panel);setPanel("withdraw");};
+  const privacy=()=>{backTo(panel);setPanel("privacy");};
   const go=(focus=false)=>{shelf.current?.scrollIntoView({block:"start"});if(focus)input.current?.focus({preventScroll:true});};
   function reset(){favorites(false);filter("all");search("");sortBy("featured");}
   const filtered=searchShopProducts(onlySaved?products.filter(p=>saved.includes(p.sku)):products,query,category,sort);
@@ -106,7 +148,7 @@ function Shop(){
   function open(p:Product,addon=false){
     pick(p);up(addon);quantity(1);showImage(0);personalize("");backTo(panel==="cart"?"cart":panel==="product"?resume:"");fail("");setPanel("product");
   }
-  function change(items:Item[]){setCart(items);write(cartKey,items);write(cartKey+".id","");fail("");}
+  function change(items:Item[]){accept(false);setCart(items);write(cartKey,items);write(cartKey+".id","");fail("");}
   function add(p:Product,q=1,text="",addon=false){
     if(q>stock(p)||q<1||q>50||busy)return;
     if(p.prompt&&!text.trim()){open(p,addon);return;}
@@ -118,9 +160,12 @@ function Shop(){
   function step(index:number,by:number){change(cart.map((l,i)=>i===index?{...l,quantity:l.quantity+by}:l).filter(l=>l.quantity>0));}
   function like(p:Product){
     const value=saved.includes(p.sku)?saved.filter(k=>k!==p.sku):[...saved,p.sku];
-    write(key+".saved",value);save(value);
+    save(value);
   }
-  const close=()=>{if(!busy){setPanel(panel==="product"||panel==="terms"?resume:"");fail("");}};
+  const close=()=>{if(!busy){
+    if(["angra","integritet","villkor"].includes(entry||"")&&!resume){history.replaceState(null,"","/butik"+location.search);}
+    setPanel(["product","terms","privacy","withdraw"].includes(panel)?resume:"");backTo("");fail("");
+  }};
   function terms(){backTo(panel);setPanel("terms");}
   function recommendations(list:Product[]){
     const excluded=new Set([...cart.map(l=>l.sku),...list.map(p=>p.sku)]);
@@ -132,19 +177,19 @@ function Shop(){
       <button className="outline" aria-label={"Lägg till "+p.name} onClick={()=>add(p,1,"",true)}>{p.prompt?"Anpassa":"+ Lägg till"}</button></div>)}</aside>;
   }
   async function checkout(){
-    if(!cart.length||stale||busy)return;
+    if(!cart.length||stale||busy||(!preview&&!accepted))return;
     if(preview){setPanel("demo");return;}
     setBusy(true);fail("");
     const id=read(cartKey+".id","")||crypto.randomUUID();write(cartKey+".id",id);
     try{
-      const result=await request<{url:string}>("checkout",{id,total,lines:cart});
+      const result=await request<{url:string}>("checkout",{id,total,lines:cart,termsVersion:s.version,accepted:true});
       if(new URL(result.url).origin!=="https://checkout.stripe.com")throw new Error("Ogiltig betallänk.");
       location.assign(result.url);
     }catch(e){fail(e instanceof Error?e.message:"Kunde inte öppna kassan.");setBusy(false);}
   }
   const banner=preview?"Förhandsvisning · Exempelprodukter och testpriser":data?.test?"Testläge · Använd endast testkort":s.free?"Fri frakt från "+money(s.free):s.delivery;
   const status:Record<string,string>={reserved:"Inväntar betalningsbekräftelse",paid:"Betald",making:"Under tillverkning",packing:"Packas",sent:"Skickad",done:"Slutförd",return:"Retur registrerad",refunded:"Återbetald",expired:"Reservationen har löpt ut",review:"Kontrolleras"};
-  if((!orderId||panel!=="order")&&!data?.opened)return <div className="waiting"><a href="/">← {theme.name}</a><h1>{error||(!data?"Hämtar butiken …":"Butiken öppnar snart")}</h1>{error&&<button className="primary" onClick={()=>location.reload()}>Försök igen</button>}</div>;
+  if(!["order","terms","privacy","withdraw"].includes(panel)&&!data?.opened)return <div className="store hons"><div className="waiting"><a href="/">← {theme.name}</a><h1>{data||error?"Butiken är stängd":"Hämtar butiken …"}</h1>{error&&<button className="primary" onClick={()=>location.reload()}>Försök igen</button>}<div className="foot"><button onClick={withdraw}>Ångra köp</button><button onClick={privacy}>Integritet</button><a href="mailto:info@auroramedia.se">Kontakta oss</a></div></div></div>;
   const title=s.hero||theme.title;
   return <div className={"store "+brand}>
     {banner&&<div className="notice">{banner}</div>}
@@ -158,10 +203,10 @@ function Shop(){
     </header>
     {data?.opened&&<>
     <section className="hero is-loaded">
-      {garden?<><div className="hero__media"><img className="hero__img is-loaded" src={s.cover||theme.hero} alt=""/></div>
+      {garden?<><div className="hero__media"><img referrerPolicy="no-referrer" className="hero__img is-loaded" src={s.cover||theme.hero} alt=""/></div>
         <div className="hero__copy"><p className="hero__eyebrow is-loaded">Odlingsbutiken</p><h1 className="hero__title">{title}</h1><p className="hero__body is-loaded">{s.intro||theme.intro}</p>
           <div className="hero__cta-wrap is-loaded"><button className="pill pill--black" onClick={()=>go()}>SE SORTIMENTET</button></div></div></>:
-      <><img className="hero-img" src={s.cover||theme.hero} alt=""/>
+      <><img referrerPolicy="no-referrer" className="hero-img" src={s.cover||(preview?theme.hero:products[0]?.images[0])} alt=""/>
       {hen?<div className="hero-content"><div className="hero-title-mask"><h1 className="display-heading hero-title">{title}</h1></div>{s.intro&&<p style={{color:"white",margin:8}}>{s.intro}</p>}
         <div className="hero-cta-wrap"><button className="btn btn-hero" onClick={()=>go()}>Till butiken</button></div></div>:
         <><div className="hero-scrim"/><div className="hero-text"><h1>{title}</h1><p>{s.intro||theme.intro}</p><div className="hero-actions"><button className="btn btn-dark" onClick={()=>go()}>VISA ALLT</button>{personal&&<button className="btn btn-outline-white" onClick={()=>open(personal)}>PERSONALISERA</button>}</div></div></>}
@@ -188,16 +233,19 @@ function Shop(){
         </div>
       </article>)}</div>
     </section>
-    {personal&&<section className="feature"><img loading="lazy" src={theme.band} alt=""/><div><h2 className={hen?"display-heading":""}>{preview?theme.focus:personal.name}</h2><p>{preview?theme.caption:personal.prompt}</p><button className="primary" onClick={()=>open(personal)}>Gör den personlig <ArrowRight size={17}/></button></div></section>}
+    {personal&&<section className="feature"><img referrerPolicy="no-referrer" loading="lazy" src={preview?theme.band:personal.images[0]} alt=""/><div><h2 className={hen?"display-heading":""}>{preview?theme.focus:personal.name}</h2><p>{preview?theme.caption:personal.prompt}</p><button className="primary" onClick={()=>open(personal)}>Gör den personlig <ArrowRight size={17}/></button></div></section>}
     </>}
-    <footer className="foot"><a href="/">← {theme.name}</a><button onClick={terms}>Köpvillkor och retur</button>{s.email&&<a href={"mailto:"+s.email}>{s.email}</a>}{s.privacy&&<a href={s.privacy}>Integritet</a>}</footer>
+    <footer className="foot"><a href="/">← {theme.name}</a><button onClick={terms}>Köpvillkor och retur</button>{s.email&&<a href={"mailto:"+s.email}>{s.email}</a>}<button onClick={privacy}>Integritet</button><button onClick={withdraw}>Ångra köp</button></footer>
     {panel==="product"&&product&&<Dialog label={product.category} close={close} wide>
-      <div className="detail"><div><img className="large" src={product.images[image]} alt={product.name}/>
-        {product.images.length>1&&product.images.map((src,i)=><button className="thumb" key={src} onClick={()=>showImage(i)} aria-label={"Bild "+(i+1)}><img alt="" src={src}/></button>)}</div>
+      <div className="detail"><div><img referrerPolicy="no-referrer" className="large" src={product.images[image]} alt={product.name}/>
+        {product.images.length>1&&product.images.map((src,i)=><button className="thumb" key={src} onClick={()=>showImage(i)} aria-label={"Bild "+(i+1)}><img referrerPolicy="no-referrer" alt="" src={src}/></button>)}</div>
         <div><h2>{product.name}</h2><p>{money(product.price_ore)} inkl. moms</p><p className="pre">{product.description}</p>
         {product.group&&<label>Variant<select value={product.sku} onChange={e=>open(products.find(x=>x.sku===e.target.value)!,extra)}>{products.filter(p=>p.group===product.group).map(p=><option value={p.sku} key={p.sku}>{p.variant} · {money(p.price_ore)}</option>)}</select></label>}
         {product.prompt&&<label>{product.prompt}<textarea maxLength={160} value={custom} onChange={e=>personalize(e.target.value)}/>{custom.trim()&&<output className="proof">{custom}</output>}</label>}
-        <p>{product.lead}</p><div className="buy"><button aria-label="Minska" disabled={qty<=1} onClick={()=>quantity(qty-1)}><Minus size={16}/></button>{qty}<button aria-label="Öka" disabled={qty>=Math.min(50,stock(product))} onClick={()=>quantity(qty+1)}><Plus size={16}/></button>
+        <p>{product.lead}</p>
+        {product.maker&&<div className="legal"><b>Produkt och tillverkare</b><p>{product.identifier||product.sku}</p><p className="pre">{product.maker}</p>
+        {product.responsible&&<p className="pre">Ansvarig i EU · {product.responsible}</p>}
+        {product.safety&&<p className="pre"><b>Säkerhetsinformation</b><br/>{product.safety}</p>}</div>}<div className="buy"><button aria-label="Minska" disabled={qty<=1} onClick={()=>quantity(qty-1)}><Minus size={16}/></button>{qty}<button aria-label="Öka" disabled={qty>=Math.min(50,stock(product))} onClick={()=>quantity(qty+1)}><Plus size={16}/></button>
         <button className="primary" disabled={stock(product)<qty||!!product.prompt&&!custom.trim()} onClick={()=>add(product,qty,custom,extra)}>{stock(product)<qty?"Ej tillgänglig":"Lägg i varukorg · "+money(qty*product.price_ore)}</button></div>
         {error&&<p role="alert">{error}</p>}
         {recommendations([product])}</div>
@@ -209,36 +257,37 @@ function Shop(){
       {cart.map((l,i)=>{const p=products.find(x=>x.sku===l.sku);return <div className="line" key={i}>
         {p?<button className="thumb" onClick={()=>open(p)}>{photo(p)}</button>:<span/>}
         <div><strong>{p?.name||"Varan är inte längre tillgänglig"}</strong><small>{p?.variant}</small>
-          {l.text&&<small className="pre">{l.text}</small>}
+          {p?.lead&&<small>{p.lead}</small>}{l.text&&<small className="pre">{l.text}</small>}
           <div className="buy"><button aria-label="Minska" onClick={()=>step(i,-1)}><Minus size={16}/></button>{l.quantity}
           <button aria-label="Öka" disabled={!p||stock(p)<=0||l.quantity>=50} onClick={()=>step(i,1)}><Plus size={16}/></button>
           <button className="under" onClick={()=>step(i,-l.quantity)}>Ta bort</button></div></div>
         <span>{p&&money(p.price_ore*l.quantity)}</span></div>;})}
       {recommendations(products.filter(p=>cart.some(l=>l.sku===p.sku)))}
       <div className="summary"><p>Varor <span>{money(subtotal)}</span></p><p>Frakt <span>{money(shipping)}</span></p><p><strong>Totalt inkl. moms</strong><strong>{money(total)}</strong></p>
-      <small>{s.delivery}</small><button className="under" onClick={terms}>Leverans, köpvillkor och retur</button>
+      <small>{s.delivery} · Kortbetalning via Stripe</small>
+      <button className="under" onClick={terms}>Leverans, köpvillkor och retur</button>
+      <button className="under" onClick={privacy}>Så hanterar vi dina uppgifter</button>
+      {!preview&&<><small>{s.seller} · {s.reg} · {s.email}</small><label className="approval"><input required type="checkbox" checked={accepted} onChange={e=>accept(e.target.checked)}/> Jag har läst och godkänner köpvillkoren</label></>}
       {stale&&<p role="alert">En vara har ändrats. Minska antalet eller ta bort varan och välj igen.</p>}
       {error&&<p role="alert">{error}</p>}
-      <button className="primary" disabled={busy||stale} onClick={checkout}>{busy?"Öppnar …":preview?"Prova kassan":"Till kassan"} · {money(total)} <ArrowRight size={18}/></button>
+      <button className="primary" disabled={busy||stale||(!preview&&!accepted)} onClick={checkout}>{busy?"Öppnar …":preview?"Prova kassan":"Till kassan"} · {money(total)} <ArrowRight size={18}/></button>
       <button className="continue" onClick={close}>Fortsätt handla</button></div></fieldset>}
     </Dialog>}
     {panel==="demo"&&<Dialog label="Provkassa" close={()=>setPanel("cart")}><h2>Din beställning</h2><p>Förhandsvisning. Inget skickas och inga pengar dras.</p>
       {cart.map((l,i)=><p key={i}>{l.quantity} × {products.find(p=>p.sku===l.sku)?.name} {l.text}</p>)}<p>Totalt med frakt {money(total)}</p>
       <button className="primary" onClick={()=>{change([]);setPanel("finish");}}>Simulera köp</button></Dialog>}
     {panel==="finish"&&<Dialog label="Förhandsvisning" close={close}><Check/><h2>Testet är klart</h2><p>Ingen order har skapats.</p><button className="primary" onClick={close}>Tillbaka till butiken</button></Dialog>}
-    {panel==="terms"&&<Dialog label="Köpvillkor och retur" close={close}><h2>{s.seller||theme.name}</h2><p>{s.reg} {s.address}</p><p>{s.email}</p><p>{s.delivery}</p>
-      {s.free>0&&<p>Fri frakt från {money(s.free)}.</p>}<p className="pre">{s.terms||"Exempelvy. Inga beställningar tas emot."}</p>{s.privacy&&<a className="under" href={s.privacy}>Integritetspolicy</a>}</Dialog>}
+    {panel==="terms"&&<Dialog label="Köpvillkor och retur" close={close}>{info}<p className="pre">{conditions}</p>
+      <a href="/butik/angra" target="_blank" rel="noreferrer">Ångra köp</a></Dialog>}
+    {panel==="privacy"&&<Dialog label="Integritet i butiken" close={close}><p className="pre">{policy}</p><a href="https://www.imy.se/" rel="noreferrer" target="_blank">Integritetsskyddsmyndigheten</a></Dialog>}
+    {panel==="withdraw"&&<Dialog label="Ångra köp" close={close}><Withdrawal preview={preview} number={receipt?.number} done={()=>register(true)}/></Dialog>}
     {panel==="order"&&<Dialog label="Din order" close={()=>{history.replaceState(null,"",location.pathname);close();}}>
       {receipt?<><h2>{status[receipt.status]} · #{receipt.number}</h2>
       {receipt.items.map((p,i)=><p key={i}>{p.quantity} × {p.name}</p>)}<p>{money(receipt.total)}</p>
       {receipt.tracking&&<a className="under" href={receipt.tracking} rel="noreferrer">Spåra leverans</a>}
       <p>Spara länken för att följa leveransen eller begära retur.</p>
-      {receipt.paid&&!receipt.requested&&receipt.status!=="refunded"&&<details><summary>Ångra köp eller begär retur</summary>
-      <form onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);setBusy(true);fail("");
-         try{await request("return",{id:orderId,email:f.get("email"),message:f.get("message")});setReceipt({...receipt,requested:true,status:"return"});}
-         catch{fail("Kontrollera att e-postadressen stämmer med beställningen.");}finally{setBusy(false);}
-       }}><label>E-post från beställningen<input name="email" type="email" required/></label><label>Vilka varor gäller det?<textarea name="message" maxLength={1200} required/></label><button className="primary" disabled={busy}>Skicka returbegäran</button></form></details>}
-       {receipt.requested&&<p>Din returbegäran har registrerats.</p>}</>:!error&&<p>Hämtar order …</p>}{error&&<p role="alert">{error}</p>}
+      {receipt.paid&&receipt.status!=="refunded"&&<button className="primary" onClick={withdraw}>Ångra köp</button>}
+       {(receipt.requested||withdrawn)&&<p>Din returbegäran har registrerats.</p>}</>:!error&&<p>Hämtar order …</p>}{error&&<p role="alert">{error}</p>}
     </Dialog>}
   </div>;
 }

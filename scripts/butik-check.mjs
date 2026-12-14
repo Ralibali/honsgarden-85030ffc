@@ -45,6 +45,14 @@ try{
     await p.getByText('Prova kassan',{exact:false}).click();
     await p.getByText('Simulera köp').click();
     await p.getByText('Testet är klart').waitFor();
+    await p.getByText('Tillbaka till butiken').click();
+    await p.getByRole('button',{name:'Ångra köp',exact:true}).click();
+    await p.getByLabel('Namn',{exact:true}).fill('Testkund');
+    await p.getByLabel('Ordernummer').fill('1234');
+    await p.getByLabel('E-post från beställningen').fill('demo@example.org');
+    await p.getByText('Granska uppgifterna').click();
+    await p.getByText('Bekräfta att jag ångrar köpet').click();
+    await p.getByText('Spara mottagningsbevis').waitFor();
     assert.equal(requests,0);
     assert.deepEqual(errors,[]);
     // The normal shop must call only its own channel and must not reuse sample cart lines.
@@ -60,11 +68,17 @@ try{
     await p.getByRole('button',{name:'Varukorg, 0 varor'}).waitFor();
     const idx=theme.channel==='odling'?2:0;
     await p.locator('article .copy>button').nth(idx).click();
+    assert.ok(await p.getByText('Till kassan',{exact:false}).isDisabled());
+    await p.getByText('Så hanterar vi dina uppgifter').click();
+    await p.getByText('Integritet i butiken',{exact:true}).waitFor();
+    await p.keyboard.press('Escape');
+    await p.getByRole('checkbox').check();
     await p.getByText('Till kassan',{exact:false}).click();
     await p.getByRole('alert').waitFor();
     assert.deepEqual(actions.map(a=>a.action),['catalog','checkout']);
     assert.ok(actions.every(a=>a.channel===theme.channel));
     assert.equal(actions[1].total,theme.products[idx].price_ore+3900);
+    assert.equal(actions[1].accepted,true);
     assert.equal(actions[1].lines.length,1);
     assert.equal(actions[1].lines[0].sku,theme.products[idx].sku);
     await p.close();

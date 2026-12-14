@@ -6,7 +6,7 @@ initGa4({
     "www.honsgarden.se"
   ],
   "excluded": [
-    "/app/admin", "/auth", "/bestallning", "/honsvakt", "/honspass", "/helglista"
+    "/butik", "/app/admin", "/auth", "/bestallning", "/honsvakt", "/honspass", "/helglista"
   ],
   "consentKey": "honsgarden_ga4_consent_v2"
 });

@@ -128,3 +128,15 @@ button{font:inherit;border:0;background:none;color:inherit;padding:0;cursor:poin
  .agility .hero-text p{font-size:15px;margin:12px 0 18px}
  .store .thumb{width:55px;height:64px}.store .pair .outline{font-size:13px}
 }
+
+.hons .withdraw,.hons .withdraw label,.hons .legal{display:grid;gap:12px;min-width:0;margin:14px 0}
+.hons .withdraw :is(input,textarea){font-size:16px;width:100%;margin:0;min-width:0;box-sizing:border-box}
+.hons .approval{display:flex;align-items:center;text-align:left;gap:10px;font-size:15px;margin-block:14px;cursor:pointer}
+.hons .approval input[type=checkbox]{appearance:auto;min-width:21px;width:21px;height:21px;accent-color:var(--ink);margin:0}
+.hons .legal{background:#f4f3ea;border-radius:14px;padding:16px;line-height:1.55}
+.hons .panel a{text-decoration:underline;text-underline-offset:3px;color:inherit}
+.hons .panel .pre{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6}
+.hons .foot{flex-wrap:wrap}
+.hons .summary .under{display:block;text-align:left;margin:12px 0;line-height:1.4}
+.hons .panel .inside{overflow-wrap:anywhere}
+.hons .waiting{min-height:75vh}
