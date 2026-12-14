@@ -1,0 +1,159 @@
+name: Hönsgården Plus • StoreKit test
+on:
+  push:
+    branches: [codex/ios3-plus-storekit-review]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 94bd5f524204272b8d36f90f3a6bb3100c229c56
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install locked dependencies and prepare a simulator-only demo farm
+        run: |
+          set -euo pipefail
+          npm ci --registry=https://registry.npmjs.org/ --replace-registry-host=npm.mirrors.msh.team
+          cat > src/main.tsx <<'TSX'
+          import React from 'react';
+          import {createRoot} from 'react-dom/client';
+          import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+          import {HelmetProvider} from 'react-helmet-async';
+          import {Routes,Route,MemoryRouter} from 'react-router-dom';
+          import {TooltipProvider} from '@/components/ui/tooltip';
+          import {DemoAuthProvider} from '@/hooks/useAuth';
+          import {installDemoShim} from '@/lib/demoShim';
+          import {DEMO_USER_PROFILE} from '@/lib/demoData';
+          import './index.css'; import './mobile.css'; import './honsgarden-home-v3.css'; import './honsgarden-public-home.css'; import './honsgarden-home-chrome.css'; import './app-fonts.css'; import './home-fonts.css';
+          import './i18n';
+          import {isNativeIos} from '@/lib/nativePlatform';
+          import AppLayout from '@/components/AppLayout';
+          import Premium from '@/pages/Premium';
+          if(!isNativeIos()) throw Error('iOS only');
+          document.documentElement.classList.add('native-app');
+          const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false}}});
+          Object.assign(DEMO_USER_PROFILE,{premium_type:'free',subscription_status:'free',subscription_end:null});
+          installDemoShim(client);
+          createRoot(document.getElementById('root')!).render(
+          <HelmetProvider><DemoAuthProvider><QueryClientProvider client={client}><TooltipProvider>
+          <MemoryRouter initialEntries={['/app/premium']}><Routes>
+          <Route path="/app" element={<AppLayout/>}><Route path="premium" element={<Premium/>}/></Route>
+          </Routes></MemoryRouter></TooltipProvider></QueryClientProvider></DemoAuthProvider></HelmetProvider>);
+          TSX
+          echo '<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>' > index.html
+          cat > vite.qa.ts <<'TS'
+          import {defineConfig} from 'vite';
+          import react from '@vitejs/plugin-react-swc';
+          import path from 'node:path';
+          export default defineConfig({plugins:[react()],resolve:{alias:{'@':path.resolve(__dirname,'src')}},define:{'import.meta.env.VITE_SUPABASE_URL':JSON.stringify('https://isolated-demo.invalid'),'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':JSON.stringify('local-demo-only')}});
+          TS
+          node node_modules/vite/bin/vite.js build --config vite.qa.ts
+          npm run native:sync:ios
+          git diff --exit-code -- src/pages/Premium.tsx src/lib/appleIapClient.ts src/components/AppLayout.tsx src/i18n/locales/sv/premium.json
+      - name: Configure Apple StoreKit Test and verify localized offers without purchases
+        run: |
+          set -euo pipefail
+          mkdir -p captures
+          xcodebuild -version
+          ruby -rxcodeproj -e 'puts Xcodeproj::VERSION' || gem install --user-install xcodeproj -v 1.27.0 --no-document
+          cd ios/App
+          mkdir -p PlusTests
+          cat > PlusTests/Check.swift <<'SWIFT'
+          import Foundation
+          import XCTest
+          import StoreKitTest
+          final class Check: XCTestCase {
+              func testSubscriptionPage() throws {
+                  let session = try SKTestSession(configurationFileNamed: "Products")
+                  session.storefront = "SWE"
+                  let app = XCUIApplication()
+                  app.launchArguments = ["-AppleLanguages", "(sv)", "-AppleLocale", "sv_SE"]
+                  app.launch()
+                  _ = app.webViews.firstMatch.waitForExistence(timeout: 25)
+                  sleep(10)
+                  for name in ["plus", "more"] {
+                      let data = XCUIScreen.main.screenshot().pngRepresentation
+                      try data.write(to: URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("HonsgardenReview-\(name).png"))
+                      if name == "plus" { app.swipeUp(); sleep(2) }
+                  }
+                  withExtendedLifetime(session) {}
+              }
+          }
+          SWIFT
+          ruby -rxcodeproj -rjson <<'RUBY'
+          p = Xcodeproj::Project.open('App.xcodeproj')
+          app = p.targets.find{|t| t.name=='App'}
+          target = p.new_target(:ui_test_bundle,'PlusTests',:ios,'16.0')
+          target.add_dependency(app)
+          target.build_configurations.each do |c|
+            c.build_settings.merge!({'TEST_TARGET_NAME'=>'App','GENERATE_INFOPLIST_FILE'=>'YES','PRODUCT_BUNDLE_IDENTIFIER'=>'se.honsgarden.app.PlusTests','SWIFT_VERSION'=>'5.0','TARGETED_DEVICE_FAMILY'=>'1,2'})
+          end
+          cfg=JSON.parse(File.read('App/Products.storekit'))
+          cfg['settings']['_storefront']='SWE'
+          File.write('App/Products.storekit',JSON.pretty_generate(cfg))
+          kit=p.files.find{|f|f.path=='Products.storekit'}
+          target.resources_build_phase.add_file_reference(kit)
+          app.resources_build_phase.add_file_reference(kit)
+          test_file=p.main_group.new_file('PlusTests/Check.swift')
+          target.source_build_phase.add_file_reference(test_file)
+          p.save
+          scheme=Xcodeproj::XCScheme.new
+          scheme.add_build_target(app)
+          scheme.set_launch_target(app)
+          scheme.add_test_target(target)
+          scheme.save_as(p.path,'PlusQA',true)
+          RUBY
+          phone=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for n in ["iPad Pro 13-inch","iPad Air 13-inch","iPad Pro (12.9-inch)","iPhone 17 Pro"] for r,ds in reversed(list(devices.items())) if "iOS-" in r for d in ds if d["name"].startswith(n)))')
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl ui "$phone" appearance light
+          xcrun simctl status_bar "$phone" override --time 09:41 --batteryState charged --batteryLevel 100 || true
+          xcodebuild -project App.xcodeproj -scheme PlusQA -destination "platform=iOS Simulator,id=$phone" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/Build" -jobs 3 -quiet test
+          find "$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Containers/Data/Application" -name 'HonsgardenReview-*.png' -exec cp '{}' ../../captures/ ';'
+          test -s ../../captures/HonsgardenReview-plus.png
+          cd ../..
+
+          # Open the actual diary tab using the same address as the in-app link.
+          diary="$RUNNER_TEMP/Diary.app"
+          ditto "$demo" "$diary"
+          node - "$diary/public/index.html" <<'NODE'
+          const fs = require('node:fs');
+          const file = process.argv[2];
+          const html = fs.readFileSync(file, 'utf8');
+          fs.writeFileSync(file, html.replace('<head>', '<head><script>history.replaceState(null,"","/demo?view=diary")</script>'));
+          NODE
+          codesign --force --deep --sign - "$diary"
+          cat > "$RUNNER_TEMP/read.swift" <<'SWIFT'
+          import Foundation
+          import Vision
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          request.automaticallyDetectsLanguage = true
+          let url = URL(fileURLWithPath: CommandLine.arguments[1])
+          try VNImageRequestHandler(url: url).perform([request])
+          for match in request.results ?? [] {
+              if let value = match.topCandidates(1).first { print(value.string) }
+          }
+          SWIFT
+          swiftc "$RUNNER_TEMP/read.swift" -o "$RUNNER_TEMP/read-screen"
+          for file in captures/*.png; do
+            sips -g pixelWidth -g pixelHeight "$file"
+            "$RUNNER_TEMP/read-screen" "$file" > "$file.txt"
+            cat "$file.txt"
+          done
+          grep -E '299' captures/*.txt
+          grep -E '(^|[^0-9])39([^0-9]|$)' captures/*.txt
+      - name: Save review screenshots for visual checks
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: honsgarden-plus-review-local-storekit
+          path: captures/
+          if-no-files-found: warn
+          retention-days: 7
