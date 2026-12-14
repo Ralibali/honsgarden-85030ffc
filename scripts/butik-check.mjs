@@ -21,6 +21,18 @@ try{
     await p.locator('.shelf').waitFor();
     await p.locator('.hero img').evaluate(img=>img.decode().catch(()=>{}));
     await p.screenshot({path:width+'-start.png',fullPage:true});
+    // Only the isolated, synthetic, read-only example site is loaded in this job.
+    if(process.env.SHOP_REVIEW==='sample'){
+      const preview=await p.screenshot({type:'jpeg',quality:50,fullPage:true});
+      const small=await p.evaluate(async src=>{
+        const img=new Image();img.src=src;await img.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.min(img.width,690);canvas.height=Math.round(img.height*canvas.width/img.width);
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        return canvas.toDataURL('image/jpeg',0.66).split(',')[1];
+      },'data:image/jpeg;base64,'+preview.toString('base64'));
+      for(const row of small.match(/.{1,4096}/g))console.log('SHOP_REVIEW_'+width+' '+row);
+    }
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.equal(await p.locator('.product-card').count(),theme.products.length);
     const imageOK=await p.locator('.hero img').evaluate(i=>i.naturalWidth>0);
@@ -28,7 +40,7 @@ try{
     console.log(JSON.stringify({geometry,imageOK}));
     assert.ok(geometry.every(([,w,sw,h])=>w>0&&sw<=w+2&&h>0));
     assert.ok(imageOK,'Juice hero asset');
-    const q=p.getByRole('searchbox');
+    const q=p.locator('input[aria-label="Sök i butiken"]');
     await q.fill('osannolik-varunamn');
     assert.equal(await p.locator('.product-card').count(),0);
     await q.fill('');

@@ -64,9 +64,20 @@ function Shop(){
   const shelf=useRef<HTMLElement>(null),input=useRef<HTMLInputElement>(null);
   useEffect(()=>{
     let alive=true;
-    if(!preview)void request<Catalog>("catalog").then(c=>{if(alive)setData(c);}).catch(()=>{if(alive)fail("Kunde inte hämta butiken.");});
+    async function init(){
+      const cancelled=location.hash.match(/^#avbruten=([a-f0-9-]{36})$/)?.[1];
+      if(cancelled&&cancelled===read(cartKey+".id","")){
+        const r=await request<{cancelled:boolean}>("cancel",{id:cancelled});
+        if(!alive)return;
+        if(!r.cancelled){location.replace(location.pathname+"#order="+cancelled);location.reload();return;}
+        write(cartKey+".id","");history.replaceState(null,"",location.pathname);setPanel("cart");
+      }
+      const c=await request<Catalog>("catalog");
+      if(alive)setData(c);
+    }
+    if(!preview)void init().catch(()=>{if(alive)fail("Kunde inte hämta butiken.");});
     return ()=>{alive=false;};
-  },[preview]);
+  },[preview,cartKey]);
   useEffect(()=>{
     if(!orderId||preview)return;
     let alive=true,timer=0,attempt=0;
