@@ -12,7 +12,7 @@ The comment button opens `/app/community?post=<uuid>`. The thread is read indepe
 
 ## Database rollout
 
-The new migration is `supabase/migrations/20261214200000_community_replies_and_helpful_answers.sql`. It has **not** been run against production. Apply it through the project's managed Supabase/Lovable migration process; storing the SQL in Git does not apply or register it remotely.
+The new migration is `supabase/migrations/20261214200000_community_replies_and_helpful_answers.sql`. It was installed through the project's managed Lovable migration process on 2026-12-14 as `drizzle/migrations/0007_community_replies_and_helpful_answers.sql`. The recorded file matches the reviewed SQL. Read-only production checks confirmed RLS, the composite foreign key, the identity trigger, the restrictive INSERT policy and grants. No production test posts or replies were created. Do not replay the source migration.
 
 The migration expects the existing `community_posts`, `community_comments`, `auth.users` and authenticated read policies. It does not replace or broaden the current SELECT policies. It adds:
 

@@ -830,38 +830,38 @@ export type Database = {
       }
       community_helpful_answers: {
         Row: {
-          post_id: string
           comment_id: string
-          user_id: string
           created_at: string
+          post_id: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          post_id: string
           comment_id: string
-          user_id: string
           created_at?: string
+          post_id: string
+          user_id: string
         }
         Update: {
-          post_id?: string
           comment_id?: string
-          user_id?: string
           created_at?: string
+          post_id?: string
+          user_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "community_helpful_answers_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: true
-            referencedRelation: "community_posts"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "community_helpful_answers_comment_post_fkey"
             columns: ["post_id", "comment_id"]
             isOneToOne: false
             referencedRelation: "community_comments"
             referencedColumns: ["post_id", "id"]
+          },
+          {
+            foreignKeyName: "community_helpful_answers_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
           },
         ]
       }
