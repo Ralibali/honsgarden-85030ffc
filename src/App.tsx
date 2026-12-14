@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import FarmQueryProvider from '@/components/FarmQueryProvider';
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
-import { isNativePlatform } from '@/lib/nativePlatform';
+import { isNativeIos, isNativePlatform } from '@/lib/nativePlatform';
 import SeoCanonical from "./components/SeoCanonical";
 
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
@@ -283,7 +283,7 @@ function AccountApp() {
         <Toaster />
         <Sonner />
         <AppRoutes />
-        <CookieConsent />
+        {!isNativeIos() && <CookieConsent />}
       </TooltipProvider>
     </FarmQueryProvider>
   );
