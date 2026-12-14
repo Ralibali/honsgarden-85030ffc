@@ -1,29 +1,19 @@
 import { useAuth } from '@/hooks/useAuth';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Heart, MessageCircle, Send, Share2, Users, Lightbulb, Loader2, Flag, Pin } from 'lucide-react';
+import { Heart, MessageCircle, Send, Users, Lightbulb, Loader2, Flag, Pin } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useSearchParams, Link } from 'react-router-dom';
 import { mondayOfWeekIso } from '@/lib/isoDay';
 import PageHeader from '@/components/PageHeader';
-
-type CommunityPost = {
-  id: string;
-  user_id: string;
-  title: string;
-  content: string;
-  category: string;
-  created_at: string;
-  is_pinned: boolean;
-  likes: number;
-  comments: number;
-  liked: boolean;
-};
+import CommunityThread from '@/components/community/CommunityThread';
+import CommunityPostShare from '@/components/community/CommunityPostShare';
+import { fetchCommunityPosts, type CommunityFeedPost as CommunityPost } from '@/lib/community';
 
 function timeAgo(dateString: string) {
   const date = new Date(dateString);
@@ -47,7 +37,9 @@ function makeTitle(content: string) {
 export default function Community() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const selectedPost = params.get('post');
+  const threadOpener = useRef<HTMLButtonElement | null>(null);
   const week = params.get('klackvecka');
   const group = week && mondayOfWeekIso(week) === week ? 'Kläckvecka '+week : null;
   const [editing, setEditing] = useState<string | null>(null);
@@ -60,50 +52,8 @@ export default function Community() {
 
   const { data: posts = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['community-posts', group, user?.id],
-    queryFn: async () => {
-      const { data: userData } = await supabase.auth.getUser();
-      const currentUserId = userData.user?.id ?? null;
-
-      let postsQuery = (supabase as any)
-        .from('community_posts')
-        .select('id,user_id,title,content,category,created_at,is_pinned');
-      if (group) postsQuery = postsQuery.eq('category', group);
-      const { data: rawPosts, error: postsError } = await postsQuery.order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(100);
-
-      if (postsError) throw postsError;
-
-      const ids = (rawPosts ?? []).map((post: any) => post.id);
-      if (!ids.length) return [] as CommunityPost[];
-
-      const [{ data: reactions }, { data: comments }] = await Promise.all([
-        (supabase as any)
-          .from('community_reactions')
-          .select('id,post_id,user_id,reaction_type')
-          .in('post_id', ids),
-        (supabase as any)
-          .from('community_comments')
-          .select('id,post_id')
-          .in('post_id', ids),
-      ]);
-
-      return (rawPosts ?? []).map((post: any) => {
-        const postReactions = (reactions ?? []).filter((reaction: any) => reaction.post_id === post.id && reaction.reaction_type === 'like');
-        return {
-          id: post.id,
-          user_id: post.user_id,
-          title: post.title,
-          content: post.content,
-          category: post.category || 'Fråga',
-          created_at: post.created_at,
-          is_pinned: !!post.is_pinned,
-          likes: postReactions.length,
-          comments: (comments ?? []).filter((comment: any) => comment.post_id === post.id).length,
-          liked: !!currentUserId && postReactions.some((reaction: any) => reaction.user_id === currentUserId),
-        } as CommunityPost;
-      });
-    },
+    queryFn: () => fetchCommunityPosts(group, user.id),
+    enabled: !!user?.id,
   });
 
   const publishPost = useMutation({
@@ -194,11 +144,6 @@ export default function Community() {
     onSuccess: () => toast({ title: 'Tack, inlägget är rapporterat' }),
     onError: (error: any) => toast({ title: 'Kunde inte rapportera', description: error.message, variant: 'destructive' }),
   });
-
-  const copyPost = async (post: CommunityPost) => {
-    await navigator.clipboard?.writeText(post.content);
-    toast({ title: 'Inlägget är kopierat' });
-  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6 animate-fade-in pb-8">
@@ -313,7 +258,7 @@ export default function Community() {
                     if (window.confirm('Ta bort ditt inlägg?')) changeOwnPost.mutate({ id: post.id });
                   }}>Ta bort</Button>
                 </div>)}
-                <div className="flex items-center gap-4 pt-3 border-t border-border">
+                <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-border">
                   <button
                     className={`flex items-center gap-1.5 text-sm transition-colors ${post.liked ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
                     aria-label={post.liked ? "Ta bort gillning" : "Gilla inlägget"} aria-pressed={post.liked}
@@ -322,18 +267,20 @@ export default function Community() {
                     <Heart className={`h-4 w-4 ${post.liked ? 'fill-current' : ''}`} />
                     {post.likes}
                   </button>
-                  <button className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors">
-                    <MessageCircle className="h-4 w-4" />
+                  <button type="button" className="flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors"
+                    aria-label={`Öppna svar på ${post.title}`} aria-haspopup="dialog"
+                    onClick={event => {
+                      threadOpener.current = event.currentTarget;
+                      setParams(current => { const next = new URLSearchParams(current); next.set('post', post.id); return next; });
+                    }}>
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     {post.comments}
                   </button>
                   <button className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors ml-auto" onClick={() => reportPost.mutate(post)}>
                     <Flag className="h-4 w-4" />
                     <span className="hidden sm:inline">Rapportera</span>
                   </button>
-                  <button className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors" onClick={() => copyPost(post)}>
-                    <Share2 className="h-4 w-4" />
-                    <span className="hidden sm:inline">Kopiera</span>
-                  </button>
+                  <CommunityPostShare postId={post.id} />
                 </div>
               </CardContent>
             </Card>
@@ -354,6 +301,10 @@ export default function Community() {
           </div>
         </CardContent>
       </Card>
+      {selectedPost !== null && user?.id && <CommunityThread key={`${user.id}:${selectedPost}`} postId={selectedPost} userId={user.id}
+        returnFocusTo={threadOpener.current} onClose={() => {
+          setParams(current => { const next = new URLSearchParams(current); next.delete('post'); return next; }, { replace: true });
+        }} />}
     </div>
   );
 }
