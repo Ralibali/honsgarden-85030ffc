@@ -40,6 +40,21 @@ try{
     assert.equal(await p.locator('script[type="application/ld+json"]').count(),0);
     await p.keyboard.press('Escape');
     await p.locator('dialog').waitFor({state:'detached'});
+    if(width===375){
+      await p.getByRole('button',{name:'Sök produkter',exact:true}).click();
+      assert.ok(await p.getByLabel("Sök i butiken").evaluate(el=>el.matches(":focus")));
+    }
+    await productLink.click();
+    await p.getByRole("button",{name:"Öka",exact:true}).click();
+    const pair=p.getByText("Lägg till båda",{exact:false}).first();
+    assert.match(await pair.innerText(),/157/);
+    await pair.click();
+    await p.getByText("Varukorg (3)",{exact:true}).waitFor();
+    assert.ok((await p.locator('.summary').innerText()).includes("216"));
+    await p.getByRole("button",{name:"Ta bort"}).first().click();
+    await p.getByRole("button",{name:"Ta bort"}).first().click();
+    await p.getByText('Varukorgen är tom').waitFor();
+    await p.keyboard.press('Escape');
     const q=p.locator('input[aria-label="Sök i butiken"]');
     await q.fill('osannolik-varunamn');
     assert.equal(await p.locator('.product-card').count(),0);

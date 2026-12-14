@@ -1,3 +1,4 @@
+import { standaloneShop } from '@/lib/shop/privacy';
 import ConnectAccount from '@/pages/ConnectAccount';
 import { NEW_DIGITAL_PRODUCTS } from './lib/digitalProducts';
 import { Toaster } from "@/components/ui/toaster";
@@ -136,6 +137,14 @@ function PageTracker() {
   return null;
 }
 
+// Enter the public shop in a fresh document. Leave account and analytics providers on the app side.
+function ShopEntry() {
+  React.useEffect(() => {
+    if (!isNativePlatform() && standaloneShop()) window.location.reload();
+  }, []);
+  return isNativePlatform() || !standaloneShop() ? <ShopPublic /> : <LoadingFallback />;
+}
+
 const AppRoutes = () => (
   <BrowserRouter>
     <PageTracker />
@@ -214,12 +223,12 @@ const AppRoutes = () => (
         <Route path="/marknad/ny" element={<MarketplaceNew />} />
         <Route path="/marknad/k/:kategori" element={<Marketplace />} />
         <Route path="/marknad/:slug" element={<MarketplaceDetail />} />
-        <Route path="/butik" element={<ShopPublic />} />
+        <Route path="/butik" element={<ShopEntry />} />
         <Route path="/butik/tack" element={<ShopThankYou />} />
-        <Route path="/butik/villkor" element={<ShopPublic />} />
-        <Route path="/butik/angra" element={<ShopPublic />} />
-        <Route path="/butik/integritet" element={<ShopPublic />} />
-        <Route path="/butik/vara/:sku" element={<ShopPublic />} />
+        <Route path="/butik/villkor" element={<ShopEntry />} />
+        <Route path="/butik/angra" element={<ShopEntry />} />
+        <Route path="/butik/integritet" element={<ShopEntry />} />
+        <Route path="/butik/vara/:sku" element={<ShopEntry />} />
         <Route path="/butik/:slug" element={<Navigate to="/butik" replace />} />
 
 
@@ -290,7 +299,9 @@ function AccountApp() {
 const App = () => (
   <ErrorBoundary>
     <HelmetProvider>
-      <AuthProvider><AccountApp /></AuthProvider>
+      {!isNativePlatform() && standaloneShop() ?
+        <main id="main-content"><Suspense fallback={<LoadingFallback />}><ShopPublic /></Suspense></main> :
+        <AuthProvider><AccountApp /></AuthProvider>}
     </HelmetProvider>
   </ErrorBoundary>
 );

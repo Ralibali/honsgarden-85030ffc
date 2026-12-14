@@ -1,3 +1,4 @@
+import { isShopPath } from './shop/privacy';
 import { isNativeIos } from './nativePlatform';
 import { readPrivacyConsent } from './privacyConsent';
 /** Shared gate for first-party usage telemetry. A legacy decision never grants consent. */
@@ -5,14 +6,14 @@ const CONSENT_KEY = 'honsgarden_ga4_consent_v2';
 const PRIVATE_PATHS = ['/app', '/admin', '/auth', '/bestallning', '/honsvakt', '/honspass', '/helglista', '/butik', '/shop/checkout', '/shop/order', '/shop/thank-you'];
 
 export function hasTelemetryConsent(): boolean {
-  return !isNativeIos() && readPrivacyConsent(CONSENT_KEY)?.analytics === true;
+  return !isShopPath() && !isNativeIos() && readPrivacyConsent(CONSENT_KEY)?.analytics === true;
 }
 
 export function telemetryPath(raw = window.location.pathname): string | null {
   try {
     const url = new URL(raw, window.location.origin);
     if (!/^https?:$/.test(url.protocol)) return null;
-    if (PRIVATE_PATHS.some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix + '/'))) return null;
+    if (isShopPath(url.pathname) || PRIVATE_PATHS.some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix + '/'))) return null;
     return url.pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ':id');
   } catch { return null; }
 }

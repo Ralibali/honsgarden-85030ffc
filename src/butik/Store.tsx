@@ -75,7 +75,7 @@ function Withdrawal({number,preview,done}:{number?:number;preview:boolean;done:(
     <label>Ordernummer<input inputMode="numeric" pattern="[0-9]{1,15}" required value={order} onChange={e=>identify(e.target.value)}/></label>
     <label>E-post från beställningen<input autoComplete="email" type="email" required maxLength={180} value={email} onChange={e=>address(e.target.value)}/></label>
     <label>Varor som du ångrar<textarea required maxLength={1200} value={message} onChange={e=>change(e.target.value)}/></label>
-    <small>Orderuppgifterna används för att registrera ångern och skicka ditt bevis via e-post. <a href="/butik/integritet" target="_blank" rel="noreferrer">Om personuppgifter</a></small>
+    <small>Orderuppgifterna används för att registrera ångern och skicka ditt bevis via e-post. <a href={preview?"/butik/integritet?forhandsvisa=1":"/butik/integritet"} target="_blank" rel="noreferrer">Om personuppgifter</a></small>
     <button className="primary">Granska uppgifterna</button>
   </form>;
 }
@@ -186,12 +186,18 @@ function Shop(){
     unavailable(false);pick(p);up(addon);quantity(1);showImage(0);personalize("");backTo(panel==="cart"?"cart":panel==="product"?resume:"");fail("");setPanel("product");
   }
   function change(items:Item[]){accept(false);setCart(items);write(cartKey,items);write(cartKey+".id","");fail("");}
-  function add(p:Product,q=1,text="",addon=false){
+  function add(p:Product,q=1,text="",addon=false,companion?:Product){
     if(q>stock(p)||q<1||q>50||busy)return;
     if(p.prompt&&!text.trim()){open(p,addon);return;}
     const same=cart.find(l=>l.sku===p.sku&&l.text===text.trim());
     if(same&&same.quantity+q>50){fail("Högst 50 per rad.");return;}
-    change(same?cart.map(l=>l===same?{...l,quantity:l.quantity+q}:l):[...cart,{sku:p.sku,text:text.trim(),quantity:q,extra:addon}]);
+    const next=same?cart.map(l=>l===same?{...l,quantity:l.quantity+q}:l):[...cart,{sku:p.sku,text:text.trim(),quantity:q,extra:addon}];
+    if(companion){
+      if(companion.sku===p.sku||companion.prompt||companion.group||stock(companion)<1||cart.some(l=>l.sku===companion.sku))return;
+      next.push({sku:companion.sku,quantity:1,text:"",extra:true});
+    }
+    if(next.length>30){fail("Varukorgen rymmer 30 olika rader. Ta bort något för att lägga till fler.");return;}
+    change(next);
     setPanel("cart");
   }
   function step(index:number,by:number){change(cart.map((l,i)=>i===index?{...l,quantity:l.quantity+by}:l).filter(l=>l.quantity>0));}
@@ -206,12 +212,28 @@ function Shop(){
   function terms(){backTo(panel);setPanel("terms");}
   function recommendations(list:Product[]){
     const excluded=new Set([...cart.map(l=>l.sku),...list.map(p=>p.sku)]);
-    const related=list.flatMap(p=>p.related);
-    const matches=products.filter(p=>p.stock>0&&!excluded.has(p.sku)&&related.includes(p.sku));
+    const related=[...new Set(list.flatMap(p=>p.related))];
+    const matches=related.map(sku=>products.find(p=>p.sku===sku&&stock(p)>0&&!excluded.has(p.sku))).filter((p):p is Product=>!!p);
     if(!matches.length)return null;
-    return <aside className="pair"><h3>Passar ihop med ditt val</h3>{matches.slice(0,2).map(p=><div className="line" key={p.sku}>
-      <button className="thumb" onClick={()=>open(p,true)}>{photo(p)}</button><button className="read" onClick={()=>open(p,true)}>{p.name}<small>{money(p.price_ore)}</small></button>
-      <button className="outline" aria-label={"Lägg till "+p.name} onClick={()=>add(p,1,"",true)}>{p.prompt?"Anpassa":"+ Lägg till"}</button></div>)}</aside>;
+    const main=panel==="product"?list[0]:undefined;
+    return <aside className="pair"><h3>Passar ihop med ditt val</h3>{matches.slice(0,2).map(p=>{
+      const together=main&&!cart.some(l=>l.sku===main.sku)&&!p.prompt&&!p.group;
+      const sum=(main?.price_ore||0)*qty+p.price_ore;
+      const unlocks=shipping>0&&s.free>0&&subtotal+(together?sum:p.price_ore)>=s.free;
+      return <div key={p.sku} className="pair-item">
+        <div className="line">
+          <button className="thumb" onClick={()=>open(p,true)}>{photo(p)}</button>
+          <button className="read" onClick={()=>open(p,true)}>{p.name}<small>{money(p.price_ore)}</small></button>
+          {!together&&<button className="outline" aria-label={(p.prompt||p.group?"Välj ":"Lägg till ")+p.name} onClick={()=>p.prompt||p.group?open(p,true):add(p,1,"",true)}>{p.prompt?"Anpassa":p.group?"Välj variant":"+ Lägg till"}</button>}
+        </div>
+        {together&&main&&<>
+          <small>{qty} × {main.name} och 1 × {p.name}</small>
+          <button className="outline together" disabled={busy||stock(main)<qty||!!main.prompt&&!custom.trim()||cart.length>28}
+            onClick={()=>add(main,qty,custom,extra,p)}>Lägg till båda · {money(sum)}</button>
+        </>}
+        {unlocks&&<small>Med ditt val ingår frakten.</small>}
+      </div>;
+    })}</aside>;
   }
   async function checkout(){
     if(!cart.length||stale||busy||(!preview&&!accepted))return;
@@ -234,6 +256,7 @@ function Shop(){
       <nav><button onClick={()=>{reset();go();}}>Butik</button><button onClick={()=>go(true)}>Sök</button><button onClick={terms}>Leverans & retur</button></nav>
       <a className={brand==="agility"?"nav-wordmark":"wordmark"} href="/">{hen?theme.name:garden?theme.name.toUpperCase():"agility manager"}</a>
       <div className="actions">
+        <button className="tool quick-search" aria-label="Sök produkter" onClick={()=>{reset();go(true);}}><Search size={20}/></button>
         <button className="tool" aria-pressed={onlySaved} aria-label="Favoriter" onClick={()=>{reset();favorites(!onlySaved);go();}}><Heart fill={onlySaved?"currentColor":"none"}/></button>
         <button className="tool" aria-label={"Varukorg, "+count+" varor"} onClick={()=>setPanel("cart")}><ShoppingBag/><span>{count}</span></button>
       </div>
@@ -276,11 +299,12 @@ function Shop(){
     <footer className="foot"><a href="/">← {theme.name}</a><button onClick={terms}>Köpvillkor och retur</button>{s.email&&<a href={"mailto:"+s.email}>{s.email}</a>}<button onClick={privacy}>Integritet</button><button onClick={withdraw}>Ångra köp</button></footer>
     {panel==="product"&&product&&<Dialog label={product.category} close={close} wide>
       <div className="detail"><div><img referrerPolicy="no-referrer" className="large" src={product.images[image]} alt={product.name}/>
-        {product.images.length>1&&product.images.map((src,i)=><button className="thumb" key={src} onClick={()=>showImage(i)} aria-label={"Bild "+(i+1)}><img referrerPolicy="no-referrer" alt="" src={src}/></button>)}</div>
+        {product.images.length>1&&product.images.map((src,i)=><button className="thumb" key={src} aria-pressed={image===i} onClick={()=>showImage(i)} aria-label={"Bild "+(i+1)}><img referrerPolicy="no-referrer" alt="" src={src}/></button>)}</div>
         <div><h2>{product.name}</h2><p>{money(product.price_ore)} inkl. moms</p><p className="pre">{product.description}</p>
         {product.group&&<label>Variant<select value={product.sku} onChange={e=>open(products.find(x=>x.sku===e.target.value)!,extra)}>{products.filter(p=>p.group===product.group).map(p=><option value={p.sku} key={p.sku}>{p.variant} · {money(p.price_ore)}</option>)}</select></label>}
         {product.prompt&&<label>{product.prompt}<textarea maxLength={160} value={custom} onChange={e=>personalize(e.target.value)}/>{custom.trim()&&<output className="proof">{custom}</output>}</label>}
         <p>{product.lead}</p>
+        <small>{s.free>0&&subtotal+product.price_ore*qty>=s.free||s.shipping===0?"Fri frakt":("Frakt "+money(s.shipping)+(s.free>0?" · Fri från "+money(s.free):""))}</small>
         {product.maker&&<div className="legal"><b>Produkt och tillverkare</b><p>{product.identifier||product.sku}</p><p className="pre">{product.maker}</p>
         {product.responsible&&<p className="pre">Ansvarig i EU · {product.responsible}</p>}
         {product.safety&&<p className="pre"><b>Säkerhetsinformation</b><br/>{product.safety}</p>}</div>}<div className="buy"><button aria-label="Minska" disabled={qty<=1} onClick={()=>quantity(qty-1)}><Minus size={16}/></button>{qty}<button aria-label="Öka" disabled={qty>=Math.min(50,stock(product))} onClick={()=>quantity(qty+1)}><Plus size={16}/></button>
@@ -291,7 +315,7 @@ function Shop(){
     {panel==="cart"&&<Dialog label={"Varukorg ("+count+")"} close={close}>
       {!cart.length?<><h2>Varukorgen är tom</h2><button className="primary" onClick={()=>{close();go();}}>Utforska sortimentet</button></>:
       <fieldset disabled={busy}>
-      {s.free>0&&<div className="meter">{shipping?money(s.free-subtotal)+" kvar till fri frakt":"Du har fri frakt"}<progress value={Math.min(subtotal,s.free)} max={s.free}/></div>}
+      {s.free>0&&<div className="meter" aria-live="polite">{shipping?money(s.free-subtotal)+" kvar till fri frakt":"Du har fri frakt"}<progress aria-label="Varuvärde mot fri frakt" aria-valuetext={money(subtotal)+" av "+money(s.free)} value={Math.min(subtotal,s.free)} max={s.free}/></div>}
       {cart.map((l,i)=>{const p=products.find(x=>x.sku===l.sku);return <div className="line" key={i}>
         {p?<button className="thumb" onClick={()=>open(p)}>{photo(p)}</button>:<span/>}
         <div><strong>{p?.name||"Varan är inte längre tillgänglig"}</strong><small>{p?.variant}</small>
@@ -316,7 +340,7 @@ function Shop(){
       <button className="primary" onClick={()=>{change([]);setPanel("finish");}}>Simulera köp</button></Dialog>}
     {panel==="finish"&&<Dialog label="Förhandsvisning" close={close}><Check/><h2>Testet är klart</h2><p>Ingen order har skapats.</p><button className="primary" onClick={close}>Tillbaka till butiken</button></Dialog>}
     {panel==="terms"&&<Dialog label="Köpvillkor och retur" close={close}>{info}<p className="pre">{conditions}</p>
-      <a href="/butik/angra" target="_blank" rel="noreferrer">Ångra köp</a></Dialog>}
+      <button className="under" onClick={()=>setPanel("withdraw")}>Ångra köp</button></Dialog>}
     {panel==="privacy"&&<Dialog label="Integritet i butiken" close={close}><p className="pre">{policy}</p><a href="https://www.imy.se/" rel="noreferrer" target="_blank">Integritetsskyddsmyndigheten</a></Dialog>}
     {panel==="withdraw"&&<Dialog label="Ångra köp" close={close}><Withdrawal preview={preview} number={receipt?.number} done={()=>register(true)}/></Dialog>}
     {panel==="order"&&<Dialog label="Din order" close={()=>{history.replaceState(null,"",location.pathname);close();}}>
