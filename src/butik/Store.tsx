@@ -14,8 +14,7 @@ type Settings = {phone?:string;returns?:string;notice?:string;version?:string;sh
 type Catalog = {opened:boolean;test:boolean;settings:Settings;products:Product[]};
 type Receipt = {paid:boolean;number:number;total:number;tracking:string;status:string;requested:boolean;items:{name:string;quantity:number}[]};
 const endpoint="https://cyymcdqkpvcvwjoqxbco.functions.supabase.co/butik";
-const previewHost=location.hostname.endsWith(".vercel.app")||["localhost","127.0.0.1","[::1]"].includes(location.hostname);
-const sample=location.protocol==="file:"||(previewHost&&new URLSearchParams(location.search).get("forhandsvisa")==="1");
+const sample=import.meta.env.DEV&&(location.protocol==="file:"||new URLSearchParams(location.search).get("forhandsvisa")==="1");
 // Preview quantities limit the simulator only. Stock in the live shop comes exclusively from the server.
 const photos:Record<string,string>=localFiles;
 const approved:Record<string,string>=originals;
@@ -37,9 +36,13 @@ const brand=theme.channel, hen=brand==="hons", garden=brand==="odling";
 const key="aurora.shop.1."+brand;
 const money=(ore:number)=>new Intl.NumberFormat("sv-SE",{style:"currency",currency:"SEK",minimumFractionDigits:0,maximumFractionDigits:2}).format(ore/100);
 
+class RequestError extends Error{
+  readonly status:number;
+  constructor(message:string,status:number){super(message);this.status=status;}
+}
 async function request<T>(action:string,data:object={}):Promise<T>{
   const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...data,action,channel:brand}),signal:AbortSignal.timeout(18000)});
-  const v=await r.json();if(!r.ok||v.error)throw new Error(v.error||"Försök igen om en stund.");return v;
+  const v=await r.json();if(!r.ok||v.error)throw new RequestError(v.error||"Försök igen om en stund.",r.status);return v;
 }
 function read<T>(id:string,fallback:T):T{
   try{return JSON.parse(sessionStorage.getItem(id)||"null")??fallback;}catch{return fallback;}
@@ -76,7 +79,8 @@ function Withdrawal({number,preview,done}:{number?:number;preview:boolean;done:(
     if(busy)return;
     wait(true);fail("");
     try{
-      const data=preview?{at:Date.now(),sent:false}:await request<{at:number;sent:boolean}>("withdraw",{number:order.trim(),name:name.trim(),email:email.trim(),message:message.trim(),confirmed:true});
+      const data=preview?{ok:true,at:Date.now(),sent:false}:await request<{ok:boolean;at:number;sent:boolean}>("withdraw",{number:order.trim(),name:name.trim(),email:email.trim(),message:message.trim(),confirmed:true});
+      if(data.ok!==true||!Number.isSafeInteger(data.at)||data.at<=0||typeof data.sent!=="boolean")throw new Error("Mottagningsbevis saknas.");
       const time=new Date(data.at).toLocaleString("sv-SE",{timeZone:"Europe/Stockholm",timeZoneName:"short"});
       setProof([preview?"Test av ångerfunktionen. Inget skickades.":"Hönsgården · Mottagningsbevis för ånger", "Order #"+order, name, message, "Mottaget "+time, data.sent?"Beviset skickades även till din e-post.":"Spara beviset här. E-postutskicket är inte bekräftat.", "Mottagandet avgör inte om återbetalningen är klar.","aurora media AB · info@auroramedia.se"].join("\n"));
       done();
@@ -285,7 +289,7 @@ function Shop(){
     })}</aside>;
   }
   async function checkout(){
-    if(!cart.length||stale||busy||(!preview&&!accepted))return;
+    if(!cart.length||stale||busy||(!preview&&(!accepted||!s.version)))return;
     if(preview){setPanel("demo");return;}
     setBusy(true);fail("");
     const id=read(cartKey+".id","")||crypto.randomUUID();write(cartKey+".id",id);
@@ -293,7 +297,18 @@ function Shop(){
       const result=await request<{url:string}>("checkout",{id,total,lines:cart,termsVersion:s.version,accepted:true});
       if(new URL(result.url).origin!=="https://checkout.stripe.com")throw new Error("Ogiltig betallänk.");
       location.assign(result.url);
-    }catch(e){fail(e instanceof Error?e.message:"Kunde inte öppna kassan.");setBusy(false);}
+    }catch(e){
+      fail(e instanceof Error?e.message:"Kunde inte öppna kassan.");accept(false);
+      // Keep the reservation on a transport failure. Only a confirmed terms change needs a new one.
+      if(e instanceof RequestError&&e.status===409){
+        try{
+          const current=await request<Catalog>("catalog");
+          if(current.settings?.version!==s.version)write(cartKey+".id","");
+          setData({...current,products:(current.products||[]).map(localProduct)});
+        }catch{/* Keep the checkout error visible. */}
+      }
+      setBusy(false);
+    }
   }
   const banner=preview?`Förhandsvisning · ${theme.products.length} artiklar · Inga köp kan göras`:data?.test?"Testläge · Använd endast testkort":s.free?"Fri frakt från "+money(s.free):s.delivery;
   const status:Record<string,string>={reserved:"Inväntar betalningsbekräftelse",paid:"Betald",making:"Under tillverkning",packing:"Packas",sent:"Skickad",done:"Slutförd",return:"Retur registrerad",refunded:"Återbetald",expired:"Reservationen har löpt ut",review:"Kontrolleras"};
@@ -383,7 +398,7 @@ function Shop(){
       {!preview&&<><small>{s.seller} · {s.reg} · {s.email}{s.phone?" · "+s.phone:""}</small><label className="approval"><input required type="checkbox" checked={accepted} onChange={e=>accept(e.target.checked)}/> Jag har läst och godkänner köpvillkoren</label></>}
       {stale&&<p role="alert">En vara har ändrats. Minska antalet eller ta bort varan och välj igen.</p>}
       {error&&<p role="alert">{error}</p>}
-      <button className="primary" disabled={busy||stale||(!preview&&!accepted)} onClick={checkout}>{busy?"Öppnar …":preview?"Prova kassan":"Till kassan"} · {money(total)} <ArrowRight size={18}/></button>
+      <button className="primary" disabled={busy||stale||(!preview&&(!accepted||!s.version))} onClick={checkout}>{busy?"Öppnar …":preview?"Prova kassan":"Till kassan"} · {money(total)} <ArrowRight size={18}/></button>
       <button className="continue" onClick={close}>Fortsätt handla</button></div></fieldset>}
     </Dialog>}
     {panel==="demo"&&<Dialog label="Provkassa" close={()=>setPanel("cart")}><h2>Din beställning</h2><p>Förhandsvisning. Inget skickas och inga pengar dras.</p>

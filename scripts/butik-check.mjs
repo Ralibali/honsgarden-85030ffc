@@ -121,7 +121,7 @@ try{
     await p.route('**/butik',async route=>{
       const payload=route.request().postDataJSON();
       actions.push(payload);
-      await route.fulfill({json:payload.action==='catalog'?{opened:true,products:theme.products.map(p=>({...p,stock:5,mode:"stock",lead:"",images:[originals[p.sku]],group:"",prompt:""})),test:true,settings:{shipping:3900,free:99900}}:{error:'Kontrollerat stopp i testkassan'}});
+      await route.fulfill({json:payload.action==='catalog'?{opened:true,products:theme.products.map(p=>({...p,stock:5,mode:"stock",lead:"",images:[originals[p.sku]],group:"",prompt:""})),test:true,settings:{version:"test-terms-v1",shipping:3900,free:99900}}:{error:'Kontrollerat stopp i testkassan'}});
     });
     await p.goto(server.resolvedUrls.local[0]);
     await p.locator('.shelf').waitFor();
@@ -147,7 +147,7 @@ try{
   }
   // A downloadable review copy for owners without access to the hosting provider.
   const {build:bundle}=await import('esbuild');
-  const compiled=await bundle({entryPoints:['check.tsx'],bundle:true,format:'iife',jsx:'automatic',platform:'browser',write:false,outdir:'out',minify:true,define:{'process.env.NODE_ENV':'"production"'},plugins:[{
+  const compiled=await bundle({entryPoints:['check.tsx'],bundle:true,format:'iife',jsx:'automatic',platform:'browser',write:false,outdir:'out',minify:true,define:{'process.env.NODE_ENV':'"production"','import.meta.env.DEV':'true'},plugins:[{
     name:"shop-style",setup(build){
       build.onLoad({filter:/photoFiles\.json$/},async ()=>{
         const embedded={};
