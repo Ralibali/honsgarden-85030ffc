@@ -49,6 +49,10 @@ const OWN_TABLES = [
     "order": "id"
   },
   {
+    "table": "community_helpful_answers",
+    "order": "post_id"
+  },
+  {
     "table": "community_posts",
     "order": "id"
   },

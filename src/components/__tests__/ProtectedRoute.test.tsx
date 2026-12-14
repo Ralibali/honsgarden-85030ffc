@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { pendingAuthDestination, rememberAuthDestination } from '@/lib/authDestination';
+import { loginDestination, pendingAuthDestination, rememberAuthDestination } from '@/lib/authDestination';
 
 const auth = vi.hoisted(() => ({ isAuthenticated: false, loading: false }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth }));
@@ -23,6 +23,16 @@ describe('protected journey return', () => {
     await screen.findByText('Inloggning');
     const location = screen.getByRole('status').textContent!;
     expect(new URL(location, 'https://test.invalid').searchParams.get('returnTo')).toBe('/app/hens?create=hen#form');
+  });
+
+  it('preserves a shared community thread through the login return path', async () => {
+    const path = '/app/community?post=10000000-0000-4000-8000-000000000001';
+    mount(path);
+    await screen.findByText('Inloggning');
+    const location = screen.getByRole('status').textContent!;
+    const loginParams = new URL(location, 'https://test.invalid').searchParams;
+    expect(loginParams.get('returnTo')).toBe(path);
+    expect(loginDestination(loginParams)).toBe(path);
   });
 
   it('consumes OAuth intent only after authentication at the existing callback', async () => {
