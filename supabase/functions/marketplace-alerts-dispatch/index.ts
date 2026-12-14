@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { escapeHtml } from '../_shared/html.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -73,25 +74,25 @@ function buildEmail(profileName: string | null, listings: Listing[], alertSummar
       const where = l.city || l.region || '';
       return (
         `<div style="border:1px solid hsl(22,15%,90%);border-radius:14px;padding:14px 16px;margin:0 0 12px;background:#fff;">` +
-        `<a href="${url}" style="color:hsl(22,18%,12%);font-weight:600;font-size:15px;text-decoration:none;">${l.title}</a>` +
+        `<a href="${escapeHtml(url)}" style="color:hsl(22,18%,12%);font-weight:600;font-size:15px;text-decoration:none;">${escapeHtml(l.title)}</a>` +
         `<div style="margin-top:4px;color:hsl(142,32%,34%);font-weight:600;font-size:14px;">${formatPrice(l.price, l.is_giveaway)}</div>` +
         (where
-          ? `<div style="margin-top:2px;color:hsl(22,12%,44%);font-size:13px;">📍 ${where}</div>`
+          ? `<div style="margin-top:2px;color:hsl(22,12%,44%);font-size:13px;">📍 ${escapeHtml(where)}</div>`
           : '') +
-        `<div style="margin-top:10px;"><a href="${url}" style="color:hsl(142,32%,34%);font-size:13px;text-decoration:underline;">Öppna annons →</a></div>` +
+        `<div style="margin-top:10px;"><a href="${escapeHtml(url)}" style="color:hsl(142,32%,34%);font-size:13px;text-decoration:underline;">Öppna annons →</a></div>` +
         `</div>`
       );
     })
     .join('');
 
   const summaryHtml = alertSummaries.length
-    ? `<p style="font-size:13px;color:hsl(22,12%,44%);margin:0 0 18px;">Matchar dina bevakningar: <strong>${alertSummaries.join(' · ')}</strong></p>`
+    ? `<p style="font-size:13px;color:hsl(22,12%,44%);margin:0 0 18px;">Matchar dina bevakningar: <strong>${alertSummaries.map(escapeHtml).join(' · ')}</strong></p>`
     : '';
 
   const html =
     `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;padding:30px 25px;background:#fff;">` +
     `<img src="https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png" width="140" alt="Hönsgården" style="margin:0 0 24px;" />` +
-    `<h1 style="font-family:'Young Serif',Georgia,serif;font-size:22px;color:hsl(22,18%,12%);margin:0 0 14px;">${greeting}</h1>` +
+    `<h1 style="font-family:'Young Serif',Georgia,serif;font-size:22px;color:hsl(22,18%,12%);margin:0 0 14px;">${escapeHtml(greeting)}</h1>` +
     `<p style="font-size:14px;color:hsl(22,12%,44%);line-height:1.6;margin:0 0 16px;">Vi hittade <strong>${listings.length}</strong> ny${listings.length === 1 ? '' : 'a'} annons${listings.length === 1 ? '' : 'er'} som matchar din bevakning på Marknaden.</p>` +
     summaryHtml +
     itemsHtml +
@@ -160,7 +161,8 @@ async function runDispatch() {
     if (a.category) query = query.eq('category', a.category);
     if (a.region) query = query.eq('region', a.region);
     if (a.search_term) {
-      const term = `%${escapeIlike(a.search_term)}%`;
+      // Double quotes keep , ( ) . in the term from being read as filter syntax.
+      const term = `"%${escapeIlike(a.search_term).replace(/["\\]/g, '\\$&')}%"`;
       query = query.or(`title.ilike.${term},description.ilike.${term}`);
     }
 

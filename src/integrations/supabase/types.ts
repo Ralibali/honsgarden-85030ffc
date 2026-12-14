@@ -5728,6 +5728,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      admin_set_premium: {
+        Args: { _days?: number; _mode: string; _user_id: string }
+        Returns: undefined
+      }
       apply_apple_iap_entitlement: {
         Args: { _entitlement: Json; _user_id: string }
         Returns: Json
