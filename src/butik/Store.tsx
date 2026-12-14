@@ -80,6 +80,34 @@ function Withdrawal({number,preview,done}:{number?:number;preview:boolean;done:(
   </form>;
 }
 
+function Contact({email,order}:{email:string;order?:number}){
+  const [topic,setTopic]=useState("Produktfråga"),[message,setMessage]=useState(""),[number,setNumber]=useState(String(order||""));
+  const [notice,setNotice]=useState("");
+  const heading="Hönsgården · "+topic+(number?" · Order "+number:"");
+  const content=message.trim();
+  const openEmail=()=>{
+    if(!content)return;
+    const url="mailto:"+email+"?subject="+encodeURIComponent(heading)+"&body="+encodeURIComponent(content);
+    setNotice("Skicka mejlet i ditt e-postprogram. Om det inte öppnades kan du kopiera texten nedan.");
+    window.location.href=url;
+  };
+  return <form className="withdraw" onSubmit={e=>{e.preventDefault();openEmail();}}>
+    <p>Mejla <a href={"mailto:"+email}>{email}</a> eller skriv här. Du skickar själv meddelandet i ditt e-postprogram.</p>
+    <label>Vad gäller det?<select value={topic} onChange={e=>{setTopic(e.target.value);setNotice("");}}>
+      {["Produktfråga","Min leverans","Reklamation","Retur","Mina personuppgifter","Övrigt"].map(t=><option key={t}>{t}</option>)}
+    </select></label>
+    <label>Ordernummer (frivilligt)<input inputMode="numeric" pattern="[0-9]{1,15}" maxLength={15} value={number} onChange={e=>{setNumber(e.target.value);setNotice("");}}/></label>
+    <label>Ditt meddelande<textarea value={message} onChange={e=>{setMessage(e.target.value);setNotice("");}} rows={5} maxLength={600} required/></label>
+    <small>Skriv aldrig kortnummer, personnummer eller lösenord. Texten sparas inte i butiken.</small>
+    <button className="primary" type="submit" disabled={!content}>Öppna i mitt e-postprogram</button>
+    <button className="under" type="button" disabled={!content} onClick={async()=>{
+      try{await navigator.clipboard.writeText(heading+"\n\n"+content);setNotice("Texten är kopierad. Skicka den till "+email+".");}
+      catch{setNotice("Markera texten i meddelandet och kopiera den manuellt.");}
+    }}>Kopiera meddelandet</button>
+    <small role="status">{notice}</small>
+  </form>;
+}
+
 function Shop(){
   const preview=sample;
   const entry=location.pathname.replace(/\/$/,"").split("/").pop();
@@ -167,9 +195,10 @@ function Shop(){
   const products=data?.products||[];
   const s:Settings={seller:"aurora media AB",reg:"559272-0220",address:"Stjärnorp Skolan 1, 585 78 Vreta Kloster",email:"info@auroramedia.se",shipping:5900,free:49900,...data?.settings};
   const policy=s.notice||"När du handlar i Hönsgården är aurora media AB, 559272-0220, Stjärnorp Skolan 1, 585 78 Vreta Kloster, personuppgiftsansvarig för butikens behandling. Frågor och rättigheter hanteras via info@auroramedia.se.\n\nNär du beställer\nVi behöver namn, e-post, leveransadress, vad du beställt och betalningens referens för att kunna ingå och fullgöra köpet, leverera, skicka orderbesked och hantera returer. Utan de uppgifter som behövs kan vi inte genomföra köpet. Skriv inte in privata uppgifter i eventuell märktext. Du behöver inget medlemskonto. Vi använder inte orderuppgifterna för reklam eller automatiska beslut om dig.\n\nBetalning och leverans\nStripe hanterar kortuppgifterna på sin betalsida. Vi sparar inte ditt kortnummer. Stripe kan också behandla data för egna ändamål enligt sin integritetspolicy på stripe.com/privacy. PostNord får nödvändiga leveransuppgifter. Vi använder Lovable och Supabase för drift och orderlagring, Vercel för webbplatsen och Resend för ordermejl. Vi lämnar vid behov bokföringsuppgifter till redovisningsleverantör och myndigheter för att uppfylla lagkrav.\n\nLagring och skydd\nVarukorgen sparas i din flik för att du ska kunna slutföra köpet. Favoriter finns bara i sidans minne. Vi använder en kortlivad kod baserad på nätverksadressen för att begränsa missbruk av kassan. Vårt berättigade intresse är att hålla butiken tillgänglig och skydda kunders order. Koderna rensas inom ett dygn. Vi tar bort egna texter ur utgångna reservationer. Vi behöver orderuppgifter för avtal, reklamation och för att tillvarata vårt berättigade intresse att hantera rättsliga anspråk. Vi går igenom avslutade order för gallring efter tre år och två månader. Pågående ärenden kan behöva sparas tills de avslutas. Bokföringsunderlag bevaras enligt lag i sju år efter det kalenderår då räkenskapsåret avslutades.\n\nOm en leverantör behandlar uppgifter utanför EU/EES måste det finnas stöd för överföringen. Du kan kontakta oss för uppgifter om mottagare, skyddsåtgärder och kopior av tillämpliga garantier.\n\nDina rättigheter\nDu kan begära tillgång, rättelse, radering, begränsning och i tillämpliga fall få ut dina uppgifter för flytt. Du kan invända mot behandling som bygger på berättigat intresse. Vi kan behöva kontrollera din identitet och ibland måste vi behålla uppgifter enligt lag. Du kan klaga hos Integritetsskyddsmyndigheten på www.imy.se.";
-  const conditions=s.terms||"Beställning och betalning\nVi säljer till privatpersoner i Sverige. Alla priser är i svenska kronor inklusive moms. Du ser frakten och hela beloppet i varukorgen. Kontrollera antal och eventuella egna texter innan du går vidare. Du kan ändra eller ta bort varor där. Kortbetalningen görs hos Stripe och beställningen blir bindande när du bekräftar betalningen. Vi skickar orderbekräftelse och köpvillkor till den e-postadress du anger i kassan. Spara mejlet.\n\nLeverans\nVi skickar lagervaror med PostNord inom Sverige. Beräknad leveranstid är 1–5 arbetsdagar. Frakten kostar 59 kr och ingår från 499 kr i varuvärde. Kontakta oss vid försening, uteblivet paket eller transportskada. Vi ansvarar för varan tills du har tagit emot den.\n\nOm du ångrar dig\nDu kan ångra hela köpet eller en del av det utan att ange skäl. Meddela oss inom 14 dagar från dagen efter att du tagit emot varan. Om en beställning levereras i flera paket räknas fristen från den sista varan. Du kan även meddela oss innan leverans. Använd Ångra köp i butiken, mejla, ring eller skriv till oss. Du kan också använda formuläret nedan. Du behöver inte vänta på ett godkännande för att meddela att du ångrar dig. Vid ånger i butiken får du ett mottagningsbevis.\n\nSkicka tillbaka varorna till returadressen ovan senast 14 dagar efter ditt meddelande. Du betalar direktkostnaden för returfrakten vid ånger. Packa varan väl och spara inlämningskvittot. Du får undersöka varan för att avgöra vad det är, vilka egenskaper den har och hur den fungerar. Vid mer hantering än så kan avdrag för faktisk värdeminskning bli aktuellt.\n\nVi återbetalar utan onödigt dröjsmål och senast 14 dagar efter ditt meddelande, med samma betalningssätt utan avgift. Vid ånger av hela köpet ingår kostnaden för standardleverans. Vi får vänta med återbetalningen tills vi fått tillbaka varan eller du visat att du skickat den, beroende på vad som inträffar först.\n\nFel på varan\nDu har tre års reklamationsrätt enligt konsumentköplagen. Kontakta oss inom skälig tid efter att du märkt felet. Två månader räknas alltid som skälig tid. Berätta vad som blev fel och vilken vara det gäller. Vi hjälper dig med kostnadsfri retur vid berättigad reklamation och med avhjälpande eller omleverans. Prisavdrag eller hävning kan bli aktuellt enligt lag.\n\nTvist\nKontakta oss först. Om vi inte kommer överens kan du vända dig till Allmänna reklamationsnämnden, www.arn.se, Box 174, 101 23 Stockholm, eller till allmän domstol. Tvingande konsumentskydd gäller alltid.\n\nÅngerblankett\nTill säljaren på adressen eller e-postadressen ovan\nJag/vi meddelar härmed att jag/vi frånträder avtalet om köp av följande varor ____________________\nBeställdes den __________ och togs emot den __________\nNamn ____________________  Adress ____________________\nDatum __________  Underskrift vid pappersbrev ____________________";
+  const conditions=s.terms||"Beställning och betalning\nVi säljer till privatpersoner i Sverige. Alla priser är i svenska kronor inklusive moms. Du ser frakten och hela beloppet i varukorgen. Kontrollera antal och eventuella egna texter innan du går vidare. Du kan ändra eller ta bort varor där. Kortbetalningen görs hos Stripe och beställningen blir bindande när du bekräftar betalningen. Vi skickar orderbekräftelse och köpvillkor till den e-postadress du anger i kassan. Spara mejlet.\n\nLeverans\nVi skickar lagervaror med PostNord inom Sverige. Beräknad leveranstid är 1–5 arbetsdagar. Frakten kostar 59 kr och ingår från 499 kr i varuvärde. Kontakta oss vid försening, uteblivet paket eller transportskada. Vi ansvarar för varan tills du har tagit emot den.\n\nOm du ångrar dig\nDu kan ångra hela köpet eller en del av det utan att ange skäl. Meddela oss inom 14 dagar från dagen efter att du tagit emot varan. Om en beställning levereras i flera paket räknas fristen från den sista varan. Du kan även meddela oss innan leverans. Använd Ångra köp i butiken, mejla eller skriv till oss. Du kan också använda formuläret nedan. Du behöver inte vänta på ett godkännande för att meddela att du ångrar dig. Vid ånger i butiken får du ett mottagningsbevis.\n\nSkicka tillbaka varorna till returadressen ovan senast 14 dagar efter ditt meddelande. Du betalar direktkostnaden för returfrakten vid ånger. Packa varan väl och spara inlämningskvittot. Du får undersöka varan för att avgöra vad det är, vilka egenskaper den har och hur den fungerar. Vid mer hantering än så kan avdrag för faktisk värdeminskning bli aktuellt.\n\nVi återbetalar utan onödigt dröjsmål och senast 14 dagar efter ditt meddelande, med samma betalningssätt utan avgift. Vid ånger av hela köpet ingår kostnaden för standardleverans. Vi får vänta med återbetalningen tills vi fått tillbaka varan eller du visat att du skickat den, beroende på vad som inträffar först.\n\nFel på varan\nDu har tre års reklamationsrätt enligt konsumentköplagen. Kontakta oss inom skälig tid efter att du märkt felet. Två månader räknas alltid som skälig tid. Berätta vad som blev fel och vilken vara det gäller. Vi hjälper dig med kostnadsfri retur vid berättigad reklamation och med avhjälpande eller omleverans. Prisavdrag eller hävning kan bli aktuellt enligt lag.\n\nTvist\nKontakta oss först. Om vi inte kommer överens kan du vända dig till Allmänna reklamationsnämnden, www.arn.se, Box 174, 101 23 Stockholm, eller till allmän domstol. Tvingande konsumentskydd gäller alltid.\n\nÅngerblankett\nTill säljaren på adressen eller e-postadressen ovan\nJag/vi meddelar härmed att jag/vi frånträder avtalet om köp av följande varor ____________________\nBeställdes den __________ och togs emot den __________\nNamn ____________________  Adress ____________________\nDatum __________  Underskrift vid pappersbrev ____________________";
   const info=<div className="legal"><b>{s.seller} · {s.reg}</b><p>{s.address}<br/>Returadress · {s.returns||s.address}</p>
     <a href={"mailto:"+s.email}>{s.email}</a>{s.phone&&<p><a href={"tel:"+s.phone}>{s.phone}</a></p>}</div>;
+  const contact=()=>{backTo(panel);setPanel("contact");};
   const withdraw=()=>{backTo(panel);setPanel("withdraw");};
   const privacy=()=>{backTo(panel);setPanel("privacy");};
   const go=(focus=false)=>{shelf.current?.scrollIntoView({block:"start"});if(focus)input.current?.focus({preventScroll:true});};
@@ -207,7 +236,7 @@ function Shop(){
   }
   const close=()=>{if(!busy){
     if(["angra","integritet","villkor"].includes(entry||"")&&!resume){history.replaceState(null,"","/butik"+location.search);}
-    setPanel(["product","terms","privacy","withdraw"].includes(panel)?resume:"");backTo("");fail("");
+    setPanel(["product","terms","privacy","withdraw","contact"].includes(panel)?resume:"");backTo("");fail("");
   }};
   function terms(){backTo(panel);setPanel("terms");}
   function recommendations(list:Product[]){
@@ -248,7 +277,7 @@ function Shop(){
   }
   const banner=preview?"Förhandsvisning · Exempelprodukter och testpriser":data?.test?"Testläge · Använd endast testkort":s.free?"Fri frakt från "+money(s.free):s.delivery;
   const status:Record<string,string>={reserved:"Inväntar betalningsbekräftelse",paid:"Betald",making:"Under tillverkning",packing:"Packas",sent:"Skickad",done:"Slutförd",return:"Retur registrerad",refunded:"Återbetald",expired:"Reservationen har löpt ut",review:"Kontrolleras"};
-  if(!["order","terms","privacy","withdraw"].includes(panel)&&!data?.opened)return <div className="store hons"><div className="waiting"><a href="/">← {theme.name}</a><h1>{data||error?"Butiken är stängd":"Hämtar butiken …"}</h1>{error&&<button className="primary" onClick={()=>location.reload()}>Försök igen</button>}<div className="foot"><button onClick={withdraw}>Ångra köp</button><button onClick={privacy}>Integritet</button><a href="mailto:info@auroramedia.se">Kontakta oss</a></div></div></div>;
+  if(!["order","terms","privacy","withdraw","contact"].includes(panel)&&!data?.opened)return <div className="store hons"><div className="waiting"><a href="/">← {theme.name}</a><h1>{data||error?"Butiken är stängd":"Hämtar butiken …"}</h1>{error&&<button className="primary" onClick={()=>location.reload()}>Försök igen</button>}<div className="foot"><button onClick={withdraw}>Ångra köp</button><button onClick={privacy}>Integritet</button><button onClick={contact}>Kontakta oss</button></div></div></div>;
   const title=s.hero||theme.title;
   return <div className={"store "+brand}>
     {banner&&<div className="notice">{banner}</div>}
@@ -296,7 +325,7 @@ function Shop(){
     </section>
     {personal&&<section className="feature"><img referrerPolicy="no-referrer" loading="lazy" src={preview?theme.band:personal.images[0]} alt=""/><div><h2 className={hen?"display-heading":""}>{preview?theme.focus:personal.name}</h2><p>{preview?theme.caption:personal.prompt}</p><button className="primary" onClick={()=>open(personal)}>Gör den personlig <ArrowRight size={17}/></button></div></section>}
     </>}
-    <footer className="foot"><a href="/">← {theme.name}</a><button onClick={terms}>Köpvillkor och retur</button>{s.email&&<a href={"mailto:"+s.email}>{s.email}</a>}<button onClick={privacy}>Integritet</button><button onClick={withdraw}>Ångra köp</button></footer>
+    <footer className="foot"><a href="/">← {theme.name}</a><button onClick={terms}>Köpvillkor och retur</button><button onClick={contact}>Kontakta oss</button>{s.email&&<a href={"mailto:"+s.email}>{s.email}</a>}<button onClick={privacy}>Integritet</button><button onClick={withdraw}>Ångra köp</button></footer>
     {panel==="product"&&product&&<Dialog label={product.category} close={close} wide>
       <div className="detail"><div><img referrerPolicy="no-referrer" className="large" src={product.images[image]} alt={product.name}/>
         {product.images.length>1&&product.images.map((src,i)=><button className="thumb" key={src} aria-pressed={image===i} onClick={()=>showImage(i)} aria-label={"Bild "+(i+1)}><img referrerPolicy="no-referrer" alt="" src={src}/></button>)}</div>
@@ -329,7 +358,7 @@ function Shop(){
       <small>{s.delivery} · Kortbetalning via Stripe</small>
       <button className="under" onClick={terms}>Leverans, köpvillkor och retur</button>
       <button className="under" onClick={privacy}>Så hanterar vi dina uppgifter</button>
-      {!preview&&<><small>{s.seller} · {s.reg} · {s.email}</small><label className="approval"><input required type="checkbox" checked={accepted} onChange={e=>accept(e.target.checked)}/> Jag har läst och godkänner köpvillkoren</label></>}
+      {!preview&&<><small>{s.seller} · {s.reg} · {s.email}{s.phone?" · "+s.phone:""}</small><label className="approval"><input required type="checkbox" checked={accepted} onChange={e=>accept(e.target.checked)}/> Jag har läst och godkänner köpvillkoren</label></>}
       {stale&&<p role="alert">En vara har ändrats. Minska antalet eller ta bort varan och välj igen.</p>}
       {error&&<p role="alert">{error}</p>}
       <button className="primary" disabled={busy||stale||(!preview&&!accepted)} onClick={checkout}>{busy?"Öppnar …":preview?"Prova kassan":"Till kassan"} · {money(total)} <ArrowRight size={18}/></button>
@@ -342,12 +371,14 @@ function Shop(){
     {panel==="terms"&&<Dialog label="Köpvillkor och retur" close={close}>{info}<p className="pre">{conditions}</p>
       <button className="under" onClick={()=>setPanel("withdraw")}>Ångra köp</button></Dialog>}
     {panel==="privacy"&&<Dialog label="Integritet i butiken" close={close}><p className="pre">{policy}</p><a href="https://www.imy.se/" rel="noreferrer" target="_blank">Integritetsskyddsmyndigheten</a></Dialog>}
+    {panel==="contact"&&<Dialog label="Kontakta Hönsgården" close={close}><Contact email={s.email||"info@auroramedia.se"} order={receipt?.number}/></Dialog>}
     {panel==="withdraw"&&<Dialog label="Ångra köp" close={close}><Withdrawal preview={preview} number={receipt?.number} done={()=>register(true)}/></Dialog>}
     {panel==="order"&&<Dialog label="Din order" close={()=>{history.replaceState(null,"",location.pathname);close();}}>
       {receipt?<><h2>{status[receipt.status]} · #{receipt.number}</h2>
       {receipt.items.map((p,i)=><p key={i}>{p.quantity} × {p.name}</p>)}<p>{money(receipt.total)}</p>
       {receipt.tracking&&<a className="under" href={receipt.tracking} rel="noreferrer">Spåra leverans</a>}
       <p>Spara länken för att följa leveransen eller begära retur.</p>
+      <button className="under" onClick={contact}>Fråga om min beställning</button>
       {receipt.paid&&receipt.status!=="refunded"&&<button className="primary" onClick={withdraw}>Ångra köp</button>}
        {(receipt.requested||withdrawn)&&<p>Din returbegäran har registrerats.</p>}</>:!error&&<p>Hämtar order …</p>}{error&&<p role="alert">{error}</p>}
     </Dialog>}

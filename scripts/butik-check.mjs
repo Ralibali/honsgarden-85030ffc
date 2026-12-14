@@ -73,6 +73,15 @@ try{
     await p.getByText('Simulera köp').click();
     await p.getByText('Testet är klart').waitFor();
     await p.getByText('Tillbaka till butiken').click();
+    await p.getByRole("button",{name:"Kontakta oss",exact:true}).click();
+    const compose=p.getByRole("button",{name:"Öppna i mitt e-postprogram"});
+    assert.ok(await compose.isDisabled());
+    await p.getByLabel("Ditt meddelande").fill("Fråga om färger");
+    assert.ok(await compose.isEnabled());
+    await p.keyboard.press("Escape");
+    await p.getByRole("button",{name:"Kontakta oss",exact:true}).click();
+    assert.equal(await p.getByLabel("Ditt meddelande").inputValue(),"");
+    await p.keyboard.press("Escape");
     await p.getByRole('button',{name:'Ångra köp',exact:true}).click();
     await p.getByLabel('Namn',{exact:true}).fill('Testkund');
     await p.getByLabel('Ordernummer').fill('1234');
