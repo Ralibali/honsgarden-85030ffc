@@ -119,16 +119,6 @@ jobs:
           test -s ../../captures/HonsgardenReview-plus.png
           cd ../..
 
-          # Open the actual diary tab using the same address as the in-app link.
-          diary="$RUNNER_TEMP/Diary.app"
-          ditto "$demo" "$diary"
-          node - "$diary/public/index.html" <<'NODE'
-          const fs = require('node:fs');
-          const file = process.argv[2];
-          const html = fs.readFileSync(file, 'utf8');
-          fs.writeFileSync(file, html.replace('<head>', '<head><script>history.replaceState(null,"","/demo?view=diary")</script>'));
-          NODE
-          codesign --force --deep --sign - "$diary"
           cat > "$RUNNER_TEMP/read.swift" <<'SWIFT'
           import Foundation
           import Vision
