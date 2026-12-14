@@ -1,4 +1,4 @@
-import {createServer,build} from 'vite';
+import {createServer} from 'vite';
 import {chromium} from 'playwright';
 import {writeFile,readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -71,11 +71,18 @@ try{
     console.log(theme.name,width,'OK');
   }
   // A downloadable review copy for owners without access to the hosting provider.
-  const bundled=await build({configFile:false,esbuild:{jsx:'automatic'},build:{write:false,lib:{entry:'check.tsx',formats:['iife'],name:'StoreReview'},rollupOptions:{output:{inlineDynamicImports:true}}},define:{'process.env.NODE_ENV':'"production"'}});
-  const js=(Array.isArray(bundled)?bundled[0]:bundled).output.find(v=>v.type==='chunk').code;
+  const {build:bundle}=await import('esbuild');
+  const compiled=await bundle({entryPoints:['check.tsx'],bundle:true,format:'iife',jsx:'automatic',platform:'browser',write:false,outdir:'out',minify:true,define:{'process.env.NODE_ENV':'"production"'},plugins:[{
+    name:"shop-style",setup(build){
+      build.onLoad({filter:/\.css$/},async args=>args.suffix==='?raw'?{loader:'text',contents:await readFile(args.path,'utf8')}:undefined);
+    }
+  }]});
+  const js=compiled.outputFiles.find(x=>x.path.endsWith('.js')).text;
   const filename='butik-'+theme.channel+'.html';
   await writeFile(filename,'<!doctype html><html lang="sv"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src \'none\'"><style>body{margin:0}</style><div id="root"></div><script>'+js.replaceAll('</script','<\\/script')+'</script></html>');
   const standalone=await browser.newPage();
+  standalone.on('pageerror',err=>console.error('Review error',err.message));
+  standalone.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,200));});
   await standalone.goto('file://'+process.cwd()+'/'+filename);
   await standalone.locator('.shelf').waitFor({timeout:5000});
   await standalone.getByText(/Förhandsvisning/).first().waitFor({timeout:5000});
