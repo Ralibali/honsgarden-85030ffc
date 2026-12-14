@@ -31,3 +31,8 @@
 @import "../honsgarden-flock-v9.css";
 @import "../honsgarden-eggbook-v10.css";
 @import "../honsgarden-app-polish.css";
+
+/* The demo has its own sticky header outside the signed-in navigation. */
+.native-app .hg-app-demo__header {
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+}

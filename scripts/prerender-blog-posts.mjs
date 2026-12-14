@@ -619,8 +619,14 @@ function buildTagPage(template, tag, posts = [], navigation = null) {
   return injectTopicBody(injectHead(template, head), withBlogNavigation(renderTagBody({ tag, posts }), navigation));
 }
 
-function buildTermsPage(template) {
-  return injectHead(template, buildHeadGeneric({ title: 'Användarvillkor & Integritetspolicy | Hönsgården', description: 'Hönsgårdens användarvillkor och integritetspolicy.', path: '/terms', noindex: true }));
+function buildPolicyPage(template, path, body) {
+  const privacy = path === '/integritet';
+  const head = buildHeadGeneric({
+    title: privacy ? 'Integritetspolicy | Hönsgården' : 'Användarvillkor & Integritetspolicy | Hönsgården',
+    description: privacy ? 'Så behandlar Hönsgården personuppgifter enligt GDPR och den svenska dataskyddslagen.' : 'Hönsgårdens användarvillkor och integritetspolicy.',
+    path, noindex: true,
+  });
+  return injectTopicBody(injectHead(template, head), body);
 }
 
 function renderRegulationGuideBody(guide, updatedFormatted) {
@@ -683,12 +689,12 @@ async function loadPublicContent() {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
     const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
-    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
+    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout, renderStorePolicies, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
     return {
       orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
       breedGuides: renderBreedGuides(),
       calculatorHtml: renderFeedCalculator(),
-      publicPages: { ...renderPublicTools(), '/priser': renderPublicPrices(), '/om-oss': renderPublicAbout() },
+      publicPages: { ...renderPublicTools(), ...renderStorePolicies(), '/priser': renderPublicPrices(), '/om-oss': renderPublicAbout() },
       homeNavigation: renderLandingNavigation('/'),
       landingNavigation: renderLandingNavigation('/blogg'),
       homeIntroduction: renderHomeIntroduction(),
@@ -857,7 +863,9 @@ async function main() {
 
   await runStep('static-pages', async () => {
     for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs }));
-    await writeRoute('terms', buildTermsPage(pageTemplate));
+    for (const path of ['/integritet', '/terms']) {
+      await writeRoute(path.slice(1), buildPolicyPage(pageTemplate, path, publicPages[path]));
+    }
   });
 
   await runStep('egg-sale-profiles', async () => {
