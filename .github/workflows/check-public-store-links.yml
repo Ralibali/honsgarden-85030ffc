@@ -1,0 +1,29 @@
+name: Verify public App Store URLs
+on:
+  push:
+    branches: [codex/ios-store-policy-pages]
+permissions: {}
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check Swedish listing URLs without cookies or client-side scripts
+        run: |
+          set -euo pipefail
+          for page in integritet terms om-oss; do
+            curl --fail --show-error --silent --proto '=https' --max-time 25 --retry 2 -o "$page.html" -w "$page status=%{http_code} size=%{size_download}\\n" "https://honsgarden.se/$page"
+          done
+          node <<'NODE'
+          const fs = require('node:fs');
+          for (const [page, heading] of [['integritet','Integritetspolicy'], ['terms','Användarvillkor'], ['om-oss','Om Hönsgården']]) {
+            const html = fs.readFileSync(page + '.html','utf8');
+            const title = html.match(/<title[^>]*>(.*?)<\/title>/i)?.[1];
+            const contact = html.includes('info@auroramedia.se');
+            const policy = html.includes('Personuppgiftsansvarig');
+            const expected = html.includes(heading);
+            const canonical = html.includes('rel="canonical" href="https://honsgarden.se/'+page+'"');
+            console.log(JSON.stringify({page,title,contact,policy,expected,canonical}));
+            if (!contact || !canonical || (page !== 'om-oss' && (!expected || !policy))) process.exitCode = 1;
+          }
+          NODE
