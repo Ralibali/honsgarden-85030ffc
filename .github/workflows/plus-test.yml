@@ -2,6 +2,9 @@ name: Hönsgården Plus • StoreKit test
 on:
   push:
     branches: [codex/ios3-plus-storekit-review]
+concurrency:
+  group: plus-storekit-qa-only
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -39,7 +42,7 @@ jobs:
           if(!isNativeIos()) throw Error('iOS only');
           document.documentElement.classList.add('native-app');
           const client=new QueryClient({defaultOptions:{queries:{retry:false,refetchOnWindowFocus:false}}});
-          Object.assign(DEMO_USER_PROFILE,{premium_type:'free',subscription_status:'free',subscription_end:null});
+          Object.assign(DEMO_USER_PROFILE,{is_premium:false,premium_type:'free',subscription_status:'free',subscription_end:null});
           installDemoShim(client);
           createRoot(document.getElementById('root')!).render(
           <HelmetProvider><DemoAuthProvider><QueryClientProvider client={client}><TooltipProvider>
@@ -79,7 +82,12 @@ jobs:
                   _ = app.webViews.firstMatch.waitForExistence(timeout: 25)
                   sleep(10)
                   for name in ["plus", "more"] {
-                      let data = XCUIScreen.main.screenshot().pngRepresentation
+                      let shot = XCUIScreen.main.screenshot()
+                      let item = XCTAttachment(screenshot: shot)
+                      item.name = "HonsgardenReview-" + name
+                      item.lifetime = .keepAlways
+                      add(item)
+                      let data = shot.pngRepresentation
                       try data.write(to: URL(fileURLWithPath:NSTemporaryDirectory()).appendingPathComponent("HonsgardenReview-\(name).png"))
                       if name == "plus" { app.swipeUp(); sleep(2) }
                   }
@@ -93,7 +101,7 @@ jobs:
           target = p.new_target(:ui_test_bundle,'PlusTests',:ios,'16.0')
           target.add_dependency(app)
           target.build_configurations.each do |c|
-            c.build_settings.merge!({'TEST_TARGET_NAME'=>'App','GENERATE_INFOPLIST_FILE'=>'YES','PRODUCT_BUNDLE_IDENTIFIER'=>'se.honsgarden.app.PlusTests','SWIFT_VERSION'=>'5.0','TARGETED_DEVICE_FAMILY'=>'1,2'})
+            c.build_settings.merge!({'PRODUCT_NAME'=>'PlusTests','PRODUCT_MODULE_NAME'=>'PlusTests','TEST_TARGET_NAME'=>'App','GENERATE_INFOPLIST_FILE'=>'YES','PRODUCT_BUNDLE_IDENTIFIER'=>'se.honsgarden.app.PlusTests','SWIFT_VERSION'=>'5.0','TARGETED_DEVICE_FAMILY'=>'1,2'})
           end
           cfg=JSON.parse(File.read('App/Products.storekit'))
           cfg['settings']['_storefront']='SWE'
@@ -109,13 +117,31 @@ jobs:
           scheme.set_launch_target(app)
           scheme.add_test_target(target)
           scheme.save_as(p.path,'PlusQA',true)
+          file = 'App.xcodeproj/xcshareddata/xcschemes/PlusQA.xcscheme'
+          File.write(file,File.read(file).sub('</LaunchAction>', '<StoreKitConfigurationFileReference identifier="../../App/Products.storekit"></StoreKitConfigurationFileReference></LaunchAction>'))
           RUBY
           phone=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next(d["udid"] for n in ["iPad Pro 13-inch","iPad Air 13-inch","iPad Pro (12.9-inch)","iPhone 17 Pro"] for r,ds in reversed(list(devices.items())) if "iOS-" in r for d in ds if d["name"].startswith(n)))')
-          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl bootstatus "$phone" -b > "$RUNNER_TEMP/boot.log" &
+          bootpid=$!
+          xcodebuild -project App.xcodeproj -scheme PlusQA -resolvePackageDependencies -derivedDataPath "$RUNNER_TEMP/Build" -quiet
+          wait "$bootpid"
           xcrun simctl ui "$phone" appearance light
           xcrun simctl status_bar "$phone" override --time 09:41 --batteryState charged --batteryLevel 100 || true
-          xcodebuild -project App.xcodeproj -scheme PlusQA -destination "platform=iOS Simulator,id=$phone" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/Build" -jobs 3 -quiet test
+          xcodebuild -project App.xcodeproj -scheme PlusQA -destination "platform=iOS Simulator,id=$phone" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/Build" -resultBundlePath "$RUNNER_TEMP/Plus.xcresult" -jobs 3 -quiet test
           find "$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Containers/Data/Application" -name 'HonsgardenReview-*.png' -exec cp '{}' ../../captures/ ';'
+          if [ ! -s ../../captures/HonsgardenReview-plus.png ]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Plus.xcresult" --output-path "$RUNNER_TEMP/shots"
+            python3 - "$RUNNER_TEMP/shots" <<'PY'
+          import json, shutil, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          for entry in json.loads((root/'manifest.json').read_text()):
+            for att in entry.get('attachments', []):
+              for k in ['plus','more']:
+                name='HonsgardenReview-'+k
+                if name in att['suggestedHumanReadableName']:
+                  shutil.copy(root/att['exportedFileName'],'../../captures/'+name+'.png')
+          PY
+          fi
           test -s ../../captures/HonsgardenReview-plus.png
           cd ../..
 
@@ -134,6 +160,11 @@ jobs:
           swiftc "$RUNNER_TEMP/read.swift" -o "$RUNNER_TEMP/read-screen"
           for file in captures/*.png; do
             sips -g pixelWidth -g pixelHeight "$file"
+            sips -Z 820 -s format jpeg -s formatOptions 75 "$file" --out "$RUNNER_TEMP/check.jpg" >/dev/null
+            echo "QA_IMAGE_START $file"
+            base64 -i "$RUNNER_TEMP/check.jpg" | fold -w 5000
+            echo
+            echo "QA_IMAGE_END"
             "$RUNNER_TEMP/read-screen" "$file" > "$file.txt"
             cat "$file.txt"
           done
