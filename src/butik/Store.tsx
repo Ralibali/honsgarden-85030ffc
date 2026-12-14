@@ -48,7 +48,7 @@ export default function Store(){
   return <div ref={mount}>{shadow&&createPortal(<><style>{design+layout}</style><Shop/></>,shadow)}</div>;
 }
 function Shop(){
-  const preview=new URLSearchParams(location.search).get("forhandsvisa")==="1";
+  const preview=location.protocol==="file:"||new URLSearchParams(location.search).get("forhandsvisa")==="1";
   const [data,setData]=useState<Catalog | undefined>(()=>preview?{opened:true,test:true,products:theme.products,settings:{shipping:5900,free:49900,delivery:"Simulerad leverans inom Sverige"}}:undefined),[error,fail]=useState("");
   const [query,search]=useState(""),[category,filter]=useState("all"),[sort,sortBy]=useState<ShopSort>("featured");
   const [onlySaved,favorites]=useState(false);

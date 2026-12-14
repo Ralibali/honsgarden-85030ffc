@@ -1,4 +1,4 @@
-import {createServer} from 'vite';
+import {createServer,build} from 'vite';
 import {chromium} from 'playwright';
 import {writeFile,readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -21,18 +21,6 @@ try{
     await p.locator('.shelf').waitFor();
     await p.locator('.store img').evaluateAll(async imgs=>{for(const img of imgs)img.loading="eager";await Promise.all(imgs.map(img=>img.decode()));await document.fonts.ready;});
     await p.screenshot({path:width+'-start.png',fullPage:true});
-    // Only the isolated, synthetic, read-only example site is loaded in this job.
-    if(process.env.SHOP_REVIEW==='sample'){
-      const preview=await p.screenshot({type:'jpeg',quality:50,fullPage:true});
-      const small=await p.evaluate(async src=>{
-        const img=new Image();img.src=src;await img.decode();
-        const canvas=document.createElement('canvas');
-        canvas.width=Math.min(img.width,690);canvas.height=Math.round(img.height*canvas.width/img.width);
-        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-        return canvas.toDataURL('image/jpeg',0.66).split(',')[1];
-      },'data:image/jpeg;base64,'+preview.toString('base64'));
-      for(const row of small.match(/.{1,4096}/g))console.log('SHOP_REVIEW_'+width+' '+row);
-    }
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.equal(await p.locator('.product-card').count(),theme.products.length);
     const imageOK=await p.locator('.hero img').evaluate(i=>i.naturalWidth>0);
@@ -49,10 +37,6 @@ try{
     await p.locator('.pair .outline').first().click();
     await p.getByText('Varukorg (2)',{exact:true}).waitFor();
     await p.screenshot({path:width+'-cart.png'});
-    if(width===375&&process.env.SHOP_REVIEW==='sample'){
-      const small=(await p.screenshot({type:'jpeg',quality:55})).toString('base64');
-      for(const row of small.match(/.{1,4096}/g))console.log('SHOP_REVIEW_CART '+row);
-    }
     await p.keyboard.press('Escape');
     await p.getByRole('button',{name:'Anpassa',exact:true}).first().click();
     await p.locator('dialog textarea').fill('Saga');
@@ -63,7 +47,37 @@ try{
     await p.getByText('Testet är klart').waitFor();
     assert.equal(requests,0);
     assert.deepEqual(errors,[]);
+    // The normal shop must call only its own channel and must not reuse sample cart lines.
+    await p.unroute('**/butik');
+    const actions=[];
+    await p.route('**/butik',async route=>{
+      const payload=route.request().postDataJSON();
+      actions.push(payload);
+      await route.fulfill({json:payload.action==='catalog'?{opened:true,products:theme.products,test:true,settings:{shipping:3900,free:99900}}:{error:'Kontrollerat stopp i testkassan'}});
+    });
+    await p.goto(server.resolvedUrls.local[0]);
+    await p.locator('.shelf').waitFor();
+    await p.getByRole('button',{name:'Varukorg, 0 varor'}).waitFor();
+    const idx=theme.channel==='odling'?2:0;
+    await p.locator('article .copy>button').nth(idx).click();
+    await p.getByText('Till kassan',{exact:false}).click();
+    await p.getByRole('alert').waitFor();
+    assert.deepEqual(actions.map(a=>a.action),['catalog','checkout']);
+    assert.ok(actions.every(a=>a.channel===theme.channel));
+    assert.equal(actions[1].total,theme.products[idx].price_ore+3900);
+    assert.equal(actions[1].lines.length,1);
+    assert.equal(actions[1].lines[0].sku,theme.products[idx].sku);
     await p.close();
     console.log(theme.name,width,'OK');
   }
+  // A downloadable review copy for owners without access to the hosting provider.
+  const bundled=await build({configFile:false,esbuild:{jsx:'automatic'},build:{write:false,lib:{entry:'check.tsx',formats:['iife'],name:'StoreReview'},rollupOptions:{output:{inlineDynamicImports:true}}},define:{'process.env.NODE_ENV':'"production"'}});
+  const js=(Array.isArray(bundled)?bundled[0]:bundled).output.find(v=>v.type==='chunk').code;
+  const filename='butik-'+theme.channel+'.html';
+  await writeFile(filename,'<!doctype html><html lang="sv"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="connect-src \'none\'"><style>body{margin:0}</style><div id="root"></div><script>'+js.replaceAll('</script','<\\/script')+'</script></html>');
+  const standalone=await browser.newPage();
+  await standalone.goto('file://'+process.cwd()+'/'+filename);
+  await standalone.locator('.shelf').waitFor({timeout:5000});
+  await standalone.getByText(/Förhandsvisning/).first().waitFor({timeout:5000});
+  await standalone.close();
 }finally{await browser.close();await server.close();}
