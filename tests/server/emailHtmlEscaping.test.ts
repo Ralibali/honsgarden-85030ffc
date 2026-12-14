@@ -76,3 +76,14 @@ describe('email HTML escaping', () => {
     expect(email.html.match(/&lt;a href=&quot;https:\/\/evil\.example&quot;&gt;/g)?.length).toBe(3);
   });
 });
+
+describe('email escaping rollback', () => {
+  it('restores the previous functions and drops html_escape', async () => {
+    await db.exec(await readFile(new URL('../../supabase/rollback/20261214120100_escape_email_html.rollback.sql', import.meta.url), 'utf8'));
+    const { rows } = await db.query<{ n: number }>(`select count(*)::int n from pg_proc where proname='html_escape'`);
+    expect(rows[0].n).toBe(0);
+    await db.query(`insert into public_egg_sale_bookings(listing_id,seller_user_id,customer_name,customer_email,packs,total_price_sek)
+      values($1,$2,'Anna','anna@example.test',1,60)`, [listing, seller]);
+    expect((await lastEmail()).html).toContain('Tack Anna!');
+  });
+});
