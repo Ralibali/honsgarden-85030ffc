@@ -1,4 +1,4 @@
--- Rollback for 20261214120100_escape_email_html.sql.
+-- Rollback for 20261214230100_escape_email_html.sql.
 -- Restores the six email functions as they were and drops html_escape.
 -- This brings back HTML injection in those emails.
 

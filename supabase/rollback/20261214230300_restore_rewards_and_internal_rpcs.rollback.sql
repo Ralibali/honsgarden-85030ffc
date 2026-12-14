@@ -1,6 +1,6 @@
--- Rollback for 20261214120300_restore_rewards_and_internal_rpcs.sql.
+-- Rollback for 20261214230300_restore_rewards_and_internal_rpcs.sql.
 -- Restores grant_premium_days without the reward marker, the protection
--- trigger from 20261214120000, and the previous grants on check_rate_limit and
+-- trigger from 20261214230000, and the previous grants on check_rate_limit and
 -- get_farm_member_display_names. Achievement and referral rewards stop
 -- reaching the profile again.
 

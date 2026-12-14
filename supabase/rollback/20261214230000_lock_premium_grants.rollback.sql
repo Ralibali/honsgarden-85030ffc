@@ -1,4 +1,4 @@
--- Rollback for 20261214120000_lock_premium_grants.sql.
+-- Rollback for 20261214230000_lock_premium_grants.sql.
 -- Restores the previous protect_subscription_fields and process_referral and
 -- removes admin_set_premium. Deploy the previous frontend first, or the admin
 -- panel loses its premium buttons.

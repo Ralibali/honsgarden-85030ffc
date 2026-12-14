@@ -5,7 +5,7 @@
 --    protect_subscription_fields then reverted the change, so these rewards
 --    have never reached the profile. grant_premium_days now marks its own
 --    update with a transaction-local setting, and the trigger accepts
---    subscription changes that carry it. Since 20261214120000 only the service
+--    subscription changes that carry it. Since 20261214230000 only the service
 --    role and other SECURITY DEFINER functions can call grant_premium_days, and
 --    a PostgREST request cannot set the setting itself.
 -- 2. check_rate_limit counted requests for any user id it was given. Only the
@@ -13,7 +13,7 @@
 -- 3. get_farm_member_display_names returned the farm members of any user id.
 --    It now answers only for the caller.
 --
--- Rollback: 20261214120300_restore_rewards_and_internal_rpcs.rollback.sql
+-- Rollback: 20261214230300_restore_rewards_and_internal_rpcs.rollback.sql
 -- in supabase/rollback/.
 
 -- 1. Trusted premium grants -------------------------------------------------

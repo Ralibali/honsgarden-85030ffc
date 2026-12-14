@@ -38,7 +38,7 @@ beforeAll(async () => {
       values ('${listing}','${seller}',$q$${hostile}$q$,$q$" onmouseover="x$q$,60,'123 456','<b>Swish</b>','Byn "1"');
     insert into marketplace_listings values ('${listing}',$q$${hostile}$q$,'annons');
   `);
-  await db.exec(await migration('20261214120100_escape_email_html.sql'));
+  await db.exec(await migration('20261214230100_escape_email_html.sql'));
   await db.exec(`
     create trigger buyer_confirm after insert on public_egg_sale_bookings for each row execute function send_booking_confirmation_to_buyer();
     create trigger seller_message after insert on marketplace_messages for each row execute function notify_seller_on_marketplace_message();
@@ -79,7 +79,7 @@ describe('email HTML escaping', () => {
 
 describe('email escaping rollback', () => {
   it('restores the previous functions and drops html_escape', async () => {
-    await db.exec(await readFile(new URL('../../supabase/rollback/20261214120100_escape_email_html.rollback.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../../supabase/rollback/20261214230100_escape_email_html.rollback.sql', import.meta.url), 'utf8'));
     const { rows } = await db.query<{ n: number }>(`select count(*)::int n from pg_proc where proname='html_escape'`);
     expect(rows[0].n).toBe(0);
     await db.query(`insert into public_egg_sale_bookings(listing_id,seller_user_id,customer_name,customer_email,packs,total_price_sek)

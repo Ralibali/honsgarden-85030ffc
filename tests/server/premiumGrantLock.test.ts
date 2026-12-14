@@ -135,7 +135,7 @@ describe('before the lock migration', () => {
 describe('after the lock migration', () => {
   beforeAll(async () => {
     await as('postgres');
-    await db.exec(await migration('20261214120000_lock_premium_grants.sql'));
+    await db.exec(await migration('20261214230000_lock_premium_grants.sql'));
   });
 
   it('refuses anonymous and member calls to the internal grant functions', async () => {
@@ -206,7 +206,7 @@ describe('after the lock migration', () => {
 describe('after the reward and RPC migration', () => {
   beforeAll(async () => {
     await as('postgres');
-    await db.exec(await migration('20261214120300_restore_rewards_and_internal_rpcs.sql'));
+    await db.exec(await migration('20261214230300_restore_rewards_and_internal_rpcs.sql'));
   });
 
   it('extends premium when a member claims an achievement, up to seven days in total', async () => {
@@ -289,8 +289,8 @@ describe('rollback scripts', () => {
   it('apply cleanly in reverse order', async () => {
     await as('postgres');
     const rollback = (name: string) => readFile(new URL(`../../supabase/rollback/${name}`, import.meta.url), 'utf8');
-    await db.exec(await rollback('20261214120300_restore_rewards_and_internal_rpcs.rollback.sql'));
-    await db.exec(await rollback('20261214120000_lock_premium_grants.rollback.sql'));
+    await db.exec(await rollback('20261214230300_restore_rewards_and_internal_rpcs.rollback.sql'));
+    await db.exec(await rollback('20261214230000_lock_premium_grants.rollback.sql'));
     const { rows } = await db.query<{ n: number }>(`select count(*)::int n from pg_proc where proname='admin_set_premium'`);
     expect(rows[0].n).toBe(0);
     await as('service_role');
