@@ -1,0 +1,104 @@
+name: Hönsgården iOS simulator check
+on:
+  push:
+    branches: [codex/ios-3-simulator-check]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: macos-26
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Build the release for Simulator
+        run: |
+          set -euo pipefail
+          npm ci --registry=https://registry.npmjs.org/ --replace-registry-host=npm.mirrors.msh.team
+          npm run build
+          npm run native:sync:ios
+          node scripts/native-readiness.mjs --check
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath .mobile-build/simulator -jobs 3 \
+            CODE_SIGNING_ALLOWED=NO ARCHS="$(uname -m)" build -quiet
+      - name: Check startup and capture the bundled demo with sample data
+        run: |
+          set -euo pipefail
+          mkdir -p captures
+          real="$PWD/.mobile-build/simulator/Build/Products/Release-iphonesimulator/App.app"
+          id=$(plutil -extract CFBundleIdentifier raw "$real/Info.plist")
+          test "$id" = "se.honsgarden.app"
+          test "$(plutil -extract CFBundleVersion raw "$real/Info.plist")" = 3
+          codesign --force --deep --sign - "$real"
+          # Only the simulator copy gets a different start route. No credentials or real accounts.
+          demo="$RUNNER_TEMP/Demo.app"
+          ditto "$real" "$demo"
+          node - "$demo/capacitor.config.json" <<'NODE'
+          const fs = require('node:fs');
+          const file = process.argv[2];
+          const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+          if (config.server?.url) throw Error('Expected local app');
+          config.server = { ...config.server, appStartPath: '/demo' };
+          fs.writeFileSync(file, JSON.stringify(config));
+          NODE
+          codesign --force --deep --sign - "$demo"
+          cat > "$RUNNER_TEMP/read.swift" <<'SWIFT'
+          import Foundation
+          import Vision
+          let request = VNRecognizeTextRequest()
+          request.recognitionLevel = .accurate
+          request.automaticallyDetectsLanguage = true
+          let url = URL(fileURLWithPath: CommandLine.arguments[1])
+          try VNImageRequestHandler(url: url).perform([request])
+          for match in request.results ?? [] {
+              if let value = match.topCandidates(1).first { print(value.string) }
+          }
+          SWIFT
+          swiftc "$RUNNER_TEMP/read.swift" -o "$RUNNER_TEMP/read-screen"
+          xcrun simctl list devices available
+          for family in iphone ipad; do
+            udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          names = ["iPhone 17 Pro Max", "iPhone 16 Pro Max"] if sys.argv[1]=="iphone" else ["iPad Pro 13-inch", "iPad Air 13-inch", "iPad Pro (12.9-inch)"]
+          devices = json.load(sys.stdin)["devices"]
+          print(next(item["udid"] for name in names for key,rows in reversed(list(devices.items())) if "iOS-" in key for item in rows if item["name"].startswith(name)))' "$family")
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl ui "$udid" appearance light
+            xcrun simctl status_bar "$udid" override --time 09:41 --batteryState charged --batteryLevel 100 || true
+            for screen in launch demo; do
+              bundle="$real"
+              if [ "$screen" = demo ]; then bundle="$demo"; fi
+              xcrun simctl install "$udid" "$bundle"
+              xcrun simctl launch "$udid" "$id" -AppleLanguages '(sv)' -AppleLocale sv_SE
+              file="captures/$family-$screen.png"
+              for delay in 10 12 16; do
+                sleep "$delay"
+                xcrun simctl io "$udid" screenshot "$file"
+                "$RUNNER_TEMP/read-screen" "$file" > "$file.txt"
+                if test "$(wc -l < "$file.txt")" -ge 6; then break; fi
+              done
+              sips -g pixelWidth -g pixelHeight "$file"
+              cat "$file.txt"
+              xcrun simctl terminate "$udid" "$id" || true
+              xcrun simctl uninstall "$udid" "$id"
+            done
+            xcrun simctl shutdown "$udid"
+          done
+          for family in iphone ipad; do
+            test "$(wc -l < "captures/$family-launch.png.txt")" -ge 6
+            grep -Ei 'dagbok|lillg.rden|exempeldata' "captures/$family-demo.png.txt"
+          done
+      - name: Save simulator evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: honsgarden-ios-3-simulator
+          path: captures/
+          if-no-files-found: warn
+          retention-days: 14
