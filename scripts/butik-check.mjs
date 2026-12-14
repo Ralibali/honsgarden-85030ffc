@@ -28,6 +28,18 @@ try{
     console.log(JSON.stringify({geometry,imageOK}));
     assert.ok(geometry.every(([,w,sw,h])=>w>0&&sw<=w+2&&h>0));
     assert.ok(imageOK,'Juice hero asset');
+    const productLink=p.locator('article h3 a').first();
+    const href=await productLink.getAttribute('href');
+    assert.equal(href,'/butik/vara/'+theme.products[0].sku+'?forhandsvisa=1');
+    await productLink.click();
+    await p.locator('dialog .detail').waitFor();
+    assert.ok(p.url().endsWith(href));
+    await p.reload();
+    await p.locator('dialog .detail').waitFor();
+    assert.equal(await p.locator('dialog .detail h2').textContent(),theme.products[0].name);
+    assert.equal(await p.locator('script[type="application/ld+json"]').count(),0);
+    await p.keyboard.press('Escape');
+    await p.locator('dialog').waitFor({state:'detached'});
     const q=p.locator('input[aria-label="Sök i butiken"]');
     await q.fill('osannolik-varunamn');
     assert.equal(await p.locator('.product-card').count(),0);

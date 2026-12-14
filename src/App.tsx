@@ -219,6 +219,7 @@ const AppRoutes = () => (
         <Route path="/butik/villkor" element={<ShopPublic />} />
         <Route path="/butik/angra" element={<ShopPublic />} />
         <Route path="/butik/integritet" element={<ShopPublic />} />
+        <Route path="/butik/vara/:sku" element={<ShopPublic />} />
         <Route path="/butik/:slug" element={<Navigate to="/butik" replace />} />
 
 

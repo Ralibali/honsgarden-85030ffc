@@ -43,7 +43,7 @@ export default function Store(){
   useEffect(()=>{
     const old=document.title;document.title="Butik · "+theme.name;
     const link=document.createElement("link");link.rel="stylesheet";if(sample){link.href=theme.font;document.head.append(link);}
-    const robots=document.createElement("meta");robots.name="robots";robots.content="noindex,follow";document.head.append(robots);
+    const robots=document.createElement("meta");robots.name="robots";robots.dataset.shop="true";robots.content="noindex,follow";document.head.append(robots);
     return ()=>{link.remove();robots.remove();document.title=old;};
   },[]);
   return <div ref={mount}>{shadow&&createPortal(<><style>{design+layout+(sample?"":'.hons{--heading:"DM Serif Display",Georgia,serif;font-family:"Fira Sans",Arial,sans-serif}.hons .display-heading{font-family:var(--heading)}')}</style><Shop/></>,shadow)}</div>;
@@ -83,6 +83,9 @@ function Withdrawal({number,preview,done}:{number?:number;preview:boolean;done:(
 function Shop(){
   const preview=sample;
   const entry=location.pathname.replace(/\/$/,"").split("/").pop();
+  const [missing,unavailable]=useState(false);
+  const initialProduct=useRef<string|undefined>(location.pathname.match(/^\/butik\/vara\/([a-z0-9_-]+)\/?$/i)?.[1]);
+  const productUrl=(item:Product)=>"/butik/vara/"+encodeURIComponent(item.sku)+(preview?"?forhandsvisa=1":"");
   const [accepted,accept]=useState(false);
   const [withdrawn,register]=useState(false);
   const [data,setData]=useState<Catalog | undefined>(()=>preview?{opened:true,test:true,products:theme.products,settings:{shipping:5900,free:49900,delivery:"Simulerad leverans inom Sverige"}}:undefined),[error,fail]=useState("");
@@ -127,6 +130,40 @@ function Shop(){
     }
     void poll();return ()=>{alive=false;clearTimeout(timer);};
   },[orderId,cartKey,preview]);
+  useEffect(()=>{
+    if(!data?.opened||!initialProduct.current)return;
+    const target=data.products.find(p=>p.sku===initialProduct.current);
+    initialProduct.current=undefined;
+    if(!target){unavailable(true);return;}
+    pick(target);setPanel("product");
+  },[data]);
+  useEffect(()=>{
+    if(!data?.opened||location.protocol==="file:"||initialProduct.current||orderId)return;
+    const current=panel==="product"?product:undefined;
+    if(current)history.replaceState(history.state,"",productUrl(current));
+    else if(location.pathname.startsWith("/butik/vara/")&&!missing&&!location.hash)
+      history.replaceState(history.state,"","/butik"+(preview?"?forhandsvisa=1":""));
+    const old=document.title;
+    document.title=current?current.name+" · Hönsgården":"Butik · Hönsgården";
+    const live=!preview&&!data.test&&!missing&&["honsgarden.se","www.honsgarden.se"].includes(location.hostname)
+      &&(location.pathname==="/butik"||!!current);
+    const robots=document.querySelector<HTMLMetaElement>('meta[data-shop="true"]');
+    if(robots)robots.content=live?"index,follow":"noindex,follow";
+    const canonical=document.createElement("link");
+    const structured=document.createElement("script");structured.type="application/ld+json";
+    if(live){
+      canonical.rel="canonical";canonical.href="https://honsgarden.se"+(current?productUrl(current):"/butik");
+      document.head.append(canonical);
+      if(current){
+        structured.textContent=JSON.stringify({"@context":"https://schema.org","@type":"Product",
+          name:current.name,sku:current.sku,image:current.images,description:current.description,
+          offers:{"@type":"Offer",url:canonical.href,price:(current.price_ore/100).toFixed(2),priceCurrency:"SEK",
+            availability:"https://schema.org/"+(!current.stock?"OutOfStock":current.mode==="stock"?"InStock":"BackOrder")}});
+        document.head.append(structured);
+      }
+    }
+    return ()=>{document.title=old;structured.remove();canonical.remove();};
+  },[data,panel,product,missing,preview,orderId]);
   const products=data?.products||[];
   const s:Settings={seller:"aurora media AB",reg:"559272-0220",address:"Stjärnorp Skolan 1, 585 78 Vreta Kloster",email:"info@auroramedia.se",shipping:5900,free:49900,...data?.settings};
   const policy=s.notice||"När du handlar i Hönsgården är aurora media AB, 559272-0220, Stjärnorp Skolan 1, 585 78 Vreta Kloster, personuppgiftsansvarig för butikens behandling. Frågor och rättigheter hanteras via info@auroramedia.se.\n\nNär du beställer\nVi behöver namn, e-post, leveransadress, vad du beställt och betalningens referens för att kunna ingå och fullgöra köpet, leverera, skicka orderbesked och hantera returer. Utan de uppgifter som behövs kan vi inte genomföra köpet. Skriv inte in privata uppgifter i eventuell märktext. Du behöver inget medlemskonto. Vi använder inte orderuppgifterna för reklam eller automatiska beslut om dig.\n\nBetalning och leverans\nStripe hanterar kortuppgifterna på sin betalsida. Vi sparar inte ditt kortnummer. Stripe kan också behandla data för egna ändamål enligt sin integritetspolicy på stripe.com/privacy. PostNord får nödvändiga leveransuppgifter. Vi använder Lovable och Supabase för drift och orderlagring, Vercel för webbplatsen och Resend för ordermejl. Vi lämnar vid behov bokföringsuppgifter till redovisningsleverantör och myndigheter för att uppfylla lagkrav.\n\nLagring och skydd\nVarukorgen sparas i din flik för att du ska kunna slutföra köpet. Favoriter finns bara i sidans minne. Vi använder en kortlivad kod baserad på nätverksadressen för att begränsa missbruk av kassan. Vårt berättigade intresse är att hålla butiken tillgänglig och skydda kunders order. Koderna rensas inom ett dygn. Vi tar bort egna texter ur utgångna reservationer. Vi behöver orderuppgifter för avtal, reklamation och för att tillvarata vårt berättigade intresse att hantera rättsliga anspråk. Vi går igenom avslutade order för gallring efter tre år och två månader. Pågående ärenden kan behöva sparas tills de avslutas. Bokföringsunderlag bevaras enligt lag i sju år efter det kalenderår då räkenskapsåret avslutades.\n\nOm en leverantör behandlar uppgifter utanför EU/EES måste det finnas stöd för överföringen. Du kan kontakta oss för uppgifter om mottagare, skyddsåtgärder och kopior av tillämpliga garantier.\n\nDina rättigheter\nDu kan begära tillgång, rättelse, radering, begränsning och i tillämpliga fall få ut dina uppgifter för flytt. Du kan invända mot behandling som bygger på berättigat intresse. Vi kan behöva kontrollera din identitet och ibland måste vi behålla uppgifter enligt lag. Du kan klaga hos Integritetsskyddsmyndigheten på www.imy.se.";
@@ -146,7 +183,7 @@ function Shop(){
   const count=cart.reduce((n,l)=>n+l.quantity,0);
   const personal=products.find(p=>p.prompt&&p.stock>0&&p.category==="Skyltar")||products.find(p=>p.prompt&&p.stock>0);
   function open(p:Product,addon=false){
-    pick(p);up(addon);quantity(1);showImage(0);personalize("");backTo(panel==="cart"?"cart":panel==="product"?resume:"");fail("");setPanel("product");
+    unavailable(false);pick(p);up(addon);quantity(1);showImage(0);personalize("");backTo(panel==="cart"?"cart":panel==="product"?resume:"");fail("");setPanel("product");
   }
   function change(items:Item[]){accept(false);setCart(items);write(cartKey,items);write(cartKey+".id","");fail("");}
   function add(p:Product,q=1,text="",addon=false){
@@ -220,6 +257,7 @@ function Shop(){
         <select aria-label="Kategori" value={category} onChange={e=>filter(e.target.value)}><option value="all">Alla kategorier</option>{[...new Set(products.map(p=>p.category))].map(c=><option key={c}>{c}</option>)}</select>
         <select aria-label="Sortera" value={sort} onChange={e=>sortBy(e.target.value as ShopSort)}><option value="featured">Utvalt</option><option value="price_asc">Lägst pris</option><option value="price_desc">Högst pris</option></select>
       </div>
+      {missing&&<p role="status">Den länkade varan finns inte i sortimentet just nu. Du hittar andra varor här nedanför.</p>}
       {!filtered.length&&<p role="status">Inga varor att visa. <button className="under" onClick={reset}>Visa hela sortimentet</button></p>}
       <div className={(hen?"product-grid-4":garden?"product-grid":"bestsellers-grid")+" shelf-grid"}>
       {filtered.map((p,i)=><article key={p.sku} className={"product-card is-visible "+(hen?["bg-lilac","bg-peach","bg-ivory","bg-sage"][i%4]:"")}>
@@ -227,7 +265,7 @@ function Shop(){
         <button className="like tool" aria-label={"Spara "+p.name} aria-pressed={saved.includes(p.sku)} onClick={()=>like(p)}><Heart size={18} fill={saved.includes(p.sku)?"currentColor":"none"}/></button>
         <div className={(hen?"card-body":garden?"product-card__info":"product-info")+" copy"}>
           <small>{p.variant||p.category}</small>
-          <h3 className={hen?"card-title":garden?"product-card__name":"product-name"}><button onClick={()=>open(p)}>{p.name}</button></h3>
+          <h3 className={hen?"card-title":garden?"product-card__name":"product-name"}><a href={productUrl(p)} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){e.preventDefault();open(p);}}}>{p.name}</a></h3>
           <span>{money(p.price_ore)}</span>
           <button className={hen?"btn-card":garden?"pill pill--black":"product-add-btn"} disabled={stock(p)<=0} onClick={()=>p.prompt||p.group?open(p):add(p)}>{!p.stock?"Slutsåld":stock(p)<=0?"Alla i korgen":p.prompt?"Anpassa":p.group?"Välj variant":"Lägg i varukorg"}</button>
         </div>
