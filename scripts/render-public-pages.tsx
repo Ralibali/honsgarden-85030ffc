@@ -5,6 +5,8 @@ import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import Prices from '../src/pages/Prices';
 import About from '../src/pages/About';
+import Integritet from '../src/pages/Integritet';
+import Terms from '../src/pages/Terms';
 import LandingNavbar from '../src/components/LandingNavbar';
 import LandingFooter from '../src/components/LandingFooter';
 import LandingHomeContent from '../src/components/landing/LandingHomeContent';
@@ -83,4 +85,13 @@ export function renderPublicAbout(): string {
 /** Render the same home content before the client starts, including its single preview. */
 export function renderHomeIntroduction(): string {
   return render('/', <LandingHomeContent />);
+}
+
+/** Reuse the in-app policy and terms for clients that cannot execute JavaScript. */
+export function renderStorePolicies(): Record<string, string> {
+  const policies = { '/integritet': Integritet, '/terms': Terms };
+  return Object.fromEntries(Object.entries(policies).map(([path, Page]) => [
+    path,
+    render(path, <I18nextProvider i18n={swedishPublicTranslations()}><main id="main-content"><Page /></main></I18nextProvider>),
+  ]));
 }

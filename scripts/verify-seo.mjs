@@ -19,10 +19,23 @@ const required = [
   "dist/honsraser-lista/index.html",
   "dist/salja-agg/index.html",
   "dist/demo/index.html",
+  "dist/integritet/index.html",
+  "dist/terms/index.html",
 ];
 
 for (const file of required) {
   if (!existsSync(file)) throw new Error(`SEO-build saknar ${file}`);
+}
+
+// Both URLs are used by App Store Connect and must work before the SPA boots.
+for (const [route, heading] of [['integritet', 'Integritetspolicy'], ['terms', 'Användarvillkor']]) {
+  const html = readFileSync(`dist/${route}/index.html`, 'utf8');
+  const body = extractRootInnerHtml(html);
+  if (extractH1Texts(body)[0] !== heading || !body.includes('Personuppgiftsansvarig') ||
+      !body.includes('mailto:info@auroramedia.se') || !html.includes('name="robots" content="noindex') ||
+      !html.includes(`rel="canonical" href="https://honsgarden.se/${route}"`)) {
+    throw new Error(`Fel innehåll eller metadata för /${route} utan JavaScript`);
+  }
 }
 
 const sitemap = readFileSync("dist/sitemap.xml", "utf8");
