@@ -1,3 +1,4 @@
+button{font:inherit;border:0;background:none;color:inherit;padding:0;cursor:pointer}h1,h2,h3,p{margin:0}
 :host{display:block;min-height:100svh;width:100%;isolation:isolate;text-align:left;overflow-x:clip}
 .store{--ink:#181915;--surface:#fff;--highlight:#e9e9e5;--heading:inherit;--curve:10px;overflow-wrap:anywhere}
 .hons{--surface:var(--cream);--highlight:var(--yellow);--curve:16px;--heading:"Lilita One",sans-serif}
@@ -90,3 +91,40 @@
  .store .foot{flex-direction:column;align-items:flex-start}.top .tool{gap:3px}
 }
 @media(prefers-reduced-motion:no-preference){.panel[open]{animation:enter-shop .22s ease-out}@keyframes enter-shop{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}}
+
+.store .top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid #0001}
+.shelf{scroll-margin-top:84px}
+.hons .hero-content{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;padding:0 12px clamp(36px,6svh,78px)}
+.hons .hero:after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(transparent,#261400a8);pointer-events:none}
+.hons .hero-title{color:var(--ivory);text-shadow:0 2px 18px #24171555;font-size:clamp(34px,5.5vw,84px)}
+.hons .hero-cta-wrap{margin-top:12px}
+.hons .hero-title-mask{width:100%;padding:4px 0}
+.hons .btn-hero{font-weight:700;min-height:50px;padding:12px 28px}
+.hons .product-card{border:1px solid #0001}
+.agility .hero{justify-content:flex-start;align-items:flex-end}
+.agility .hero-img{object-position:70% 38%}
+.agility .hero-scrim{background:linear-gradient(65deg,#0f0b09be,transparent 70%)}
+.agility .hero-text{position:relative;z-index:1;margin:0 5% 5%;max-width:48%;color:white}
+.agility .hero-text h1{font:400 clamp(44px,5.3vw,86px)/1.08 var(--heading);letter-spacing:-.055em;max-width:12em;text-wrap:balance}
+.agility .hero-text p{margin:18px 0 26px;line-height:1.55;font-size:18px}
+.agility .hero-actions{gap:12px;padding:0;justify-content:flex-start}
+.agility .hero-actions .btn-dark{background:var(--accent-orange);color:#110f0d;font-weight:700}
+.store .actions .tool,.store .foot button,.store .read,.store .buy button:not(.primary),.store .copy h3 button{background:transparent}
+.store .copy>button{margin-top:auto}
+.hons .shelf-grid:has(>article:nth-child(6):last-child),.agility .shelf-grid:has(>article:nth-child(6):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.store .copy>h3{font-weight:600}
+.store .panel button:not(.primary):not(.outline){color:inherit}
+.store .panel .primary{font-weight:600}
+@media(max-width:980px){
+ .hons .shelf-grid:has(>article:nth-child(6):last-child),.agility .shelf-grid:has(>article:nth-child(6):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .hons .hero-title{font-size:9.1vw}.hons .hero-cta-wrap{margin-top:6px}
+ .agility .hero-img{object-position:76% 32%}.agility .hero-scrim{background:linear-gradient(0deg,#0a0706cf,transparent 72%)}
+ .agility .hero-text{max-width:100%;margin:0;padding:0 18px 28px}.agility .hero-text h1{font-size:clamp(34px,10vw,50px);line-height:1.12}
+ .agility .hero{min-height:440px;height:60svh}
+ .agility .hero-actions{flex-direction:row;gap:8px;flex-wrap:wrap}
+ .agility .hero-actions .btn{min-width:0;height:46px;padding:0 14px;font-size:12px}
+ .agility .hero-text p{font-size:15px;margin:12px 0 18px}
+ .store .thumb{width:55px;height:64px}.store .pair .outline{font-size:13px}
+}

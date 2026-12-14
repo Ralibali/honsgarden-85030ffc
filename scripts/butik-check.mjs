@@ -19,7 +19,7 @@ try{
     await p.route('**/butik',route=>{requests++;return route.abort()});
     await p.goto(server.resolvedUrls.local[0]+'?forhandsvisa=1',{waitUntil:'domcontentloaded'});
     await p.locator('.shelf').waitFor();
-    await p.locator('.hero img').evaluate(img=>img.decode().catch(()=>{}));
+    await p.locator('.store img').evaluateAll(async imgs=>{for(const img of imgs)img.loading="eager";await Promise.all(imgs.map(img=>img.decode()));await document.fonts.ready;});
     await p.screenshot({path:width+'-start.png',fullPage:true});
     // Only the isolated, synthetic, read-only example site is loaded in this job.
     if(process.env.SHOP_REVIEW==='sample'){
@@ -49,6 +49,10 @@ try{
     await p.locator('.pair .outline').first().click();
     await p.getByText('Varukorg (2)',{exact:true}).waitFor();
     await p.screenshot({path:width+'-cart.png'});
+    if(width===375&&process.env.SHOP_REVIEW==='sample'){
+      const small=(await p.screenshot({type:'jpeg',quality:55})).toString('base64');
+      for(const row of small.match(/.{1,4096}/g))console.log('SHOP_REVIEW_CART '+row);
+    }
     await p.keyboard.press('Escape');
     await p.getByRole('button',{name:'Anpassa',exact:true}).first().click();
     await p.locator('dialog textarea').fill('Saga');

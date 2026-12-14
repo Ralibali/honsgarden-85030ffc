@@ -102,7 +102,7 @@ function Shop(){
   const total=subtotal+shipping;
   const stale=cart.some(l=>{const p=products.find(y=>y.sku===l.sku);return !p||stock(p)<0||!!p.prompt!==!!l.text;});
   const count=cart.reduce((n,l)=>n+l.quantity,0);
-  const personal=products.find(p=>p.prompt&&p.stock>0);
+  const personal=products.find(p=>p.prompt&&p.stock>0&&p.category==="Skyltar")||products.find(p=>p.prompt&&p.stock>0);
   function open(p:Product,addon=false){
     pick(p);up(addon);quantity(1);showImage(0);personalize("");backTo(panel==="cart"?"cart":panel==="product"?resume:"");fail("");setPanel("product");
   }
@@ -162,13 +162,12 @@ function Shop(){
         <div className="hero__copy"><p className="hero__eyebrow is-loaded">Odlingsbutiken</p><h1 className="hero__title">{title}</h1><p className="hero__body is-loaded">{s.intro||theme.intro}</p>
           <div className="hero__cta-wrap is-loaded"><button className="pill pill--black" onClick={()=>go()}>SE SORTIMENTET</button></div></div></>:
       <><img className="hero-img" src={s.cover||theme.hero} alt=""/>
-      {hen?<div className="hero-content"><div className="hero-title-mask"><h1 className="display-heading hero-title">{title}</h1></div>
+      {hen?<div className="hero-content"><div className="hero-title-mask"><h1 className="display-heading hero-title">{title}</h1></div>{s.intro&&<p style={{color:"white",margin:8}}>{s.intro}</p>}
         <div className="hero-cta-wrap"><button className="btn btn-hero" onClick={()=>go()}>Till butiken</button></div></div>:
-        <><div className="hero-scrim"/><div className="hero-actions"><button className="btn btn-dark" onClick={()=>go()}>VISA ALLT</button>{personal&&<button className="btn btn-outline-white" onClick={()=>open(personal)}>PERSONALISERA</button>}</div></>}
+        <><div className="hero-scrim"/><div className="hero-text"><h1>{title}</h1><p>{s.intro||theme.intro}</p><div className="hero-actions"><button className="btn btn-dark" onClick={()=>go()}>VISA ALLT</button>{personal&&<button className="btn btn-outline-white" onClick={()=>open(personal)}>PERSONALISERA</button>}</div></div></>}
       </>}
     </section>
     <section className="shelf" ref={shelf} aria-label="Sortiment">
-      {brand==="agility"&&<div className="intro-section"><h1 className="intro-heading">{title}</h1><p className="intro-copy">{s.intro||theme.intro}</p></div>}
       <h2 className={hen?"display-heading":""}>{onlySaved?"Dina favoriter":"I butiken"}</h2>
       <div className="filters">
         <label><Search size={18}/><input ref={input} type="search" aria-label="Sök i butiken" placeholder="Sök i butiken" list="suggest" value={query} onChange={e=>search(e.target.value)}/></label>
