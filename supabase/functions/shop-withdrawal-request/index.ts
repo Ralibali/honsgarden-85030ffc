@@ -2,6 +2,8 @@
 // Använder service_role internt. Strikt CORS via _shared/cors.ts.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { evaluateCors, jsonResponse } from "../_shared/cors.ts";
+import { requestIp } from "../_shared/mapListingPrivate.ts";
+import { withdrawalRateLimitAllows } from "../_shared/withdrawalRateLimit.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -64,20 +66,15 @@ Deno.serve(async (req) => {
   })();
   if (!enabled) return jsonResponse({ error: "withdrawal_disabled" }, 503, cors.headers);
 
-  // Enkel rate limiting via rate_limits-tabellen (best effort).
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const rlKey = `withdrawal:${action}:${ip}`;
-  try {
-    const now = new Date();
-    const windowStart = new Date(now.getTime() - 10 * 60_000).toISOString();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { count } = await (supabase as any)
-      .from("rate_limits").select("id", { head: true, count: "exact" })
-      .eq("key", rlKey).gte("created_at", windowStart);
-    if ((count ?? 0) >= 20) return jsonResponse({ error: RATE_LIMIT_ERROR }, 429, cors.headers);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any).from("rate_limits").insert({ key: rlKey, created_at: now.toISOString() });
-  } catch { /* rate_limits table may not exist – ignore */ }
+  const limiter = {
+    rpc: async (fn: string, args: Record<string, unknown>) => await supabase.rpc(fn, args),
+  };
+  const allowed = await withdrawalRateLimitAllows(limiter, {
+    action,
+    ip: requestIp(req),
+    orderNumber: normalizeOrderNumber(body.order_number),
+  });
+  if (!allowed) return jsonResponse({ error: RATE_LIMIT_ERROR }, 429, cors.headers);
 
   if (action === "lookup") {
     const email = normalizeEmail(body.email);

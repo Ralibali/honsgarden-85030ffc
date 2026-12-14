@@ -25,10 +25,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  );
+  const supabase = serviceClient();
 
   const { data: claimed, error: claimErr } = await supabase.rpc('claim_egg_notifications', { p_limit: 25 });
   if (claimErr) {
@@ -62,7 +59,16 @@ Deno.serve(async (req) => {
   });
 });
 
-type Sb = ReturnType<typeof createClient>;
+function serviceClient() {
+  return createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  );
+}
+
+// The client as created above. ReturnType<typeof createClient> alone resolves
+// to an untyped schema in which no table or rpc accepts arguments.
+type Sb = ReturnType<typeof serviceClient>;
 type Notif = { id: string; listing_id: string | null; kind: string; destination: string | null; data: Record<string, unknown> };
 
 async function handle(supabase: Sb, n: Notif): Promise<boolean> {
