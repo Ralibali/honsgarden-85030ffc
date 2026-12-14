@@ -8,7 +8,7 @@ await writeFile('index.html','<meta name="viewport" content="width=device-width,
 await writeFile('check.tsx','import {createRoot} from "react-dom/client"; import Store from "./src/butik/Store"; createRoot(document.querySelector("#root")!).render(<Store/>);');
 const server=await createServer({esbuild:{jsx:'automatic'},server:{host:'127.0.0.1'}});
 await server.listen();
-const browser=await chromium.launch();
+const browser=await chromium.launch({channel:'chrome'});
 try{
   for(const width of [375,1440]){
     const p=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
@@ -23,7 +23,11 @@ try{
     await p.screenshot({path:width+'-start.png',fullPage:true});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.equal(await p.locator('.product-card').count(),theme.products.length);
-    assert.ok(await p.locator('.hero img').evaluate(i=>i.naturalWidth>0),'Juice hero asset');
+    const imageOK=await p.locator('.hero img').evaluate(i=>i.naturalWidth>0);
+    const geometry=await p.locator('.store').evaluate(el=>[...el.querySelectorAll('.top,.hero,.hero button,.product-card,.copy>button')].map(e=>[e.className,e.clientWidth,e.scrollWidth,e.clientHeight,getComputedStyle(e).opacity]));
+    console.log(JSON.stringify({geometry,imageOK}));
+    assert.ok(geometry.every(([,w,sw,h])=>w>0&&sw<=w+2&&h>0));
+    assert.ok(imageOK,'Juice hero asset');
     const q=p.getByRole('searchbox');
     await q.fill('osannolik-varunamn');
     assert.equal(await p.locator('.product-card').count(),0);
