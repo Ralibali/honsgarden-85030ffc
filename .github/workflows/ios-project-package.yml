@@ -1,0 +1,44 @@
+name: Hönsgården iOS release assets
+on:
+  push:
+    branches: [codex/ios-3-project-package]
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 46161a294151018b3eab68442dbc259c6aebb573
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Sync production web resources for Xcode
+        run: |
+          set -euo pipefail
+          npm ci --registry=https://registry.npmjs.org/ --replace-registry-host=npm.mirrors.msh.team
+          npm run build
+          npm run native:sync:ios
+          node scripts/native-readiness.mjs --check
+          test "$(git rev-parse HEAD)" = "46161a294151018b3eab68442dbc259c6aebb573"
+          grep -q 'NSLocationWhenInUseUsageDescription' ios/App/App/Info.plist
+          mkdir -p swift-artifacts
+          for framework in Capacitor Cordova; do
+            file="https___github_com_ionic_team_capacitor_swift_pm_releases_download_8_4_3_${framework}_xcframework_zip"
+            curl --fail --location --retry 2 -o "swift-artifacts/$file" "https://github.com/ionic-team/capacitor-swift-pm/releases/download/8.4.3/$framework.xcframework.zip"
+            if [[ "$framework" == Capacitor ]]; then sha=28a09b11d71c89077cb415be6a40cc743b8e494e70f4689b9f642d4a3f467081; else sha=7e5fd842b4bb2654b04e0cabfc88d9aa68aa63793db52b0ead5d7712b8b6de2c; fi
+            echo "$sha  swift-artifacts/$file" | sha256sum --check
+          done
+          COPYFILE_DISABLE=1 tar -czf ios-3-project.tar.gz swift-artifacts ios node_modules/@capacitor/{app,browser,camera,haptics,push-notifications} node_modules/@capawesome/capacitor-apple-sign-in node_modules/@capgo/native-purchases
+          sha256sum ios-3-project.tar.gz
+      - name: Save project with synced public assets for local Xcode signing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: honsgarden-ios-3-project
+          path: ios-3-project.tar.gz
+          if-no-files-found: error
+          retention-days: 7
