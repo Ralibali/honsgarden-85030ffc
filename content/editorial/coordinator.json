@@ -12,6 +12,21 @@
   "run_deadline_minutes": 45,
   "new_paid_model_calls": false,
   "automatic_operations": ["create"],
+  "required_migrations": ["0006_editorial_control", "0007_editorial_review_gate"],
+  "review": {
+    "required": true,
+    "separate_worker": true,
+    "max_rounds": 3,
+    "checklist": ["facts", "sources", "search_intent", "language", "internal_links", "affiliate_links", "metadata"],
+    "may_be_not_applicable": ["affiliate_links"]
+  },
+  "roles": {
+    "planner": "plan",
+    "writer": "claim, set_plan, submit",
+    "reviewer": "claim_review, review",
+    "publisher": "claim, begin, receipt database_written",
+    "verifier": "receipt deployed, live_verified"
+  },
   "sites": [
     {
       "site": "honsgarden",
