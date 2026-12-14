@@ -76,6 +76,37 @@ describe('community API', () => {
     await expect(fetchCommunityPosts(null, userId)).rejects.toEqual({ message: 'Unavailable' });
   });
 
+  it('counts replies and likes beyond the PostgREST 1,000-row cap across the feed', async () => {
+    const secondPost = '10000000-0000-4000-8000-000000000002';
+    enqueue('community_posts', { data: [{ id: postId }, { id: secondPost }], error: null });
+    enqueue('community_reactions',
+      { data: Array.from({ length: 1000 }, () => ({ post_id: postId, user_id: 'other', reaction_type: 'like' })), error: null },
+      { data: [{ post_id: secondPost, user_id: userId, reaction_type: 'like' }, { post_id: postId, user_id: userId, reaction_type: 'other' }], error: null });
+    enqueue('community_comments',
+      { data: Array.from({ length: 1000 }, () => ({ post_id: postId })), error: null },
+      { data: [{ post_id: secondPost }, { post_id: secondPost }], error: null });
+
+    expect(await fetchCommunityPosts(null, userId)).toEqual([
+      { id: postId, likes: 1000, comments: 1000, liked: false },
+      { id: secondPost, likes: 1, comments: 2, liked: true },
+    ]);
+    for (const table of ['community_reactions', 'community_comments']) {
+      const pages = calls.filter(call => call.table === table);
+      expect(pages.map(page => page.range)).toEqual([[0, 999], [1000, 1999]]);
+      expect(pages.every(page => page.orders.length === 1 && (page.orders[0] as unknown[])[0] === 'id')).toBe(true);
+      expect(pages.every(page => page.filters[0][0] === 'post_id')).toBe(true);
+    }
+  });
+
+  it('rejects partial feed totals when a later count page fails', async () => {
+    enqueue('community_posts', { data: [{ id: postId }], error: null });
+    enqueue('community_reactions', { data: [], error: null });
+    enqueue('community_comments',
+      { data: Array.from({ length: 1000 }, () => ({ post_id: postId })), error: null },
+      { data: null, error: { message: 'Second page failed' } });
+    await expect(fetchCommunityPosts(null, userId)).rejects.toEqual({ message: 'Second page failed' });
+  });
+
   it('paginates only the chosen post in a stable newest-first order', async () => {
     enqueue('community_comments', { data: [reply], error: null, count: 31 });
     expect(await fetchCommunityReplies(postId, 30)).toEqual({ replies: [reply], total: 31, offset: 30 });

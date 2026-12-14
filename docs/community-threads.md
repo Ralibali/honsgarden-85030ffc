@@ -5,6 +5,7 @@ The comment button opens `/app/community?post=<uuid>`. The thread is read indepe
 ## Runtime behavior
 
 - Replies use the existing `community_comments` table through the normal authenticated Supabase client. They load in pages of 30, newest first. Errors remain distinct from an empty thread.
+- Feed totals page through all matching replies and reactions with the existing `selectAll` helper and stable ID ordering; the PostgREST 1,000-row cap does not silently truncate the counts.
 - The composer verifies the active account, trims text, limits it to 2,000 characters, prevents concurrent submissions and retains the draft and request ID on a retry. A duplicate-key response is reconciled only against the same comment ID, post, author and content.
 - Query caches and the composer are scoped to the current account and post. A parent post that is missing or hidden by RLS does not expose a reply form or initiate reply reads.
 - Only a post's author can select one helpful answer. Other members can read that selection while they can read its parent post. The selected reply is shown above the paginated replies, including when it is on an older page.

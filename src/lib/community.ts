@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
+import { selectAll } from '@/lib/selectAll';
 
 export const COMMUNITY_REPLY_MAX_LENGTH = 2000;
 export const COMMUNITY_REPLY_PAGE_SIZE = 30;
@@ -40,8 +41,8 @@ export async function fetchCommunityPosts(group: string | null, userId: string):
 
   const ids = posts.map(post => post.id);
   const [reactions, comments] = await Promise.all([
-    supabase.from('community_reactions').select('post_id,user_id,reaction_type').in('post_id', ids),
-    supabase.from('community_comments').select('post_id').in('post_id', ids),
+    selectAll(() => supabase.from('community_reactions').select('post_id,user_id,reaction_type').in('post_id', ids).order('id')),
+    selectAll(() => supabase.from('community_comments').select('post_id').in('post_id', ids).order('id')),
   ]);
   // A failed read is not a reliable count of zero replies or likes.
   if (reactions.error) throw reactions.error;
