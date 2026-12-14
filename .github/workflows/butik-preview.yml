@@ -1,7 +1,7 @@
 name: Butik · mobil och dator
 on:
   pull_request:
-    paths: ['src/butik/**','src/lib/shop/search.ts','scripts/butik-check.mjs','.github/workflows/butik-preview.yml']
+    paths: ['src/butik/**','src/lib/shop/search.ts','scripts/butik-check.mjs','scripts/butik-photos.mjs','.github/workflows/butik-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,3 +35,29 @@ jobs:
             /tmp/butik/*.png
             /tmp/butik/butik-*.html
           retention-days: 30
+
+  photos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Kontrollera och paketera produktfoton
+        run: |
+          mkdir -p /tmp/butikfoto/src/butik
+          cp src/butik/photoSources.json src/butik/theme.json /tmp/butikfoto/src/butik/
+          cp scripts/butik-photos.mjs /tmp/butikfoto/
+          cd /tmp/butikfoto
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund --save-exact sharp@0.34.5
+          node butik-photos.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: butik-foton
+          path: /tmp/butikfoto/photos/
+          retention-days: 3
