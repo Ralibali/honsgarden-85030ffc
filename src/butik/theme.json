@@ -1,0 +1,143 @@
+{
+  "channel": "hons",
+  "name": "Hönsgården",
+  "font": "https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&family=Lilita+One&display=swap",
+  "hero": "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/0.jpg",
+  "band": "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/5.jpg",
+  "title": "Allt för dina höns",
+  "intro": "För äggen du tar in och dem du skickar vidare.",
+  "focus": "Ge äggboden ditt namn",
+  "caption": "Sätt gårdens namn på etiketter och skyltar.",
+  "products": [
+    {
+      "sku": "hons-0",
+      "variant": "",
+      "group": "",
+      "description": "En kartong för sex ägg. Välj mellan gult och lila i sortimentet.",
+      "sort_order": 0,
+      "featured": true,
+      "name": "Äggkartong, 10-pack",
+      "category": "Förpackning",
+      "price_ore": 3900,
+      "images": [
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/1.jpg",
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/6.jpg"
+      ],
+      "prompt": "",
+      "lead": "Lagervara",
+      "mode": "stock",
+      "stock": 6,
+      "related": [
+        "hons-1"
+      ]
+    },
+    {
+      "sku": "hons-1",
+      "variant": "",
+      "group": "",
+      "description": "Ett litet hönsmotiv till din äggförsäljning.",
+      "sort_order": 1,
+      "featured": true,
+      "name": "Äggstämpel",
+      "category": "Märkning",
+      "price_ore": 7900,
+      "images": [
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/2.jpg"
+      ],
+      "prompt": "",
+      "lead": "Lagervara",
+      "mode": "stock",
+      "stock": 6,
+      "related": [
+        "hons-0"
+      ]
+    },
+    {
+      "sku": "hons-2",
+      "variant": "",
+      "group": "",
+      "description": "Skriv gårdsnamnet och förhandsgranska texten innan du lägger etiketterna i varukorgen.",
+      "sort_order": 2,
+      "featured": true,
+      "name": "Etiketter, 24-pack",
+      "category": "Märkning",
+      "price_ore": 4900,
+      "images": [
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/11.jpg",
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/12.jpg",
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/13.jpg"
+      ],
+      "prompt": "Gårdens namn",
+      "lead": "Tillverkas på beställning",
+      "mode": "print",
+      "stock": 6,
+      "related": [
+        "hons-3"
+      ]
+    },
+    {
+      "sku": "hons-3",
+      "variant": "",
+      "group": "",
+      "description": "Till grinden, gårdsbutiken eller dörren till hönshuset.",
+      "sort_order": 3,
+      "featured": true,
+      "name": "Personlig gårdsskylt",
+      "category": "Skyltar",
+      "price_ore": 24900,
+      "images": [
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/15.jpg"
+      ],
+      "prompt": "Vad ska det stå på skylten?",
+      "lead": "Tillverkas på beställning",
+      "mode": "print",
+      "stock": 6,
+      "related": [
+        "hons-2"
+      ]
+    },
+    {
+      "sku": "hons-4",
+      "variant": "",
+      "group": "",
+      "description": "En skopa att ha nära foderbehållaren.",
+      "sort_order": 4,
+      "featured": false,
+      "name": "Foderskopa",
+      "category": "Hönshuset",
+      "price_ore": 9900,
+      "images": [
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/4.jpg"
+      ],
+      "prompt": "",
+      "lead": "Lagervara",
+      "mode": "stock",
+      "stock": 6,
+      "related": [
+        "hons-1"
+      ]
+    },
+    {
+      "sku": "hons-5",
+      "variant": "",
+      "group": "",
+      "description": "Lila kartonger för sex ägg per kartong.",
+      "sort_order": 5,
+      "featured": false,
+      "name": "Lila äggkartong, 10-pack",
+      "category": "Förpackning",
+      "price_ore": 3900,
+      "images": [
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/7.jpg",
+        "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/8.jpg"
+      ],
+      "prompt": "",
+      "lead": "Lagervara",
+      "mode": "stock",
+      "stock": 6,
+      "related": [
+        "hons-2"
+      ]
+    }
+  ]
+}

@@ -106,7 +106,7 @@ const DigitalProductPage = lazyWithRetry(() => import("./pages/guider/DigitalPro
 const MinaForstaHons = lazyWithRetry(() => import("./pages/guider/MinaForstaHons"));
 const MinaForstaHonsTack = lazyWithRetry(() => import("./pages/guider/MinaForstaHonsTack"));
 const MinaForstaHonsHamta = lazyWithRetry(() => import("./pages/guider/MinaForstaHonsHamta"));
-const ShopPublic = lazyWithRetry(() => import("./pages/shop/ShopPublic"));
+const ShopPublic = lazyWithRetry(() => import("./butik/Store"));
 const ShopProductPage = lazyWithRetry(() => import("./pages/shop/ShopProductPage"));
 const ShopThankYou = lazyWithRetry(() => import("./pages/shop/ShopThankYou"));
 const ShopTerms = lazyWithRetry(() => import("./pages/shop/ShopTerms"));
