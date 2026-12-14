@@ -3,16 +3,21 @@ import {createPortal} from "react-dom";
 import {Heart,ShoppingBag,Search,X,ArrowRight,Plus,Minus,Check} from "lucide-react";
 import {searchShopProducts,shopSearchSuggestions,type ShopSort} from "../lib/shop/search";
 import theme from "./theme.json";
+import {catalogSymbol} from "./catalogSymbol";
 import design from "./juice.css?raw";
 import layout from "./store.css?raw";
 
-type Product = typeof theme.products[number] & {maker?:string;responsible?:string;safety?:string;identifier?:string};
+type Product = typeof theme.products[number] & {stock:number;prompt:string;group:string;mode:string;lead:string;images:string[];maker?:string;responsible?:string;safety?:string;identifier?:string};
 type Item = {sku:string;quantity:number;text:string;extra:boolean};
 type Settings = {phone?:string;returns?:string;notice?:string;version?:string;shipping:number;free:number;email?:string;delivery?:string;terms?:string;privacy?:string;seller?:string;reg?:string;address?:string;hero?:string;intro?:string;cover?:string};
 type Catalog = {opened:boolean;test:boolean;settings:Settings;products:Product[]};
 type Receipt = {paid:boolean;number:number;total:number;tracking:string;status:string;requested:boolean;items:{name:string;quantity:number}[]};
 const endpoint="https://cyymcdqkpvcvwjoqxbco.functions.supabase.co/butik";
-const sample=location.protocol==="file:"||new URLSearchParams(location.search).get("forhandsvisa")==="1";
+const previewHost=location.hostname.endsWith(".vercel.app")||["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+const sample=location.protocol==="file:"||(previewHost&&new URLSearchParams(location.search).get("forhandsvisa")==="1");
+// Preview quantities limit the simulator only. Stock in the live shop comes exclusively from the server.
+const previewProducts=()=>theme.products.map(p=>({...p,images:[catalogSymbol(p.sku)],mode:"stock",group:"",prompt:"",
+  stock:50,lead:"Illustration i väntan på produktfoto. Lagersaldo är inte bekräftat."}));
 const brand=theme.channel, hen=brand==="hons", garden=brand==="odling";
 const key="aurora.shop.1."+brand;
 const money=(ore:number)=>new Intl.NumberFormat("sv-SE",{style:"currency",currency:"SEK",minimumFractionDigits:0,maximumFractionDigits:2}).format(ore/100);
@@ -116,12 +121,12 @@ function Shop(){
   const productUrl=(item:Product)=>"/butik/vara/"+encodeURIComponent(item.sku)+(preview?"?forhandsvisa=1":"");
   const [accepted,accept]=useState(false);
   const [withdrawn,register]=useState(false);
-  const [data,setData]=useState<Catalog | undefined>(()=>preview?{opened:true,test:true,products:theme.products,settings:{shipping:5900,free:49900,delivery:"Simulerad leverans inom Sverige"}}:undefined),[error,fail]=useState("");
+  const [data,setData]=useState<Catalog | undefined>(()=>preview?{opened:true,test:true,products:previewProducts(),settings:{shipping:5900,free:49900,delivery:"PostNord inom Sverige · 1–5 arbetsdagar"}}:undefined),[error,fail]=useState("");
   const [query,search]=useState(""),[category,filter]=useState("all"),[sort,sortBy]=useState<ShopSort>("featured");
   const [onlySaved,favorites]=useState(false);
   const [saved,save]=useState<string[]>([]);
   const orderId=preview?undefined:location.hash.match(/^#order=([a-f0-9-]{36})$/)?.[1];
-  const cartKey=key+(preview?".demo":".cart");
+  const cartKey=key+(preview?".preview.hg.v2":".cart");
   const [cart,setCart]=useState<Item[]>(()=>read<Item[]>(cartKey,[]));
   const [panel,setPanel]=useState(entry==="angra"?"withdraw":entry==="integritet"?"privacy":entry==="villkor"?"terms":orderId?"order":location.hash==="#korg"?"cart":"");
   const [receipt,setReceipt]=useState<Receipt | undefined>(undefined),[busy,setBusy]=useState(false);
@@ -275,7 +280,7 @@ function Shop(){
       location.assign(result.url);
     }catch(e){fail(e instanceof Error?e.message:"Kunde inte öppna kassan.");setBusy(false);}
   }
-  const banner=preview?"Förhandsvisning · Exempelprodukter och testpriser":data?.test?"Testläge · Använd endast testkort":s.free?"Fri frakt från "+money(s.free):s.delivery;
+  const banner=preview?`Förhandsvisning · ${theme.products.length} artiklar · Inga köp kan göras`:data?.test?"Testläge · Använd endast testkort":s.free?"Fri frakt från "+money(s.free):s.delivery;
   const status:Record<string,string>={reserved:"Inväntar betalningsbekräftelse",paid:"Betald",making:"Under tillverkning",packing:"Packas",sent:"Skickad",done:"Slutförd",return:"Retur registrerad",refunded:"Återbetald",expired:"Reservationen har löpt ut",review:"Kontrolleras"};
   if(!["order","terms","privacy","withdraw","contact"].includes(panel)&&!data?.opened)return <div className="store hons"><div className="waiting"><a href="/">← {theme.name}</a><h1>{data||error?"Butiken är stängd":"Hämtar butiken …"}</h1>{error&&<button className="primary" onClick={()=>location.reload()}>Försök igen</button>}<div className="foot"><button onClick={withdraw}>Ångra köp</button><button onClick={privacy}>Integritet</button><button onClick={contact}>Kontakta oss</button></div></div></div>;
   const title=s.hero||theme.title;
@@ -303,6 +308,7 @@ function Shop(){
     </section>
     <section className="shelf" ref={shelf} aria-label="Sortiment">
       <h2 className={hen?"display-heading":""}>{onlySaved?"Dina favoriter":"I butiken"}</h2>
+      {preview&&<p className="preview-context">Illustrationer i väntan på produktfoton · Priser inklusive moms</p>}
       <div className="filters">
         <label><Search size={18}/><input ref={input} type="search" aria-label="Sök i butiken" placeholder="Sök i butiken" list="suggest" value={query} onChange={e=>search(e.target.value)}/></label>
         <datalist id="suggest">{shopSearchSuggestions(products,category).map(n=><option key={n} value={n}/>)}</datalist>
@@ -316,7 +322,7 @@ function Shop(){
         <button className={(hen?"card-photo-wrap":garden?"product-card__media":"product-photo-wrap")+" view"} onClick={()=>open(p)}>{photo(p)}</button>
         <button className="like tool" aria-label={"Spara "+p.name} aria-pressed={saved.includes(p.sku)} onClick={()=>like(p)}><Heart size={18} fill={saved.includes(p.sku)?"currentColor":"none"}/></button>
         <div className={(hen?"card-body":garden?"product-card__info":"product-info")+" copy"}>
-          <small>{p.variant||p.category}</small>
+          <small>{p.category}</small>
           <h3 className={hen?"card-title":garden?"product-card__name":"product-name"}><a href={productUrl(p)} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.shiftKey){e.preventDefault();open(p);}}}>{p.name}</a></h3>
           <span>{money(p.price_ore)}</span>
           <button className={hen?"btn-card":garden?"pill pill--black":"product-add-btn"} disabled={stock(p)<=0} onClick={()=>p.prompt||p.group?open(p):add(p)}>{!p.stock?"Slutsåld":stock(p)<=0?"Alla i korgen":p.prompt?"Anpassa":p.group?"Välj variant":"Lägg i varukorg"}</button>
@@ -329,7 +335,7 @@ function Shop(){
     {panel==="product"&&product&&<Dialog label={product.category} close={close} wide>
       <div className="detail"><div><img referrerPolicy="no-referrer" className="large" src={product.images[image]} alt={product.name}/>
         {product.images.length>1&&product.images.map((src,i)=><button className="thumb" key={src} aria-pressed={image===i} onClick={()=>showImage(i)} aria-label={"Bild "+(i+1)}><img referrerPolicy="no-referrer" alt="" src={src}/></button>)}</div>
-        <div><h2>{product.name}</h2><p>{money(product.price_ore)} inkl. moms</p><p className="pre">{product.description}</p>
+        <div><small>Art.nr {product.sku}{product.variant?" · "+product.variant:""}</small><h2>{product.name}</h2><p>{money(product.price_ore)} inkl. moms</p><p className="pre">{product.description}</p>
         {product.group&&<label>Variant<select value={product.sku} onChange={e=>open(products.find(x=>x.sku===e.target.value)!,extra)}>{products.filter(p=>p.group===product.group).map(p=><option value={p.sku} key={p.sku}>{p.variant} · {money(p.price_ore)}</option>)}</select></label>}
         {product.prompt&&<label>{product.prompt}<textarea maxLength={160} value={custom} onChange={e=>personalize(e.target.value)}/>{custom.trim()&&<output className="proof">{custom}</output>}</label>}
         <p>{product.lead}</p>

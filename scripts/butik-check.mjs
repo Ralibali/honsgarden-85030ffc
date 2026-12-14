@@ -23,6 +23,15 @@ try{
     await p.screenshot({path:width+'-start.png',fullPage:true});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.equal(await p.locator('.product-card').count(),theme.products.length);
+    assert.equal(theme.products.length,39);
+    assert.equal(new Set(theme.products.map(p=>p.sku)).size,39);
+    assert.equal(theme.products.reduce((n,x)=>n+x.related.length,0),76);
+    assert.ok(theme.products.every(p=>/^HG[0-9]{2}$/.test(p.sku)&&p.price_ore>0&&p.related.every(k=>theme.products.some(r=>r.sku===k))));
+    assert.ok(!/https?:|supplier|production|draftRef|wholesale|ankorstore|faire\.com|internal_source|review_ref|cost|inventory/i.test(JSON.stringify(theme.products)));
+    const publicNames=await p.locator("article h3 a").allTextContents();
+    assert.deepEqual(publicNames,theme.products.map(x=>x.name));
+    assert.ok(!/Exempelprodukter|Äggkartong, 10-pack|Äggstämpel/.test(await p.locator(".store").innerText()));
+    assert.equal(await p.locator('article .view img[src^="data:image/svg"]').count(),39);
     const imageOK=await p.locator('.hero img').evaluate(i=>i.naturalWidth>0);
     const geometry=await p.locator('.store').evaluate(el=>[...el.querySelectorAll('.top,.hero,.hero button,.product-card,.copy>button')].map(e=>[e.className,e.clientWidth,e.scrollWidth,e.clientHeight,getComputedStyle(e).opacity]));
     console.log(JSON.stringify({geometry,imageOK}));
@@ -47,10 +56,11 @@ try{
     await productLink.click();
     await p.getByRole("button",{name:"Öka",exact:true}).click();
     const pair=p.getByText("Lägg till båda",{exact:false}).first();
-    assert.match(await pair.innerText(),/157/);
+    const combined=(theme.products[0].price_ore*2+theme.products.find(p=>p.sku===theme.products[0].related[0]).price_ore)/100;
+    assert.ok((await pair.innerText()).includes(String(combined)));
     await pair.click();
     await p.getByText("Varukorg (3)",{exact:true}).waitFor();
-    assert.ok((await p.locator('.summary').innerText()).includes("216"));
+    assert.ok((await p.locator('.summary').innerText()).includes(String(combined+(combined>=499?0:59))));
     await p.getByRole("button",{name:"Ta bort"}).first().click();
     await p.getByRole("button",{name:"Ta bort"}).first().click();
     await p.getByText('Varukorgen är tom').waitFor();
@@ -65,9 +75,7 @@ try{
     await p.getByText('Varukorg (2)',{exact:true}).waitFor();
     await p.screenshot({path:width+'-cart.png'});
     await p.keyboard.press('Escape');
-    await p.getByRole('button',{name:'Anpassa',exact:true}).first().click();
-    await p.locator('dialog textarea').fill('Saga');
-    await p.locator('dialog .buy .primary').click();
+    await p.locator('article .copy>button').nth(1).click();
     await p.getByText('Varukorg (3)',{exact:true}).waitFor();
     await p.getByText('Prova kassan',{exact:false}).click();
     await p.getByText('Simulera köp').click();
@@ -97,7 +105,7 @@ try{
     await p.route('**/butik',async route=>{
       const payload=route.request().postDataJSON();
       actions.push(payload);
-      await route.fulfill({json:payload.action==='catalog'?{opened:true,products:theme.products,test:true,settings:{shipping:3900,free:99900}}:{error:'Kontrollerat stopp i testkassan'}});
+      await route.fulfill({json:payload.action==='catalog'?{opened:true,products:theme.products.map(p=>({...p,stock:5,mode:"stock",lead:"",images:[theme.hero],group:"",prompt:""})),test:true,settings:{shipping:3900,free:99900}}:{error:'Kontrollerat stopp i testkassan'}});
     });
     await p.goto(server.resolvedUrls.local[0]);
     await p.locator('.shelf').waitFor();
