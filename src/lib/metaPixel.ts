@@ -1,3 +1,4 @@
+import { isShopPath } from './shop/privacy';
 import { isNativeIos } from './nativePlatform';
 /** Meta Pixel. Loaded only after explicit advertising consent; nothing is sent before. */
 export const META_PIXEL_ID = '986111717870460';
@@ -36,7 +37,7 @@ export function readAdsConsent(): AdsConsent | null {
 let initialized = false;
 
 function load(): void {
-  if (isNativeIos() || initialized || typeof window === 'undefined') return;
+  if (isShopPath() || isNativeIos() || initialized || typeof window === 'undefined') return;
   initialized = true;
   const n: Fbq = function (...args: unknown[]) {
     if (n.callMethod) n.callMethod(...args); else n.queue!.push(args);
@@ -58,7 +59,7 @@ function load(): void {
 /** Apply a choice immediately: grant loads the pixel, refusal revokes without reload. */
 export function applyAdsConsent(allowed: boolean): void {
   if (isNativeIos()) return;
-  if (allowed) {
+  if (allowed && !isShopPath()) {
     if (initialized) window.fbq?.('consent', 'grant'); else load();
   } else if (initialized) {
     window.fbq?.('consent', 'revoke');
@@ -72,11 +73,11 @@ export function storeAdsConsent(ads: boolean): void {
   applyAdsConsent(ads);
 }
 
-function adsAllowed(): boolean { return !isNativeIos() && readAdsConsent()?.ads === true; }
+function adsAllowed(): boolean { return !isShopPath() && !isNativeIos() && readAdsConsent()?.ads === true; }
 
 let lastPath = '';
 export function trackMetaPageView(path: string): void {
-  if (!adsAllowed() || !initialized || path === lastPath) return;
+  if (isShopPath(path) || !adsAllowed() || !initialized || path === lastPath) return;
   lastPath = path;
   window.fbq?.('track', 'PageView');
 }
@@ -92,7 +93,7 @@ export function trackCompleteRegistration(): void {
 /** Boot on page load and follow changes made in other tabs. */
 let booted = false;
 export function initMetaPixel(): void {
-  if (typeof window === 'undefined' || booted || isNativeIos()) return;
+  if (typeof window === 'undefined' || booted || isNativeIos() || isShopPath()) return;
   booted = true;
   if (adsAllowed()) load();
   lastPath = window.location.pathname;

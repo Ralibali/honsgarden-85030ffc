@@ -1,0 +1,557 @@
+{
+  "channel": "hons",
+  "name": "Hönsgården",
+  "font": "https://fonts.googleapis.com/css2?family=Arimo:wght@400;600;700&family=Lilita+One&display=swap",
+  "hero": "https://images.tryjuice.ai/assets/gen_ThKn_5vcK__IIH-FuAhwNPfn/0.jpg",
+  "band": "",
+  "title": "Allt för dina höns",
+  "intro": "Från hönshus till frukostbord",
+  "focus": "",
+  "caption": "",
+  "products": [
+    {
+      "sku": "HG37",
+      "name": "Äggställ i bambu för tio ägg",
+      "category": "Äggförvaring",
+      "price_ore": 6900,
+      "variant": "",
+      "description": "Plocka in morgonens ägg och sätt dem direkt i bambustället. Trots att det rymmer tio ägg tar det bara 24,5 × 10 cm på bänken. Den låga kanten gör det lätt att se vilket ägg du vill ta.",
+      "related": [
+        "HG21",
+        "HG02"
+      ],
+      "sort_order": 0,
+      "featured": true
+    },
+    {
+      "sku": "HG01",
+      "name": "Guldhöna på vitt – kökshandduk i bomull",
+      "category": "Kökstextil",
+      "price_ore": 12900,
+      "variant": "Guldfärgad höna",
+      "description": "En guldfärgad höna i screentryck mot vit bomull. Häng handduken vid diskhon så att motivet syns, eller slå in en kartong egna ägg i den som gåva. Handduken är cirka 50 × 70 cm och kan tvättas i 60 °C.",
+      "related": [
+        "HG37",
+        "HG29"
+      ],
+      "sort_order": 1,
+      "featured": true
+    },
+    {
+      "sku": "HG16",
+      "name": "Ägg till salu – plåtskylt 20 × 30 cm",
+      "category": "Skyltar",
+      "price_ore": 17900,
+      "variant": "20 × 30 cm",
+      "description": "Gör det lätt för den som passerar att se att du säljer ägg. Plåtskylten har rundade hörn, vikta kanter och ett förborrat hål i varje hörn för montering vid försäljningsstället.",
+      "related": [
+        "HG11",
+        "HG19"
+      ],
+      "sort_order": 2,
+      "featured": true
+    },
+    {
+      "sku": "HG13",
+      "name": "V-Feedr – vägghängd foderautomat för 2,5 kg",
+      "category": "Reden och foderutrustning",
+      "price_ore": 16900,
+      "variant": "2,5 kg",
+      "description": "Häng upp fodret på väggen så blir det lättare att hålla golvet fritt. V-Feedr VF2500 rymmer 2,5 kg foder och levereras med väggfäste. Mät väggen där automaten ska sitta innan du väljer placering.",
+      "related": [
+        "HG30",
+        "HG22"
+      ],
+      "sort_order": 3,
+      "featured": true
+    },
+    {
+      "sku": "HG02",
+      "name": "Chicken Run BeepEgg – äggtimer med tre melodier",
+      "category": "Ägg och reden",
+      "price_ore": 29900,
+      "variant": "Chicken Run",
+      "description": "Den som vill ha lös gula kan lyssna efter Old MacDonald. För ett mellankokt ägg spelar timern The Entertainer och för ett hårdkokt ägg Fågelfångarens visa. Lägg timern i kastrullen tillsammans med äggen och följ bruksanvisningen.",
+      "related": [
+        "HG21",
+        "HG28"
+      ],
+      "sort_order": 4,
+      "featured": false
+    },
+    {
+      "sku": "HG11",
+      "name": "Blå äggkartong med bärhandtag för tolv ägg",
+      "category": "Äggförvaring",
+      "price_ore": 13900,
+      "variant": "",
+      "description": "Från värpredet till köket med ena handen fri för grinden. I den blå plastkartongen får du med dig upp till tolv normalstora hönsägg. När kartongen är tom följer den med ut igen.",
+      "related": [
+        "HG16",
+        "HG37"
+      ],
+      "sort_order": 5,
+      "featured": false
+    },
+    {
+      "sku": "HG22",
+      "name": "Formbara redeinlägg av aspfiber, 10-pack",
+      "category": "Reden och foderutrustning",
+      "price_ore": 39900,
+      "variant": "",
+      "description": "Tryck försiktigt till inlägget så att det följer formen på värpredet. Varje dyna består av aspfiber och brunt kraftpapper och mäter cirka 33 × 33 cm. Du får tio inlägg i paketet.",
+      "related": [
+        "HG08",
+        "HG20"
+      ],
+      "sort_order": 6,
+      "featured": false
+    },
+    {
+      "sku": "HG28",
+      "name": "Äggkoppar som blomkrukor med spadskedar, 2-pack",
+      "category": "Äggförvaring",
+      "price_ore": 17900,
+      "variant": "",
+      "description": "Två små blomkrukor för frukostäggen och skedar som ser ut som trädgårdsspadar. Duka upp en egen liten köksträdgård på frukostbordet för två.",
+      "related": [
+        "HG02",
+        "HG17"
+      ],
+      "sort_order": 7,
+      "featured": false
+    },
+    {
+      "sku": "HG21",
+      "name": "Äggkoppar i bambu, 4-pack",
+      "category": "Äggförvaring",
+      "price_ore": 17900,
+      "variant": "",
+      "description": "Duka för fyra med äggkoppar i bambu. Den enkla formen och den varma trätonen låter skalen synas, från ljusaste gräddvitt till mörkt chokladbrunt. Varje kopp är cirka 4 cm hög.",
+      "related": [
+        "HG37",
+        "HG02"
+      ],
+      "sort_order": 8,
+      "featured": false
+    },
+    {
+      "sku": "HG29",
+      "name": "Tupp och höna – diskduk med motiv av Eila Lampi",
+      "category": "Kökstextil",
+      "price_ore": 4900,
+      "variant": "",
+      "description": "Eila Lampis målning av en tupp och en höna har blivit en diskduk för köket. Duken mäter cirka 20 × 17 cm och består av 70 % cellulosafiber och 30 % bomullsfiber.",
+      "related": [
+        "HG01",
+        "HG12"
+      ],
+      "sort_order": 9,
+      "featured": false
+    },
+    {
+      "sku": "HG17",
+      "name": "Fjädrar och ägg – kökshandduk i bomull",
+      "category": "Kökstextil",
+      "price_ore": 12900,
+      "variant": "",
+      "description": "Här är det detaljerna från hönsgården som står för mönstret. Fjädrar och ägg pryder en kökshandduk i bomull som mäter 48 × 70 cm. En fin följeslagare till äggstället på köksbänken.",
+      "related": [
+        "HG37",
+        "HG29"
+      ],
+      "sort_order": 10,
+      "featured": false
+    },
+    {
+      "sku": "HG04",
+      "name": "Redenägg i plast från La Buse Qui File",
+      "category": "Ägg och reden",
+      "price_ore": 3500,
+      "variant": "",
+      "description": "Ett konstgjort ägg får ligga kvar i värpredet när du plockar in dagens skörd. Märk gärna undersidan med en liten prick så känner du snabbt igen det vid nästa äggrunda.",
+      "related": [
+        "HG22",
+        "HG31"
+      ],
+      "sort_order": 11,
+      "featured": false
+    },
+    {
+      "sku": "HG08",
+      "name": "Bruna redenägg i gummi, 2-pack",
+      "category": "Reden och foderutrustning",
+      "price_ore": 6900,
+      "variant": "Brun",
+      "description": "Låt ett brunt gummiägg ligga kvar i vardera redet när du samlar in de riktiga äggen. Tvåpack passar dig som vill markera två värpplatser på samma gång.",
+      "related": [
+        "HG22",
+        "HG31"
+      ],
+      "sort_order": 12,
+      "featured": false
+    },
+    {
+      "sku": "HG19",
+      "name": "Färska ägg – liten plåtskylt 12 × 18 cm",
+      "category": "Skyltar",
+      "price_ore": 14900,
+      "variant": "18 × 12 cm",
+      "description": "En liten skylt som ryms på hyllkanten vid äggkartongerna. Den svagt välvda plåten har rundade hörn och förborrade hål i alla fyra hörnen. Tillverkad i Tyskland.",
+      "related": [
+        "HG11",
+        "HG37"
+      ],
+      "sort_order": 13,
+      "featured": false
+    },
+    {
+      "sku": "HG03",
+      "name": "Hähnry – kökshandduk i halvlinne med tupp",
+      "category": "Kökstextil",
+      "price_ore": 19900,
+      "variant": "",
+      "description": "Tuppen Hähnry får ta plats över ena sidan av handduken. Tyget består av 55 % lin och 45 % bomull. Med ett mått på 50 × 70 cm räcker den runt en rejäl brödkorg och kan tvättas i upp till 60 °C.",
+      "related": [
+        "HG29",
+        "HG37"
+      ],
+      "sort_order": 14,
+      "featured": false
+    },
+    {
+      "sku": "HG36",
+      "name": "Äggbricka i akaciaträ",
+      "category": "Äggförvaring",
+      "price_ore": 29900,
+      "variant": "",
+      "description": "Träets ådring gör varje bricka lite egen. Äggen vilar i varsin fördjupning i akacian. Välj mellan fyra, sex och tolv platser beroende på hur många ägg du brukar ta in.",
+      "related": [
+        "HG21",
+        "HG02"
+      ],
+      "sort_order": 15,
+      "featured": false
+    },
+    {
+      "sku": "HG23",
+      "name": "Smårutig kökshandduk med broderad höna och kyckling",
+      "category": "Kökstextil",
+      "price_ore": 8900,
+      "variant": "Beige",
+      "description": "Titta längst ned på den beigerutiga handduken. Där står en liten höna med sin kyckling, broderade längs kanten. Häng handduken på en krok eller vik den över ugnshandtaget så syns motivet.",
+      "related": [
+        "HG29"
+      ],
+      "sort_order": 16,
+      "featured": false
+    },
+    {
+      "sku": "HG34",
+      "name": "Foderautomat på ben med höns och blommor",
+      "category": "Reden och foderutrustning",
+      "price_ore": 47900,
+      "variant": "",
+      "description": "Benen lyfter upp fodret en bit från golvet. Vill du i stället hänga upp automaten går det också. Behållaren har ett mönster av höns och blommor.",
+      "related": [
+        "HG30",
+        "HG22"
+      ],
+      "sort_order": 17,
+      "featured": false
+    },
+    {
+      "sku": "HG10",
+      "name": "Äggfat i keramik för sex ägg",
+      "category": "Äggförvaring",
+      "price_ore": 27900,
+      "variant": "6 fack",
+      "description": "Sex fördjupningar håller äggen på plats mitt på frukostbordet. Fyll fatet med kokta ägg och låt de olika skalfärgerna från flocken bli en del av dukningen.",
+      "related": [
+        "HG02",
+        "HG21"
+      ],
+      "sort_order": 18,
+      "featured": false
+    },
+    {
+      "sku": "HG25",
+      "name": "Chicken Farm – skylt i träfiber, 30 × 40 cm",
+      "category": "Skyltar",
+      "price_ore": 24900,
+      "variant": "30 × 40 cm",
+      "description": "Ge hönshuset ett eget namn på dörren eller låt skylten ta plats på en vägg i äggboden. Motivet Chicken Farm är tryckt på en slät, 10 mm tjock MDF-skiva.",
+      "related": [
+        "HG11",
+        "HG29"
+      ],
+      "sort_order": 19,
+      "featured": false
+    },
+    {
+      "sku": "HG30",
+      "name": "Hängande fodertråg med klämfäste",
+      "category": "Reden och foderutrustning",
+      "price_ore": 14900,
+      "variant": "",
+      "description": "Med klämfästet kan du hänga tråget på ett stängsel eller en panel i hönsgården. Det lilla tråget är cirka 20 cm långt. Kontrollera att underlaget passar fästet och att tråget sitter stadigt.",
+      "related": [
+        "HG13",
+        "HG34"
+      ],
+      "sort_order": 20,
+      "featured": false
+    },
+    {
+      "sku": "HG27",
+      "name": "Färska ägg – plåtskylt 20 × 30 cm",
+      "category": "Skyltar",
+      "price_ore": 17900,
+      "variant": "20 × 30 cm",
+      "description": "Det större formatet passar på väggen ovanför äggbordet. Skylten har en lätt välvning, rundade hörn och vikta kanter. Ett hål i varje hörn gör den enkel att skruva upp.",
+      "related": [
+        "HG11",
+        "HG37"
+      ],
+      "sort_order": 21,
+      "featured": false
+    },
+    {
+      "sku": "HG05",
+      "name": "Roast Chicken – jacquardvävd kökshandduk",
+      "category": "Kökstextil",
+      "price_ore": 13900,
+      "variant": "Roast Chicken",
+      "description": "En söndagsmiddag i fransk stil har fått bli motiv på den här kökshandduken från Coucke. Mönstret är invävt i bomullstyget. Handduken är tillverkad i Portugal.",
+      "related": [
+        "HG29",
+        "HG21"
+      ],
+      "sort_order": 22,
+      "featured": false
+    },
+    {
+      "sku": "HG32",
+      "name": "Stapelbar ägghållare för nio ägg",
+      "category": "Äggförvaring",
+      "price_ore": 19900,
+      "variant": "9 ägg",
+      "description": "Det vågformade stället i PET har plats för nio ägg. Har du flera ställ kan du stapla dem på varandra och hålla isär olika dagars ägg på samma hyllplats.",
+      "related": [
+        "HG02",
+        "HG21"
+      ],
+      "sort_order": 23,
+      "featured": false
+    },
+    {
+      "sku": "HG12",
+      "name": "Hönstrio – handtryckt kökshandduk i linne",
+      "category": "Kökstextil",
+      "price_ore": 25900,
+      "variant": "",
+      "description": "Tre honungsgula hönor mot en mörkgrön botten. Motivet är screentryckt för hand i Hamburg på förtvättat linne. Handduken mäter cirka 50 × 70 cm.",
+      "related": [
+        "HG29",
+        "HG21"
+      ],
+      "sort_order": 24,
+      "featured": false
+    },
+    {
+      "sku": "HG39",
+      "name": "Tupp och färska ägg – skylt i träfiber, 12 × 18 cm",
+      "category": "Skyltar",
+      "price_ore": 14900,
+      "variant": "Trä, 12 × 18 cm",
+      "description": "Ställ tuppen på hyllan bredvid äggkorgen eller häng skylten på väggen. Motivet är tryckt på en 10 mm tjock MDF-skiva och träpluggar för uppställning följer med.",
+      "related": [
+        "HG11",
+        "HG37"
+      ],
+      "sort_order": 25,
+      "featured": false
+    },
+    {
+      "sku": "HG09",
+      "name": "Dune – sandfärgad äggkopp och espressokopp",
+      "category": "Äggförvaring",
+      "price_ore": 10900,
+      "variant": "",
+      "description": "Ägg till frukost och espresso efter maten. Den lilla koppen i sandfärgat stengods fungerar till båda. Den rymmer 60 ml och är cirka 6 cm hög.",
+      "related": [
+        "HG02",
+        "HG06"
+      ],
+      "sort_order": 26,
+      "featured": false
+    },
+    {
+      "sku": "HG38",
+      "name": "Farm Fresh Eggs – aluminiumskylt i vintagestil",
+      "category": "Skyltar",
+      "price_ore": 12900,
+      "variant": "Vintage",
+      "description": "En skylt med äldre formspråk till äggboden. Motivet är tryckt på aluminium och skylten har förborrade hål. Den kan hänga både inomhus och utomhus.",
+      "related": [
+        "HG11",
+        "HG23"
+      ],
+      "sort_order": 27,
+      "featured": false
+    },
+    {
+      "sku": "HG31",
+      "name": "Redeinlägg av hampafiber, 10-pack",
+      "category": "Reden och foderutrustning",
+      "price_ore": 59900,
+      "variant": "",
+      "description": "Lägg ett mjukt lager av hampafiber i botten på värpredet. Inläggen mäter cirka 30 × 30 cm och är omkring 5 cm tjocka före användning. Mät redets insida för att se hur de passar.",
+      "related": [
+        "HG08",
+        "HG20"
+      ],
+      "sort_order": 28,
+      "featured": false
+    },
+    {
+      "sku": "HG06",
+      "name": "Kökshandduk med hönor i taupe, 50 × 70 cm",
+      "category": "Kökstextil",
+      "price_ore": 5900,
+      "variant": "Taupe",
+      "description": "Ett nedtonat hönsmönster i gråbrunt passar fint ihop med trä och stengods vid frukostbordet. Handduken är jacquardvävd i bomull och kan tvättas i 60 °C.",
+      "related": [
+        "HG37"
+      ],
+      "sort_order": 29,
+      "featured": false
+    },
+    {
+      "sku": "HG26",
+      "name": "Äggkopp i keramik formad som en höna",
+      "category": "Äggförvaring",
+      "price_ore": 11900,
+      "variant": "",
+      "description": "Den svartvita hönan har orange kam, gul näbb och plats för ett ägg på ryggen. Ställ fram den till helgfrukosten eller ge bort den tillsammans med några ägg från den egna flocken.",
+      "related": [
+        "HG02",
+        "HG23"
+      ],
+      "sort_order": 30,
+      "featured": false
+    },
+    {
+      "sku": "HG20",
+      "name": "Redenägg i plast, 2-pack",
+      "category": "Reden och foderutrustning",
+      "price_ore": 6500,
+      "variant": "Förpackning med 2",
+      "description": "Lägg ett redenägg i en ny värplåda eller låt det ligga kvar när du plockar in dagens ägg. I förpackningen ingår två konstgjorda ägg. Varje ägg är cirka 6,5 cm högt.",
+      "related": [
+        "HG22",
+        "HG31"
+      ],
+      "sort_order": 31,
+      "featured": false
+    },
+    {
+      "sku": "HG14",
+      "name": "Farm Fresh Eggs – aluminiumskylt med hönsmotiv",
+      "category": "Skyltar",
+      "price_ore": 12900,
+      "variant": "",
+      "description": "Visa vägen till gårdens ägg med en skylt i aluminium. Den engelska texten Farm Fresh Eggs passar vid gårdsbutiken eller ägghyllan. Hålen för montering är förborrade.",
+      "related": [
+        "HG11",
+        "HG01"
+      ],
+      "sort_order": 32,
+      "featured": false
+    },
+    {
+      "sku": "HG24",
+      "name": "Tupp och färska ägg – plåtskylt 12 × 18 cm",
+      "category": "Skyltar",
+      "price_ore": 14900,
+      "variant": "Plåt, 12 × 18 cm",
+      "description": "En tupp visar var gårdens färska ägg finns. Det lilla formatet passar intill luckan på ett äggskåp. Skylten är av välvd plåt med vikta kanter och fyra monteringshål.",
+      "related": [
+        "HG11",
+        "HG16"
+      ],
+      "sort_order": 33,
+      "featured": false
+    },
+    {
+      "sku": "HG35",
+      "name": "Kycklingar och räv – kökshandduk i halvlinne",
+      "category": "Kökstextil",
+      "price_ore": 19900,
+      "variant": "",
+      "description": "Kycklingar och en räv samsas på en handduk av lika delar lin och bomull. Den är 50 × 70 cm och har en ögla så att du kan hänga den där du brukar duka fram frukosten.",
+      "related": [
+        "HG29",
+        "HG21"
+      ],
+      "sort_order": 34,
+      "featured": false
+    },
+    {
+      "sku": "HG07",
+      "name": "17;30 Golden Chicken – handtryckt kökshandduk",
+      "category": "Kökstextil",
+      "price_ore": 12900,
+      "variant": "Guldfärgad höna",
+      "description": "På vit bomull har en höna tryckts för hand i guldton. Trycket görs i Hamburg. Handduken mäter cirka 50 × 70 cm och tål maskintvätt i 60 °C.",
+      "related": [
+        "HG21",
+        "HG29"
+      ],
+      "sort_order": 35,
+      "featured": false
+    },
+    {
+      "sku": "HG18",
+      "name": "Grått värprede i gran med sex fack",
+      "category": "Reden och foderutrustning",
+      "price_ore": 179500,
+      "variant": "Grå",
+      "description": "Sex avdelade platser samlade i ett rede av granträ. Sittpinnarna löper framför ingångarna. Tänk på att lämna plats framför redet för både hönsen och den som ska göra rent.",
+      "related": [
+        "HG22",
+        "HG08"
+      ],
+      "sort_order": 36,
+      "featured": false
+    },
+    {
+      "sku": "HG33",
+      "name": "PawHut värprede i två plan med åtta fack",
+      "category": "Reden och foderutrustning",
+      "price_ore": 369500,
+      "variant": "8 fack",
+      "description": "När väggytan är begränsad kan redena byggas på höjden. Här är åtta fack fördelade på två plan, med en separat del där äggen samlas upp. Kontrollera att du når båda nivåerna vid rengöring.",
+      "related": [
+        "HG08",
+        "HG20"
+      ],
+      "sort_order": 37,
+      "featured": false
+    },
+    {
+      "sku": "HG15",
+      "name": "Ljusgrått hönshus med tredelat värprede",
+      "category": "Reden och foderutrustning",
+      "price_ore": 379500,
+      "variant": "Ljusgrå",
+      "description": "Ett ljusgrått hönshus med dubbla dörrar, justerbar ramp och ett värprede indelat i tre fack. Räkna med utrymme för att öppna dörrarna och fälla ut rampen när du planerar placeringen.",
+      "related": [
+        "HG22",
+        "HG08"
+      ],
+      "sort_order": 38,
+      "featured": false
+    }
+  ]
+}

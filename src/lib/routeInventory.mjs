@@ -99,6 +99,7 @@ export const STATIC_PUBLIC_ROUTES = [
   '/butik/tack',
   '/butik/villkor',
   '/butik/angra',
+  '/butik/integritet',
 ];
 
 /**
@@ -124,6 +125,7 @@ export const DYNAMIC_PUBLIC_ROUTES = [
   { pattern: '/blogg/:slug', example: '/blogg/bast-honsras-sverige', note: 'prerendered when published; bogus slug → client 404' },
   { pattern: '/marknad/k/:kategori', example: '/marknad/k/agg', note: 'marketplace category' },
   { pattern: '/marknad/:slug', example: '/marknad/agg-fran-hogsby', note: 'listing detail' },
+  { pattern: '/butik/vara/:sku', example: '/butik/vara/EXEMPEL-1', note: 'shop variant' },
   { pattern: '/butik/:slug', example: '/butik/honsnat-25m', note: 'shop product' },
 ];
 
