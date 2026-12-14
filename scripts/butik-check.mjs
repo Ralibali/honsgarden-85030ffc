@@ -2,6 +2,7 @@ import {createServer} from 'vite';
 import {chromium} from 'playwright';
 import {writeFile,readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+assert.ok(process.cwd().endsWith('/tmp/butik'),'Only run inside the isolated CI staging directory');
 const theme=JSON.parse(await readFile('./src/butik/theme.json','utf8'));
 await writeFile('index.html','<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style><div id="root"></div><script type="module" src="/check.tsx"></script>');
 await writeFile('check.tsx','import {createRoot} from "react-dom/client"; import Store from "./src/butik/Store"; createRoot(document.querySelector("#root")!).render(<Store/>);');
@@ -27,7 +28,7 @@ try{
     await q.fill('osannolik-varunamn');
     assert.equal(await p.locator('.product-card').count(),0);
     await q.fill('');
-    await p.locator('article .copy>button').first().click();
+    await p.locator('article .copy>button').nth(theme.channel==='odling'?2:0).click();
     await p.getByText('Passar ihop med ditt val').waitFor();
     await p.locator('.pair .outline').first().click();
     await p.getByText('Varukorg (2)',{exact:true}).waitFor();

@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState, type ReactNode} from "react";
+import {useCallback,useEffect,useRef,useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {Heart,ShoppingBag,Search,X,ArrowRight,Plus,Minus,Check} from "lucide-react";
 import {searchShopProducts,shopSearchSuggestions,type ShopSort} from "../lib/shop/search";
@@ -37,21 +37,19 @@ function Dialog({children,label,close,wide=false}:{children:ReactNode;label:stri
   </dialog>;
 }
 export default function Store(){
-  const root=useRef<HTMLDivElement>(null);
   const [shadow,setShadow]=useState<ShadowRoot | undefined>(undefined);
+  const mount=useCallback((el:HTMLDivElement|null)=>{if(el)setShadow(el.shadowRoot||el.attachShadow({mode:"open"}));},[]);
   useEffect(()=>{
-    const el=root.current!;
-    setShadow(el.shadowRoot||el.attachShadow({mode:"open"}));
     const old=document.title;document.title="Butik · "+theme.name;
     const link=document.createElement("link");link.rel="stylesheet";link.href=theme.font;document.head.append(link);
     const robots=document.createElement("meta");robots.name="robots";robots.content="noindex,follow";document.head.append(robots);
     return ()=>{link.remove();robots.remove();document.title=old;};
   },[]);
-  return <div ref={root}>{shadow&&createPortal(<><style>{design+layout}</style><Shop/></>,shadow)}</div>;
+  return <div ref={mount}>{shadow&&createPortal(<><style>{design+layout}</style><Shop/></>,shadow)}</div>;
 }
 function Shop(){
   const preview=new URLSearchParams(location.search).get("forhandsvisa")==="1";
-  const [data,setData]=useState<Catalog | undefined>(undefined),[error,fail]=useState("");
+  const [data,setData]=useState<Catalog | undefined>(()=>preview?{opened:true,test:true,products:theme.products,settings:{shipping:5900,free:49900,delivery:"Simulerad leverans inom Sverige"}}:undefined),[error,fail]=useState("");
   const [query,search]=useState(""),[category,filter]=useState("all"),[sort,sortBy]=useState<ShopSort>("featured");
   const [onlySaved,favorites]=useState(false);
   const [saved,save]=useState<string[]>(()=>read<string[]>(key+".saved",[]));
@@ -66,8 +64,7 @@ function Shop(){
   const shelf=useRef<HTMLElement>(null),input=useRef<HTMLInputElement>(null);
   useEffect(()=>{
     let alive=true;
-    if(preview)setData({opened:true,test:true,products:theme.products,settings:{shipping:5900,free:49900,delivery:"Simulerad leverans inom Sverige"}});
-    else request<Catalog>("catalog").then(c=>{if(alive)setData(c);}).catch(()=>{if(alive)fail("Kunde inte hämta butiken.");});
+    if(!preview)void request<Catalog>("catalog").then(c=>{if(alive)setData(c);}).catch(()=>{if(alive)fail("Kunde inte hämta butiken.");});
     return ()=>{alive=false;};
   },[preview]);
   useEffect(()=>{
