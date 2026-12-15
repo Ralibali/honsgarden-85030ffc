@@ -1,0 +1,25 @@
+name: Editorial pinned dry run
+on:
+  push:
+    branches: ['editorial/verify-pinned-kycklingstart-20261215']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: '772ec0121b1bf7a5bd1ba15f999bc654a2070b5e'
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run editorial:check
+      - run: |
+          mkdir -p artifacts/editorial-live
+          node scripts/editorial-release.mjs --slugs=kycklingstart > artifacts/editorial-live/release.json
+          node scripts/editorial-publisher.mjs sql content/editorial/articles/kycklingstart.json > /tmp/editorial.sql
+          node -e 'console.log("EDITORIAL_PINNED_SQL "+JSON.stringify(require("fs").readFileSync("/tmp/editorial.sql","utf8")));console.log("EDITORIAL_PINNED_RELEASE "+JSON.stringify(require("./artifacts/editorial-live/release.json")))'
