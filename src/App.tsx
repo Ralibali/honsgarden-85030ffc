@@ -1,3 +1,4 @@
+import { standaloneShop } from '@/lib/shop/privacy';
 import ConnectAccount from '@/pages/ConnectAccount';
 import { NEW_DIGITAL_PRODUCTS } from './lib/digitalProducts';
 import { Toaster } from "@/components/ui/toaster";
@@ -43,7 +44,6 @@ const Community = lazyWithRetry(() => import("./pages/Community"));
 const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
 const Admin = lazyWithRetry(() => import("./pages/Admin"));
 const GrowthIntelligence = lazyWithRetry(() => import("./pages/GrowthIntelligence"));
-const Shop = lazyWithRetry(() => import("./pages/Shop"));
 const Terms = lazyWithRetry(() => import("./pages/Terms"));
 const Integritet = lazyWithRetry(() => import("./pages/Integritet"));
 const HenProfile = lazyWithRetry(() => import("./pages/HenProfile"));
@@ -106,11 +106,8 @@ const DigitalProductPage = lazyWithRetry(() => import("./pages/guider/DigitalPro
 const MinaForstaHons = lazyWithRetry(() => import("./pages/guider/MinaForstaHons"));
 const MinaForstaHonsTack = lazyWithRetry(() => import("./pages/guider/MinaForstaHonsTack"));
 const MinaForstaHonsHamta = lazyWithRetry(() => import("./pages/guider/MinaForstaHonsHamta"));
-const ShopPublic = lazyWithRetry(() => import("./pages/shop/ShopPublic"));
-const ShopProductPage = lazyWithRetry(() => import("./pages/shop/ShopProductPage"));
+const ShopPublic = lazyWithRetry(() => import("./butik/Store"));
 const ShopThankYou = lazyWithRetry(() => import("./pages/shop/ShopThankYou"));
-const ShopTerms = lazyWithRetry(() => import("./pages/shop/ShopTerms"));
-const ShopWithdrawal = lazyWithRetry(() => import("./pages/shop/ShopWithdrawal"));
 
 
 // Slugs som har egna prerendrade regelguider – vi vill INTE redirecta dem
@@ -138,6 +135,14 @@ function PageTracker() {
   useAutoClickTracking();
   usePwaInstallTracking();
   return null;
+}
+
+// Enter the public shop in a fresh document. Leave account and analytics providers on the app side.
+function ShopEntry() {
+  React.useEffect(() => {
+    if (!isNativePlatform() && standaloneShop()) window.location.reload();
+  }, []);
+  return isNativePlatform() || !standaloneShop() ? <ShopPublic /> : <LoadingFallback />;
 }
 
 const AppRoutes = () => (
@@ -218,11 +223,13 @@ const AppRoutes = () => (
         <Route path="/marknad/ny" element={<MarketplaceNew />} />
         <Route path="/marknad/k/:kategori" element={<Marketplace />} />
         <Route path="/marknad/:slug" element={<MarketplaceDetail />} />
-        <Route path="/butik" element={<ShopPublic />} />
+        <Route path="/butik" element={<ShopEntry />} />
         <Route path="/butik/tack" element={<ShopThankYou />} />
-        <Route path="/butik/villkor" element={<ShopTerms />} />
-        <Route path="/butik/angra" element={<ShopWithdrawal />} />
-        <Route path="/butik/:slug" element={<ShopProductPage />} />
+        <Route path="/butik/villkor" element={<ShopEntry />} />
+        <Route path="/butik/angra" element={<ShopEntry />} />
+        <Route path="/butik/integritet" element={<ShopEntry />} />
+        <Route path="/butik/vara/:sku" element={<ShopEntry />} />
+        <Route path="/butik/:slug" element={<Navigate to="/butik" replace />} />
 
 
         <Route path="/app" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
@@ -251,7 +258,7 @@ const AppRoutes = () => (
           <Route path="community" element={<Community />} />
           <Route path="admin" element={<Admin />} />
           <Route path="growth-intelligence" element={<GrowthIntelligence />} />
-          <Route path="butik" element={<Shop />} />
+          <Route path="butik" element={<ShopPublic />} />
           <Route path="hens/:henId" element={<HenProfile />} />
           <Route path="weekly-report" element={<WeeklyReport />} />
           <Route path="year-report" element={<YearReport />} />
@@ -292,7 +299,9 @@ function AccountApp() {
 const App = () => (
   <ErrorBoundary>
     <HelmetProvider>
-      <AuthProvider><AccountApp /></AuthProvider>
+      {!isNativePlatform() && standaloneShop() ?
+        <main id="main-content"><Suspense fallback={<LoadingFallback />}><ShopPublic /></Suspense></main> :
+        <AuthProvider><AccountApp /></AuthProvider>}
     </HelmetProvider>
   </ErrorBoundary>
 );

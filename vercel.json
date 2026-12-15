@@ -241,6 +241,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/butik/integritet",
+      "destination": "/index.html"
+    },
+    {
       "source": "/honsraser/:slug",
       "destination": "/index.html"
     },
@@ -294,6 +298,10 @@
     },
     {
       "source": "/marknad/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/butik/vara/:sku",
       "destination": "/index.html"
     },
     {

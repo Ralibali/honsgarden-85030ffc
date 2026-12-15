@@ -1,3 +1,4 @@
+import { isShopPath } from './shop/privacy';
 import { isNativeIos } from './nativePlatform';
 import { parsePrivacyConsent } from './privacyConsent';
 /** GA4 transport. No Google requests or event buffering before statistics consent.
@@ -94,7 +95,7 @@ function campaignParameters(): Record<string, string> {
 }
 
 function canSend(): boolean {
-  return typeof window !== 'undefined' && !!config && allowed && config.hosts.includes(window.location.hostname) && /^G-[A-Z0-9]+$/.test(config.measurementId);
+  return typeof window !== 'undefined' && !isShopPath() && !!config && allowed && config.hosts.includes(window.location.hostname) && /^G-[A-Z0-9]+$/.test(config.measurementId);
 }
 
 export function sendAnalyticsEvent(name: string, options: EventOptions = {}): void {

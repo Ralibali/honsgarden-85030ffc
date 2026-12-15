@@ -1,3 +1,4 @@
+import { isShopPath } from './shop/privacy';
 /**
  * Enkelt klientfel-loggningsverktyg.
  *
@@ -89,6 +90,7 @@ export async function logClientError(
   error: unknown,
   options: { level?: ErrorLevel; context?: Record<string, unknown> } = {},
 ): Promise<void> {
+  if (isShopPath()) return;
   const { level = 'error', context } = options;
   const err = error instanceof Error ? error : new Error(String(error));
 

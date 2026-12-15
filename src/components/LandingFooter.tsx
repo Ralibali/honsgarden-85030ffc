@@ -82,6 +82,7 @@ export default function LandingFooter() {
             <a href="/#funktioner">Funktioner</a>
             <a href="/agglogg">{t('links.digital_egg_log')}</a>
             <a href="/salja-agg">Agdas äggbod</a>
+            {import.meta.env.VITE_AURORA_BUTIK === 'true' && <a href="/butik">Butik</a>}
             <a href="/priser">{t('links.pricing')}</a>
             <a href="/blogg">Blogg & guider</a>
           </nav>
