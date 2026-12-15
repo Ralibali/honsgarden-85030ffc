@@ -38,3 +38,36 @@ jobs:
           if test -f artifacts/editorial-live/report.json; then
             node -e 'console.log("EDITORIAL_PINNED_LIVE_RESULT "+JSON.stringify(require("./artifacts/editorial-live/report.json")))'
           fi
+      - name: Diagnose rendered text mismatch without changing verification
+        if: always()
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/editorial-browser/node_modules/playwright/index.mjs
+        run: |
+          node --input-type=module <<'JS'
+          import { readFile } from 'node:fs/promises';
+          import { JSDOM } from 'jsdom';
+          import { textOf } from './scripts/editorial-live-checks.mjs';
+          import { normalize } from './scripts/editorial-release.mjs';
+          const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
+          const release = JSON.parse(await readFile('artifacts/editorial-live/release.json','utf8'));
+          const browser = await chromium.launch();
+          try {
+            for (const width of [1440,390]) {
+              const page = await browser.newPage({viewport:{width,height:1000}});
+              await page.goto(release.origin+'/blogg/kycklingstart',{waitUntil:'networkidle',timeout:45000});
+              const loc = page.locator('article').first();
+              await loc.waitFor();
+              const rendered = normalize(await loc.innerText());
+              const observedBlocks = await loc.locator('p,h2,h3,ul,ol,table').evaluateAll(nodes=>nodes.map(n=>({tag:n.tagName.toLowerCase(),text:n.innerText})));
+              const failures = release.articles[0].markers_html.flatMap((m,i)=>{
+                const expected = textOf(m);
+                if (rendered.includes(expected)) return [];
+                const tag = JSDOM.fragment(m).firstElementChild?.tagName.toLowerCase();
+                const nearest = observedBlocks.filter(x=>x.tag===tag).find(x=>normalize(x.text).startsWith(expected.slice(0,40))) || null;
+                return [{i,tag,expected,observed:nearest?.text || null}];
+              });
+              console.log('EDITORIAL_BROWSER_DIAGNOSTIC '+JSON.stringify({width,failures}));
+              await page.close();
+            }
+          } finally { await browser.close(); }
+          JS
