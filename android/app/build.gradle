@@ -95,3 +95,22 @@ def verifyReleaseInputs = tasks.register('verifyReleaseInputs') {
 tasks.configureEach { task ->
     if (task.name == 'preReleaseBuild') task.dependsOn(verifyReleaseInputs)
 }
+
+// Android's asset merger expands .gz files and strips the extension.
+// Tesseract fetches swe.traineddata.gz and handles decompression itself.
+// Copy its original payload after merging, before APK and bundle packaging.
+tasks.configureEach { task ->
+    if (task.name == 'mergeReleaseAssets' || task.name == 'mergeDebugAssets') {
+        def languagePath = 'public/ocr/swe.traineddata.gz'
+        def languageFile = project.file("src/main/assets/" + languagePath)
+        task.inputs.file(languageFile).withPathSensitivity(PathSensitivity.RELATIVE)
+        task.doLast {
+            def dirs = task.outputs.files.files.findAll { new File(it, 'public/ocr/worker.min.js').isFile() }
+            if (dirs.size() != 1) throw new GradleException('Expected one merged OCR asset directory.')
+            def target = new File(dirs.first(), languagePath)
+            java.nio.file.Files.copy(languageFile.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            def expanded = new File(dirs.first(), 'public/ocr/swe.traineddata')
+            if (expanded.isFile()) java.nio.file.Files.delete(expanded.toPath())
+        }
+    }
+}
