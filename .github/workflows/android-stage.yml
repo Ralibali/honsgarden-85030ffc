@@ -68,7 +68,15 @@ jobs:
           export HONSGARDEN_UPLOAD_KEY_PASSWORD="$HONSGARDEN_UPLOAD_STORE_PASSWORD"
           export HONSGARDEN_UPLOAD_KEY_ALIAS=intermediate
           keytool -genkeypair -alias intermediate -dname 'CN=NON DEPLOYABLE STAGING' -keyalg RSA -keysize 2048 -validity 2 -storetype PKCS12 -keystore "$HONSGARDEN_UPLOAD_STORE_FILE" -storepass:env HONSGARDEN_UPLOAD_STORE_PASSWORD -noprompt
-          (cd android && ./gradlew --no-daemon --max-workers=2 :app:bundleRelease)
+          cat > "$RUNNER_TEMP/central.gradle" <<'GROOVY'
+          beforeProject { project ->
+            [project.buildscript.repositories, project.repositories].each { repos ->
+              repos.google()
+              repos.maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+            }
+          }
+          GROOVY
+          (cd android && ./gradlew --init-script "$RUNNER_TEMP/central.gradle" --no-daemon --max-workers=2 :app:bundleRelease)
           rm -f "$HONSGARDEN_UPLOAD_STORE_FILE"
           mkdir -p staging
           python3 - <<'PY'
