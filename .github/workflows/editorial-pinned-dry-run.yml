@@ -7,7 +7,7 @@ permissions:
 jobs:
   preflight:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -17,9 +17,20 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm run editorial:check
-      - run: |
-          mkdir -p artifacts/editorial-live
-          node scripts/editorial-release.mjs --slugs=kycklingstart > artifacts/editorial-live/release.json
-          node scripts/editorial-publisher.mjs sql content/editorial/articles/kycklingstart.json > /tmp/editorial.sql
-          node -e 'console.log("EDITORIAL_PINNED_SQL "+JSON.stringify(require("fs").readFileSync("/tmp/editorial.sql","utf8")));console.log("EDITORIAL_PINNED_RELEASE "+JSON.stringify(require("./artifacts/editorial-live/release.json")))'
+      - name: Probe public production host (no credentials)
+        run: |
+          getent ahosts honsgarden.se
+          curl -sSI --max-time 30 https://honsgarden.se/blogg/kycklingstart | grep -Ei '^(HTTP/|server:|via:|location:|x-vercel-|x-lovable-|cf-ray:|x-powered-by:)'
+      - run: mkdir -p artifacts/editorial-live && node scripts/editorial-release.mjs --slugs=kycklingstart > artifacts/editorial-live/release.json
+      - run: npm install --prefix "$RUNNER_TEMP/editorial-browser" --no-save --package-lock=false playwright@1.56.1
+      - run: '"$RUNNER_TEMP/editorial-browser/node_modules/.bin/playwright" install --with-deps chromium'
+      - name: Verify the frozen release on real domain (read only)
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/editorial-browser/node_modules/playwright/index.mjs
+        run: node scripts/verify-editorial-live.mjs --release=artifacts/editorial-live/release.json --wait=900 --browser
+      - name: Print frozen release verification report
+        if: always()
+        run: |
+          if test -f artifacts/editorial-live/report.json; then
+            node -e 'console.log("EDITORIAL_PINNED_LIVE_RESULT "+JSON.stringify(require("./artifacts/editorial-live/report.json")))'
+          fi
