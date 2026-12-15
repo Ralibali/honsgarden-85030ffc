@@ -185,7 +185,7 @@ export default function PriceTiersEditor({
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
-                <div className="col-span-12 mt-1 border-t">
+                <div className="col-span-full mt-1 border-t">
                   <EggFeedPriceMetrics price={d.price_per_pack} packSize={listing.eggs_per_pack}
                     estimate={feedEvidence.status === 'ready' ? feedEvidence.estimate : null} label={`Prissteg ${i + 1} – pris och foder`} />
                 </div>

@@ -20,10 +20,10 @@ export function EggFeedPriceMetrics({ price, packSize, estimate, label }: PriceP
     ['Kvar efter foder / karta', amounts?.remainingPerPack],
   ] as const;
   return <div>
-    <dl aria-label={label} className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-      {metrics.map(([name, value]) => <div key={name} className="flex min-w-0 items-baseline justify-between gap-3 px-3 py-3 sm:block">
+    <dl aria-label={label} className="grid gap-0.5 bg-border sm:grid-cols-3">
+      {metrics.map(([name, value]) => <div key={name} className="flex min-w-0 items-baseline justify-between gap-3 bg-card px-3 py-3 sm:block">
         <dt className="text-xs leading-relaxed text-muted-foreground">{name}</dt>
-        <dd className={`shrink-0 font-serif text-xl tabular-nums sm:mt-1 ${value != null && value < 0 ? 'text-destructive' : ''}`}>{value == null ? '—' : formatFeedPrice(value)}</dd>
+        <dd className={`mt-1 shrink-0 font-serif text-xl tabular-nums ${value != null && value < 0 ? 'text-destructive' : ''}`}>{value == null ? '—' : formatFeedPrice(value)}</dd>
       </div>)}
     </dl>
     {!amounts && <p className="px-3 pb-3 text-xs text-muted-foreground">Ange ett giltigt pris och antal ägg per karta för beräkningen.</p>}
@@ -46,12 +46,12 @@ export function EggFeedCostSupport({ price, packSize, evidence }: PriceProps & {
   const estimate = evidence.status === 'ready' ? evidence.estimate : null;
   const ready = estimate?.status === 'ready';
   return <section aria-label="Prisstöd för grundpris" className="overflow-hidden rounded-xl border bg-card">
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-amber-50 px-3 py-2.5 text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-amber-50 px-3 py-2.5 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
       <h3 className="font-medium text-sm">Kvar efter foder</h3>
       <span className="text-xs">{evidence.status === 'loading' ? 'Hämtar underlag…' : ready ? 'Uppskattning' : 'Underlag saknas'}</span>
     </div>
     <EggFeedPriceMetrics price={price} packSize={packSize} estimate={estimate} label="Grundprisets beräkning" />
-    <div className={`space-y-2 border-t px-3 py-3 text-xs leading-relaxed ${ready ? 'bg-sky-50/70 dark:bg-sky-950/20' : 'bg-rose-50/70 dark:bg-rose-950/20'}`}>
+    <div className={`space-y-2 border-t px-3 py-3 text-xs leading-relaxed ${ready ? 'bg-blue-50 dark:bg-blue-950/30' : 'bg-red-50 dark:bg-red-950/30'}`}>
       {evidence.status === 'loading' ? <p role="status">Hämtar foderinköp och äggregistreringar…</p>
         : evidence.status === 'error' ? <div role="alert" className="space-y-2"><p>Foderunderlaget kunde inte hämtas. Ingen foderkostnad eller summa kvar efter foder visas.</p><Button type="button" size="sm" variant="outline" onClick={evidence.retry}>Försök igen</Button></div>
           : evidence.status === 'unavailable' ? <p>Logga in på säljsidans konto för att se foderunderlaget.</p>
