@@ -1,0 +1,91 @@
+name: Hönsgården Android 3 - intermediate for local signing
+on:
+  push:
+    branches: [codex/honsgarden-play3-20261215]
+    paths: ['.github/workflows/android-stage.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: b3c782923fb57d4c3cd759aa1f7bfce775f13b2c
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies
+        run: npm ci --registry=https://registry.npmjs.org/ --replace-registry-host=npm.mirrors.msh.team
+      - name: Build bundled web app
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://sikbymtrbhrofysgkqsj.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpa2J5bXRyYmhyb2Z5c2drcXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NjQ0MjAsImV4cCI6MjA4ODI0MDQyMH0.SlgJoYwkD5GWeZ2mK-GihDvEWpt8noKWE8xulzSOqaU
+          VITE_SUPABASE_PROJECT_ID: sikbymtrbhrofysgkqsj
+      - name: Sync Android dependencies
+        run: npm run native:sync:android
+      - name: Install target SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+      - name: Compile Android release modules with non-production resource slots
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test ! -f android/keystore.properties
+          test ! -f android/app/google-services.json
+          grep -q 'versionCode 3$' android/app/build.gradle
+          # Never publish this intermediate. The Android upload identity and
+          # the matching Firebase client configuration remain on the Mac.
+          cat > android/app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number":"000000000033",
+              "project_id":"honsgarden-staging-slot",
+              "storage_bucket":"honsgarden-staging-slot.invalid"
+            },
+            "client":[{
+              "client_info":{
+                "mobilesdk_app_id":"1:000000000033:android:0000000000000000000003",
+                "android_client_info":{"package_name":"se.auroramedia.honsgarden"}
+              },
+              "api_key":[{"current_key":"ANDROID_LOCAL_CONFIG_PENDING_3"}],
+              "oauth_client":[]
+            }],
+            "configuration_version":"1"
+          }
+          JSON
+          export HONSGARDEN_UPLOAD_STORE_FILE="$RUNNER_TEMP/temporary.p12"
+          export HONSGARDEN_UPLOAD_STORE_PASSWORD="$(openssl rand -hex 25)"
+          export HONSGARDEN_UPLOAD_KEY_PASSWORD="$HONSGARDEN_UPLOAD_STORE_PASSWORD"
+          export HONSGARDEN_UPLOAD_KEY_ALIAS=intermediate
+          keytool -genkeypair -alias intermediate -dname 'CN=NON DEPLOYABLE STAGING' -keyalg RSA -keysize 2048 -validity 2 -storetype PKCS12 -keystore "$HONSGARDEN_UPLOAD_STORE_FILE" -storepass:env HONSGARDEN_UPLOAD_STORE_PASSWORD -noprompt
+          (cd android && ./gradlew --no-daemon --max-workers=2 :app:bundleRelease)
+          rm -f "$HONSGARDEN_UPLOAD_STORE_FILE"
+          mkdir -p staging
+          python3 - <<'PY'
+          from zipfile import ZipFile,ZIP_DEFLATED
+          with ZipFile('android/app/build/outputs/bundle/release/app-release.aab') as src, ZipFile('staging/unsigned-modules.zip','w',compression=ZIP_DEFLATED) as out:
+            assert b'ANDROID_LOCAL_CONFIG_PENDING_3' in src.read('base/resources.pb')
+            assert b'honsgarden-staging-slot' in src.read('base/resources.pb')
+            for n in src.namelist():
+              if not n.startswith('META-INF/') and not n.endswith('/'):
+                out.writestr(n,src.read(n))
+          PY
+          sha256sum staging/*.zip
+      - name: Store compiled modules without signatures or keys
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: android-3-intermediate
+          path: staging/unsigned-modules.zip
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
