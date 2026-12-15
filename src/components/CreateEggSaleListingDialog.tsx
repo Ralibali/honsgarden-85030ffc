@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, Plus, ImagePlus, X } from 'lucide-react';
 import LegalReadinessChecklist from '@/components/LegalReadinessChecklist';
+import EggFeedPriceSupport from '@/components/egg-sales/EggFeedPriceSupport';
 
 function slugify(input: string) {
   const base = input
@@ -240,6 +241,8 @@ export default function CreateEggSaleListingDialog({ trigger, listing, onCreated
           </div>
 
           {hasPriceTiers && <p id="price-tiers-note" className="text-sm text-muted-foreground">Säljsidan har prissteg som går före detta grundpris. Du ändrar dem under Bokningar → Priser.</p>}
+
+          {open && <EggFeedPriceSupport price={pricePerPack} packSize={eggsPerPack} listingOwner={listing?.user_id} />}
 
           <div className="space-y-1.5">
             <Label htmlFor="stock">{listing ? 'Totalt publicerade kartor, inklusive bokade' : 'Antal kartor i lager *'}</Label>

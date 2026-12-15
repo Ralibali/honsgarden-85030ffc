@@ -7,6 +7,7 @@ import BulkPriceTiersPanel from '../BulkPriceTiersPanel';
 type Listing = { id: string; slug: string; title: string; price_per_pack: number; price_tiers: { min_qty: number; max_qty: number | null; price_per_pack: number }[] };
 const mock = vi.hoisted(() => ({ listings: [] as Listing[], update: vi.fn() }));
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }));
+vi.mock('@/hooks/useEggFeedCost', () => ({ useEggFeedCost: () => ({ status: 'unavailable', estimate: null, retry: vi.fn() }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   from: () => ({ update: (payload: Pick<Listing, 'price_tiers'>) => {
     const save = async (ids: string[]) => {
