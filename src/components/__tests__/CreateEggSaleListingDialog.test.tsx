@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({ getUser: vi.fn(), from: vi.fn(), update: vi.fn
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: mocks.invalidate }) }));
 vi.mock('@/components/LegalReadinessChecklist', () => ({ default: () => null }));
+vi.mock('@/hooks/useEggFeedCost', () => ({ useEggFeedCost: () => ({ status: 'unavailable', estimate: null, retry: vi.fn() }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: mocks.getUser }, from: mocks.from } }));
 const listing = { id: 'listing-1', slug: 'min-gard', user_id: 'owner', title: 'Min gård', description: 'Gårdens ägg', price_per_pack: 60.5, eggs_per_pack: 12, packs_available: 8, stock_packs: 4, stock_source: 'manual', is_active: false, auto_publish: false, reko_enabled: false, reko_recurring_biweekly: false, updated_at: '2026-12-05T10:00:00Z' } as SellerListing;
 

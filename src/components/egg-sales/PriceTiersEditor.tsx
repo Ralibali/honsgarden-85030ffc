@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Plus, Save, Tag, Trash2 } from 'lucide-react';
+import { useEggFeedCost } from '@/hooks/useEggFeedCost';
+import { EggFeedCostSupport, EggFeedPriceMetrics } from './EggFeedPriceSupport';
 import {
   formatTierRange,
   getPricePerPack,
@@ -45,9 +47,10 @@ const defaultDraft = (afterMin: number | null): DraftTier => ({
 export default function PriceTiersEditor({
   listing,
 }: {
-  listing: { id: string; price_per_pack: number | string | null; price_tiers?: unknown };
+  listing: { id: string; user_id?: string; eggs_per_pack?: number | string | null; price_per_pack: number | string | null; price_tiers?: unknown };
 }) {
   const qc = useQueryClient();
+  const feedEvidence = useEggFeedCost(listing.user_id);
   const [drafts, setDrafts] = useState<DraftTier[]>([]);
 
   // Hydrate from listing whenever it changes.
@@ -128,6 +131,8 @@ export default function PriceTiersEditor({
           Saknas prissteg används ditt vanliga grundpris ({baseFallback || '—'} kr) per karta.
         </p>
 
+        <EggFeedCostSupport price={listing.price_per_pack} packSize={listing.eggs_per_pack} evidence={feedEvidence} />
+
         {drafts.length === 0 ? (
           <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
             Inga prissteg ännu. Lägg till ett steg nedan för att börja erbjuda mängdrabatt.
@@ -179,6 +184,10 @@ export default function PriceTiersEditor({
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
+                </div>
+                <div className="col-span-12 mt-1 border-t">
+                  <EggFeedPriceMetrics price={d.price_per_pack} packSize={listing.eggs_per_pack}
+                    estimate={feedEvidence.status === 'ready' ? feedEvidence.estimate : null} label={`Prissteg ${i + 1} – pris och foder`} />
                 </div>
               </div>
             ))}
