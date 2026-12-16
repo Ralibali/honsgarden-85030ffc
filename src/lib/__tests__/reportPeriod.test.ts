@@ -143,6 +143,12 @@ describe("parseAndValidate (zod + affärsregler)", () => {
     expect(r.ok).toBe(false);
   });
 
+  it("rejects arrays and objects as UUIDs, retains legacy GUID-shaped IDs", () => {
+    expect(parseAndValidate({ ...base, farm_id: [FARM] }, NOW).ok).toBe(false);
+    expect(parseAndValidate({ ...base, farm_id: { id: FARM } }, NOW).ok).toBe(false);
+    expect(parseAndValidate({ ...base, farm_id: FARM.toUpperCase() }, NOW).ok).toBe(true);
+  });
+
   it("giltig payload: ok", () => {
     const r = parseAndValidate(base, NOW);
     expect(r.ok).toBe(true);

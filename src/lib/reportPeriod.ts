@@ -26,7 +26,8 @@ export const MAX_DAYS_BY_TYPE: Record<ReportType, number | null> = {
 };
 
 export const ReportPeriodInput = z.object({
-  farm_id: z.string().uuid(),
+  // Keep the accepted UUID string shape aligned with the Zod 3 edge schema.
+  farm_id: z.guid(),
   report_type: z.enum(REPORT_TYPES),
   period_start: dateString,
   period_end: dateString,
