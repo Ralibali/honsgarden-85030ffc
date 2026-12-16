@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 
 // IntersectionObserver saknas i jsdom – krävs bl.a. av framer-motions whileInView.
 class MockIntersectionObserver implements IntersectionObserver {

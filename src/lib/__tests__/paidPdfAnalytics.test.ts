@@ -22,7 +22,7 @@ describe('paid PDF tracking', () => {
     await trackPaidPdfDownload('klackdagboken', 'thank_you');
   });
   it('continues after a bounded timeout if the tracker never replies', async () => {
-    vi.useFakeTimers(); window.analyticsEvent = vi.fn();
+    vi.useFakeTimers(); window.analyticsEvent = vi.fn<NonNullable<typeof window.analyticsEvent>>();
     const done = vi.fn();
     const pending = trackPaidPdfDownload('vinterklar-honsgard', 'thank_you').then(done);
     await vi.advanceTimersByTimeAsync(749); expect(done).not.toHaveBeenCalled();

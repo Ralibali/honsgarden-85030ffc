@@ -4,12 +4,38 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     groups:
-      production-dependencies:
+      # Version updates only. Security updates remain separate, even when major.
+      capacitor:
+        applies-to: version-updates
+        patterns:
+          - '@capacitor/android'
+          - '@capacitor/core'
+          - '@capacitor/ios'
+          - '@capacitor/cli'
+          - '@capacitor/app'
+          - '@capacitor/browser'
+          - '@capacitor/camera'
+          - '@capacitor/haptics'
+          - '@capacitor/push-notifications'
+          - '@capgo/native-purchases'
+          - '@capawesome/capacitor-apple-sign-in'
+      react-runtime:
+        applies-to: version-updates
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      production-minor-patch:
+        applies-to: version-updates
         dependency-type: production
-      development-dependencies:
+        update-types: [minor, patch]
+        exclude-patterns: ['@capacitor/*', '@capgo/*', '@capawesome/*', 'react-router*', '@supabase/*', '@lovable.dev/*', 'lucide-react', 'react-day-picker', 'zod', '@hookform/*']
+      development-minor-patch:
+        applies-to: version-updates
         dependency-type: development
+        update-types: [minor, patch]
+        exclude-patterns: ['@capacitor/*', 'vite*', '@vitejs/*', 'vitest', 'typescript*', 'eslint*', '@eslint/*', '@types/node', 'sharp', 'lovable-*', '@lovable.dev/*']
+    # Other majors and sensitive libraries get their own PRs. Do not ignore
+    # major security updates or combine them with routine upgrades.
 
   - package-ecosystem: github-actions
     directory: /
