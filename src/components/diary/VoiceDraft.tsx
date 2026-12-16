@@ -33,7 +33,7 @@ export default function VoiceDraft({
 }) {
   const fieldId = useId();
   const recognition = useRef<Recognition | null>(null);
-  const timeout = useRef<ReturnType<typeof setTimeout>>();
+  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [listening, setListening] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");

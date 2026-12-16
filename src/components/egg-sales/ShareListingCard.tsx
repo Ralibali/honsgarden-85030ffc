@@ -28,7 +28,7 @@ export default function ShareListingCard({ listing, remaining, publicBaseUrl }: 
   const [copied, setCopied] = useState<'link' | 'text' | null>(null);
   const [pdfPending, setPdfPending] = useState(false);
   const pdfLock = useRef(false);
-  const resetCopyTimer = useRef<ReturnType<typeof setTimeout>>();
+  const resetCopyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const id = useId();
 
   useEffect(() => {

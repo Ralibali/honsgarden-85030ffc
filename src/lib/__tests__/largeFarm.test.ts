@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { PostgrestError } from '@supabase/supabase-js';
 import { selectAll, SELECT_ALL_PAGE_SIZE } from '@/lib/selectAll';
 import { batchHenNames, MAX_HEN_BATCH } from '@/lib/henBatch';
 
@@ -36,11 +37,13 @@ describe('selectAll', () => {
     const build = () => ({
       range: async () => (call++ === 0
         ? { data: Array.from({ length: 1000 }, (_, id) => ({ id })), error: null }
-        : { data: null, error: { message: 'timeout', details: '', hint: '', code: '57014', name: 'PostgrestError' } }),
+        : { data: null, error: new PostgrestError({ message: 'timeout', details: '', hint: '', code: '57014' }) }),
     });
     const result = await selectAll(build);
     expect(result.data).toBeNull();
     expect(result.error?.message).toBe('timeout');
+    expect(result.error).toBeInstanceOf(PostgrestError);
+    expect(result.error?.code).toBe('57014');
   });
 });
 
