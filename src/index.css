@@ -384,7 +384,8 @@
   font-weight: 600;
   font-size: 12px;
   letter-spacing: 1px;
-  text-transform: uppercase;
+  /* Preserve reviewed table heading text in rendered articles. */
+  text-transform: none;
   color: hsl(var(--primary-foreground)) !important;
 }
 
