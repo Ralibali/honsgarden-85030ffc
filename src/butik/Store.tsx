@@ -2,14 +2,16 @@ import {useCallback,useEffect,useRef,useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {Heart,ShoppingBag,Search,X,ArrowRight,Plus,Minus,Check,ArrowDownRight,LayoutGrid,List,SlidersHorizontal} from "lucide-react";
 import {searchShopProducts,shopSearchSuggestions,type ShopSort} from "../lib/shop/search";
-import theme from "./theme.json";
+import {PreviewAccess, type PreviewItems} from "./PreviewAccess";
+import envelope from "./preview.json";
 import originals from "./photoSources.json";
 import localFiles from "./photoFiles.json";
 import catalogStyle from "./catalog.css?raw";
 import design from "./juice.css?raw";
 import layout from "./store.css?raw";
 
-type Product = typeof theme.products[number] & {stock:number;prompt:string;group:string;mode:string;lead:string;images:string[];maker?:string;responsible?:string;safety?:string;identifier?:string};
+const theme=envelope.theme;
+type Product = PreviewItems[number] & {stock:number;prompt:string;group:string;mode:string;lead:string;images:string[];maker?:string;responsible?:string;safety?:string;identifier?:string};
 type Item = {sku:string;quantity:number;text:string;extra:boolean};
 type Settings = {phone?:string;returns?:string;notice?:string;version?:string;shipping:number;free:number;email?:string;delivery?:string;terms?:string;privacy?:string;seller?:string;reg?:string;address?:string;hero?:string;intro?:string;cover?:string};
 type Catalog = {opened:boolean;test:boolean;settings:Settings;products:Product[]};
@@ -26,7 +28,7 @@ const photoNotes:Record<string,string>={
   HG32:"Bilden visar flera hållare. Varje hållare har plats för nio ägg.",
   HG36:"Bilden visar brickor i tre olika storlekar."
 };
-const previewProducts=()=>theme.products.map(p=>({...p,images:[photos[p.sku]],mode:"stock",group:"",prompt:"",
+const previewProducts=(items:PreviewItems)=>items.map(p=>({...p,images:[photos[p.sku]],mode:"stock",group:"",prompt:"",
   stock:50,lead:"Lagersaldo är inte bekräftat."}));
 // Match the approved source as well as the SKU. A later replacement in admin takes precedence.
 function localProduct(p:Product):Product {
@@ -134,20 +136,36 @@ function Contact({email,order}:{email:string;order?:number}){
 }
 
 function Shop(){
-  const preview=sample;
+  const [items,setItems]=useState<PreviewItems>();
+  useEffect(()=>{
+    // Local design fixtures are excluded entirely from the production build.
+    if(import.meta.env.DEV && sample)void import("./theme.json").then(m=>setItems(m.default.products));
+  },[]);
+  if(sample&&!items)return null;
+  return <Storefront key={items?"preview":"shop"} previewItems={items} setItems={setItems}/>;
+}
+
+function Storefront({previewItems,setItems}:{previewItems?:PreviewItems;setItems:(items?:PreviewItems)=>void}){
+  const preview=!!previewItems;
+  const privateView=preview&&!sample;
+  function lock(){
+    history.replaceState(null,"","/butik");
+    setItems(undefined);
+    window.scrollTo(0,0);
+  }
   const entry=location.pathname.replace(/\/$/,"").split("/").pop();
   const [missing,unavailable]=useState(false);
   const initialProduct=useRef<string|undefined>(location.pathname.match(/^\/butik\/vara\/([a-z0-9_-]+)\/?$/i)?.[1]);
-  const productUrl=(item:Product)=>"/butik/vara/"+encodeURIComponent(item.sku)+(preview?"?forhandsvisa=1":"");
+  const productUrl=(item:Product)=>"/butik/vara/"+encodeURIComponent(item.sku)+(sample?"?forhandsvisa=1":"");
   const [accepted,accept]=useState(false);
   const [withdrawn,register]=useState(false);
-  const [data,setData]=useState<Catalog | undefined>(()=>preview?{opened:true,test:true,products:previewProducts(),settings:{shipping:5900,free:49900,delivery:"PostNord inom Sverige · 1–5 arbetsdagar"}}:undefined),[error,fail]=useState("");
+  const [data,setData]=useState<Catalog | undefined>(()=>previewItems?{opened:true,test:true,products:previewProducts(previewItems),settings:{shipping:5900,free:49900,delivery:"PostNord inom Sverige · 1–5 arbetsdagar"}}:undefined),[error,fail]=useState("");
   const [query,search]=useState(""),[category,filter]=useState("all"),[sort,sortBy]=useState<ShopSort>("featured");
   const [onlySaved,favorites]=useState(false);
   const [saved,save]=useState<string[]>([]);
   const orderId=preview?undefined:location.hash.match(/^#order=([a-f0-9-]{36})$/)?.[1];
   const cartKey=key+(preview?".preview.hg.v2":".cart");
-  const [cart,setCart]=useState<Item[]>(()=>read<Item[]>(cartKey,[]));
+  const [cart,setCart]=useState<Item[]>(()=>privateView?[]:read<Item[]>(cartKey,[]));
   const [panel,setPanel]=useState(entry==="angra"?"withdraw":entry==="integritet"?"privacy":entry==="villkor"?"terms":orderId?"order":location.hash==="#korg"?"cart":"");
   const [receipt,setReceipt]=useState<Receipt | undefined>(undefined),[busy,setBusy]=useState(false);
   const [product,pick]=useState<Product | undefined>(undefined),[image,showImage]=useState(0),[custom,personalize]=useState("");
@@ -195,7 +213,7 @@ function Shop(){
     const current=panel==="product"?product:undefined;
     if(current)history.replaceState(history.state,"",productUrl(current));
     else if(location.pathname.startsWith("/butik/vara/")&&!missing&&!location.hash)
-      history.replaceState(history.state,"","/butik"+(preview?"?forhandsvisa=1":""));
+      history.replaceState(history.state,"","/butik"+(sample?"?forhandsvisa=1":""));
     const old=document.title;
     document.title=current?current.name+" · Hönsgården":"Butik · Hönsgården";
     const live=!preview&&!data.test&&!missing&&["honsgarden.se","www.honsgarden.se"].includes(location.hostname)
@@ -279,7 +297,7 @@ function Shop(){
   function open(p:Product,addon=false){
     unavailable(false);pick(p);up(addon);quantity(1);showImage(0);personalize("");backTo(panel==="cart"?"cart":panel==="product"?resume:"");fail("");setPanel("product");
   }
-  function change(items:Item[]){accept(false);setCart(items);write(cartKey,items);write(cartKey+".id","");fail("");}
+  function change(items:Item[]){accept(false);setCart(items);if(!privateView){write(cartKey,items);write(cartKey+".id","");}fail("");}
   function add(p:Product,q=1,text="",addon=false,companion?:Product){
     if(q>stock(p)||q<1||q>50||busy)return;
     if(p.prompt&&!text.trim()){open(p,addon);return;}
@@ -351,13 +369,13 @@ function Shop(){
       setBusy(false);
     }
   }
-  const banner=preview?`Förhandsvisning · ${theme.products.length} artiklar · Inga köp kan göras`:data?.test?"Testläge · Använd endast testkort":s.free?"Fri frakt från "+money(s.free):s.delivery;
+  const banner=preview?`Förhandsvisning · ${products.length} artiklar · Inga köp kan göras`:data?.test?"Testläge · Använd endast testkort":s.free?"Fri frakt från "+money(s.free):s.delivery;
   const status:Record<string,string>={reserved:"Inväntar betalningsbekräftelse",paid:"Betald",making:"Under tillverkning",packing:"Packas",sent:"Skickad",done:"Slutförd",return:"Retur registrerad",refunded:"Återbetald",expired:"Reservationen har löpt ut",review:"Kontrolleras"};
-  if(!["order","terms","privacy","withdraw","contact"].includes(panel)&&!data?.opened)return <div className="store hons"><div className="waiting"><a href="/">← {theme.name}</a><h1>{data||error?"Butiken är stängd":"Hämtar butiken …"}</h1>{error&&<button className="primary" onClick={()=>location.reload()}>Försök igen</button>}<div className="foot"><button onClick={withdraw}>Ångra köp</button><button onClick={privacy}>Integritet</button><button onClick={contact}>Kontakta oss</button></div></div></div>;
+  if(!["order","terms","privacy","withdraw","contact"].includes(panel)&&!data?.opened)return <div className="store hons"><div className="preview-door"><div className="preview-photo"><img src={theme.hero} alt="" referrerPolicy="no-referrer"/></div><div className="waiting"><a href="/">← {theme.name}</a><h1>{data||error?"Butiken är stängd":"Hämtar butiken …"}</h1>{(data||error)&&<PreviewAccess onUnlock={setItems}/>}{error&&<button className="primary" onClick={()=>location.reload()}>Försök igen</button>}<div className="foot"><button onClick={withdraw}>Ångra köp</button><button onClick={privacy}>Integritet</button><button onClick={contact}>Kontakta oss</button></div></div></div></div>;
   const title=s.hero||theme.title;
   const cover=s.cover||(preview?theme.hero:"/blog-images/hens-garden.jpg");
   return <div className={"store "+brand}>
-    {banner&&<div className="notice">{banner}{!preview&&!data?.test&&s.free>0&&s.delivery&&<span> · {s.delivery}</span>}</div>}
+    {banner&&<div className="notice">{banner}{privateView&&<button className="lock-preview" onClick={lock}>Lås butiken</button>}{!preview&&!data?.test&&s.free>0&&s.delivery&&<span> · {s.delivery}</span>}</div>}
     <header className="shop-bar">
       <a className="shop-brand" href="/">{theme.name}</a>
       {data?.opened&&<form className="shop-find" role="search" onSubmit={e=>{e.preventDefault();go();input.current?.blur();}}>
