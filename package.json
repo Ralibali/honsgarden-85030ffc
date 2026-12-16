@@ -127,7 +127,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@capacitor/assets": "^3.0.5",
+    "@capacitor/assets": "4.0.0",
     "@capacitor/cli": "^8.4.3",
     "@electric-sql/pglite": "0.5.8",
     "@eslint/js": "^9.32.0",
@@ -153,7 +153,7 @@
     "lovable-tagger": "^1.1.13",
     "postcss": "^8.5.6",
     "postgres": "^3.4.9",
-    "sharp": "^0.33.5",
+    "sharp": "0.35.6",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",
