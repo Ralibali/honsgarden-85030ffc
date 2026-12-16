@@ -7,6 +7,7 @@ import { DIGITAL_GUIDE_COVER_PATH, DIGITAL_GUIDE_SAMPLE_PATH, digitalGuideAudien
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import sharp from 'sharp';
 import { REGULATION_GUIDES } from '../src/data/regulationGuides.mjs';
 import { createServer } from 'vite';
@@ -673,15 +674,22 @@ function buildRegulationGuidePage(template, guide) {
 }
 
 
-async function loadPublicContent() {
+export async function loadPublicContent() {
   // The newsletter form in the rendered pages imports the Supabase client, which needs
   // these settings. The hosting build can omit VITE_* variables, so use the same public
   // fallback as vite.config.ts. Rendering never calls the client.
   process.env.VITE_SUPABASE_URL ||= SITEMAP_SUPABASE_URL;
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||= SITEMAP_SUPABASE_KEY;
+  // Vite 5's Node SSR resolver can choose the CommonJS re-export of
+  // react-router-dom. Use the canonical package's declared ESM entry for
+  // both imports so StaticRouter and descendant Links share one context.
+  const routerManifestPath = createRequire(resolve('package.json')).resolve('react-router/package.json');
+  const routerManifest = JSON.parse(await readFile(routerManifestPath, 'utf8'));
+  const routerEsm = resolve(dirname(routerManifestPath), routerManifest.module);
   const server = await createServer({
     configFile: false, appType: 'custom', logLevel: 'error',
-    resolve: { alias: { '@': resolve('src') } }, esbuild: { jsx: 'automatic' },
+    resolve: { alias: [{ find: '@', replacement: resolve('src') }, { find: /^react-router(?:-dom)?$/, replacement: routerEsm }] },
+    esbuild: { jsx: 'automatic' },
     server: { middlewareMode: true, hmr: false, watch: null },
     optimizeDeps: { noDiscovery: true },
   });
