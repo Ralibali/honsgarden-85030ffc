@@ -45,9 +45,9 @@ try{
       if(req.resourceType()==="image")return route.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#ddd"/></svg>'});
       return route.abort();
     });
-    await page.goto(local+"butik");await page.locator(".shelf").waitFor();
+    await page.goto(local+"butik");await page.locator(".shop-catalog").waitFor();
     const idx=theme.channel==="odling"?2:0;
-    await page.locator("article .copy>button").nth(idx).click();
+    await page.locator("article .shop-quick>button").nth(idx).click();
     const checkout=page.getByRole("button",{name:/Till kassan/}),accept=page.getByLabel("Jag har läst och godkänner köpvillkoren");
     assert.ok(await checkout.isDisabled());assert.equal(actions.filter(a=>a.action==="checkout").length,0);
     await accept.check();assert.ok(await checkout.isEnabled());
@@ -63,7 +63,7 @@ try{
     await accept.check();await checkout.click();await checkout.waitFor();
     const recovered=actions.filter(a=>a.action==="checkout");assert.equal(recovered[2].id,recovered[1].id,"Transport retry preserves reservation id");
     assert.equal(actions.filter(a=>a.action==="catalog").length,catalogs+1);
-    version="";await page.goto(local+"butik");await page.locator(".shelf").waitFor();
+    version="";await page.goto(local+"butik");await page.locator(".shop-catalog").waitFor();
     await page.getByRole("button",{name:/^Varukorg, /}).click();await accept.check();
     assert.ok(await checkout.isDisabled(),"Missing server terms version blocks checkout");
     assert.equal(actions.filter(a=>a.action==="checkout").length,3);version="v2";
@@ -135,7 +135,7 @@ try{
     await productionPage.goto(productionLocal+"butik?forhandsvisa=1");
     await productionPage.getByRole("heading",{name:"Butiken är stängd"}).waitFor();
     assert.deepEqual(productionActions.map(action=>action.action),["catalog"]);
-    assert.equal(await productionPage.locator(".product-card").count(),0);
+    assert.equal(await productionPage.locator(".shop-item").count(),0);
     assert.equal(await productionPage.getByText("Förhandsvisning",{exact:false}).count(),0);
     await productionPage.goto(productionLocal+"butik/angra?forhandsvisa=1");
     const form=productionPage.locator("form.withdraw");await form.waitFor();
@@ -148,7 +148,7 @@ try{
     await productionPage.getByRole("status").filter({hasText:"Mottagningsbevis för ånger"}).waitFor();
     assert.equal(productionActions.filter(action=>action.action==="withdraw").length,1);
     assert.equal(await productionPage.getByText("Test av ångerfunktionen. Inget skickades.",{exact:false}).count(),0);
-    assert.equal(await productionPage.locator(".product-card").count(),0);
+    assert.equal(await productionPage.locator(".shop-item").count(),0);
     console.log(theme.channel,"production query cannot reveal fixtures or simulate withdrawal");
   }finally{
     await productionPage.close();
