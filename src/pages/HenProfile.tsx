@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import {
   ArrowLeft, Egg, Heart, Calendar, TrendingUp, Share2, Edit2, Loader2, Save, X,
-  Link2, Facebook, Instagram, Mail, MessageSquare, Plus, BarChart3, Feather, Stethoscope,
+  Link2, Mail, MessageSquare, Plus, BarChart3, Feather, Stethoscope,
   Trash2, Pencil,
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -732,10 +732,10 @@ export default function HenProfile() {
               <Link2 className="h-4 w-4 text-primary" /> Kopiera länk
             </Button>
             <Button variant="outline" className="w-full justify-start gap-3 rounded-xl h-12" onClick={() => shareVia('facebook')}>
-              <Facebook className="h-4 w-4 text-[#1877F2]" /> Dela på Facebook
+              <Share2 aria-hidden="true" className="h-4 w-4 text-[#1877F2]" /> Dela på Facebook
             </Button>
             <Button variant="outline" className="w-full justify-start gap-3 rounded-xl h-12" onClick={() => shareVia('instagram')}>
-              <Instagram className="h-4 w-4 text-[#E4405F]" /> Kopiera för Instagram
+              <Camera aria-hidden="true" className="h-4 w-4 text-[#E4405F]" /> Kopiera för Instagram
             </Button>
             <Button variant="outline" className="w-full justify-start gap-3 rounded-xl h-12" onClick={() => shareVia('email')}>
               <Mail className="h-4 w-4 text-muted-foreground" /> Skicka via e-post

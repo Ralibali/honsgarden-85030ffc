@@ -1,4 +1,4 @@
-import { Facebook, Link2, Pin } from 'lucide-react';
+import { Share2, Link2, Pin } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 interface Props {
@@ -13,7 +13,7 @@ export default function ShareButtons({ url, title, description }: Props) {
 
   const links = [
     {
-      icon: Facebook,
+      icon: Share2,
       label: 'Facebook',
       href: `https://www.facebook.com/sharer/sharer.php?u=${encoded}`,
       color: 'hover:text-[#1877F2]',
@@ -39,10 +39,10 @@ export default function ShareButtons({ url, title, description }: Props) {
           href={l.href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Dela på ${l.label}`}
+          aria-label={`Dela på ${l.label}`} title={`Dela på ${l.label}`}
           className={`p-2 rounded-lg text-muted-foreground ${l.color} transition-colors`}
         >
-          <l.icon className="h-4 w-4" />
+          <l.icon aria-hidden="true" className="h-4 w-4" />
         </a>
       ))}
       <button

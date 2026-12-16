@@ -273,7 +273,7 @@ export default function Reminders() {
                       {newDate ? format(parseISO(newDate), 'd MMMM yyyy', { locale: sv }) : 'Välj datum'}
                     </Button></PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
-                      <Calendar mode="single" locale={sv} weekStartsOn={1} initialFocus
+                      <Calendar mode="single" locale={sv} weekStartsOn={1} autoFocus
                         selected={newDate ? parseISO(newDate) : undefined} onSelect={date => {
                           if (date) { setNewDate(format(date, 'yyyy-MM-dd')); setDatePickerOpen(false); }
                         }} />
