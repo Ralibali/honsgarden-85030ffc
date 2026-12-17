@@ -115,7 +115,29 @@ try{
   const {build,preview:serveProduction}=await import("vite");
   // createServer set NODE_ENV=development earlier; match the production CLI.
   process.env.NODE_ENV="production";
-  await build({configFile:false,esbuild:{jsx:"automatic"},build:{outDir:"production-contract",emptyOutDir:true}});
+  // A fresh test code in this isolated directory exercises exactly the
+  // production decrypt path without including the real code anywhere in CI.
+  const {randomBytes,pbkdf2Sync,createCipheriv}=await import("node:crypto");
+  const code=randomBytes(12).toString("hex");
+  const path="src/butik/preview.json";
+  const original=await readFile(path,"utf8");
+  const envelope=JSON.parse(original);
+  const {products,...branding}=theme;
+  assert.deepEqual(envelope.theme,branding);
+  assert.equal(Buffer.from(envelope.sealed,"base64").length,Buffer.byteLength(JSON.stringify(products))+16);
+  const salt=randomBytes(16),iv=randomBytes(12);
+  const cipher=createCipheriv("aes-256-gcm",pbkdf2Sync(code,salt,envelope.iterations,32,"sha256"),iv);
+  cipher.setAAD(Buffer.from(theme.channel));
+  const sealed=Buffer.concat([cipher.update(JSON.stringify(products)),cipher.final(),cipher.getAuthTag()]);
+  try{
+    await writeFile(path,JSON.stringify({...envelope,salt:salt.toString("base64"),iv:iv.toString("base64"),sealed:sealed.toString("base64")}));
+    const output=await build({configFile:false,esbuild:{jsx:"automatic"},build:{outDir:"production-contract",emptyOutDir:true}});
+    for(const chunk of output.output){
+      if(chunk.type==="chunk")assert.ok(!chunk.code.includes(products[0].description),"cleartext demo data in production JS");
+    }
+  }finally{
+    await writeFile(path,original);
+  }
   const production=await serveProduction({configFile:false,build:{outDir:"production-contract"},preview:{host:"127.0.0.1",port:0}});
   const productionLocal=production.resolvedUrls.local[0],productionOrigin=new URL(productionLocal).origin;
   const productionPage=await browser.newPage({viewport:{width:375,height:900}}),productionActions=[];
@@ -137,6 +159,25 @@ try{
     assert.deepEqual(productionActions.map(action=>action.action),["catalog"]);
     assert.equal(await productionPage.locator(".shop-item").count(),0);
     assert.equal(await productionPage.getByText("Förhandsvisning",{exact:false}).count(),0);
+    const input=productionPage.getByLabel("Butikskod",{exact:true});
+    await input.fill("wrong");
+    await productionPage.getByRole("button",{name:"Visa butiken"}).click();
+    await productionPage.getByText("Fel butikskod. Försök igen.").waitFor();
+    assert.equal(await productionPage.locator(".shop-item").count(),0);
+    await input.fill(code);
+    await input.press("Enter");
+    await productionPage.locator("article .shop-quick>button").nth(theme.channel==="odling"?2:0).click();
+    await productionPage.getByText("Prova kassan",{exact:false}).click();
+    await productionPage.getByText("Simulera köp").click();
+    await productionPage.getByText("Testet är klart").waitFor();
+    assert.deepEqual(productionActions.map(a=>a.action),["catalog"]);
+    assert.ok(!productionPage.url().includes(code));
+    assert.ok(!await productionPage.evaluate(value=>JSON.stringify([localStorage,sessionStorage]).includes(value),code));
+    await productionPage.getByText("Tillbaka till butiken").click();
+    await productionPage.getByRole("button",{name:"Lås butiken"}).click();
+    await input.waitFor();
+    assert.equal(await productionPage.locator(".shop-item").count(),0);
+    console.log(theme.channel,"locked catalog, wrong code, unlock, simulated checkout and lock OK");
     await productionPage.goto(productionLocal+"butik/angra?forhandsvisa=1");
     const form=productionPage.locator("form.withdraw");await form.waitFor();
     await form.getByLabel("Namn",{exact:true}).fill("Testkund");
