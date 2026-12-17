@@ -85,6 +85,23 @@ describe('curated article product links', () => {
 
 describe('shared editorial guide links', () => {
   const posts = [{ slug: 'foder-till-hons-guide' }, { slug: 'vattenautomat-hons' }];
+  it('links the feeding guide to the published shell and grit guide only once', () => {
+    const source = 'foder-till-hons-guide';
+    const target = 'snackskal-och-grit-hons';
+    const published = [{ slug: target }, { slug: 'foderautomat-hons-valj-ratt' }, { slug: 'foderforvaring-hons-jamfor-behallare' }];
+    const html = '<p>Om foder</p><h2>Källor</h2>';
+    const link = '<a href="/blogg/snackskal-och-grit-hons">Skillnaden mellan snäckskal och grit</a>';
+    const output = injectArticleGuideLinks(html, source, published);
+    expect(output).toContain(link);
+    expect(output.indexOf(link)).toBeLessThan(output.indexOf('<h2>Källor'));
+    for (const { slug: destination } of published) {
+      expect(output.split(`href="/blogg/${destination}"`)).toHaveLength(2);
+    }
+    expect(injectArticleGuideLinks(html, source, published.slice(1))).not.toContain(target);
+    expect(injectArticleGuideLinks(output, source, published)).toBe(output);
+    expect(injectArticleGuideLinks(link, source, [{ slug: target }])).toBe(link);
+  });
+
   it('adds published resources before sources and escapes text through the shared renderer', () => {
     const output = injectArticleGuideLinks('<p>Jämför ätplatser.</p><h2>Källor</h2><p>Källista</p>', slug, posts);
     expect(output).toContain('href="/blogg/foder-till-hons-guide"');
