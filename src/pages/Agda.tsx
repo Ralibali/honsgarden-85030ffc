@@ -209,9 +209,10 @@ export default function Agda() {
   useEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
-    requestAnimationFrame(() => {
-      element.scrollTop = element.scrollHeight;
+    const frame = requestAnimationFrame(() => {
+      element.scrollTop = messages.length ? element.scrollHeight : 0;
     });
+    return () => cancelAnimationFrame(frame);
   }, [messages]);
 
   useEffect(() => {
@@ -429,14 +430,14 @@ export default function Agda() {
           {messages.length === 0 && (
             <div className="agda-empty flex flex-col justify-center min-h-full py-6 sm:py-10">
               <div className="max-w-xl mx-auto w-full text-center">
-                <div className="agda-empty-avatar w-16 h-16 rounded-3xl flex items-center justify-center mx-auto text-3xl">🐔</div>
-                <p className="data-label mt-5">Hej, jag är Agda</p>
-                <h2 className="font-serif text-2xl text-foreground mt-1">Vad funderar du på idag?</h2>
-                <p className="text-sm text-muted-foreground leading-relaxed mt-2 max-w-md mx-auto">
-                  Jag kan resonera utifrån det du loggat i Hönsgården och hjälpa dig sortera vad som är normalt, vad som är värt att följa och vad du kan göra härnäst.
-                </p>
-
-                <div className="mt-4"><AgdaChoreSuggestion /></div>
+                <AgdaChoreSuggestion>
+                  <div className="agda-empty-avatar w-16 h-16 rounded-3xl flex items-center justify-center mx-auto text-3xl">🐔</div>
+                  <p className="data-label mt-5">Hej, jag är Agda</p>
+                  <h2 className="font-serif text-2xl text-foreground mt-1">Vad funderar du på idag?</h2>
+                  <p className="text-sm text-muted-foreground leading-relaxed mt-2 max-w-md mx-auto">
+                    Jag kan resonera utifrån det du loggat i Hönsgården och hjälpa dig sortera vad som är normalt, vad som är värt att följa och vad du kan göra härnäst.
+                  </p>
+                </AgdaChoreSuggestion>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-6 text-left">
                   {STARTER_SUGGESTIONS.map((suggestion) => (
                     <button
