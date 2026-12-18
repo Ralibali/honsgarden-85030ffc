@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useRef } from 'react';
 import SharedCareHistory from '@/components/SharedCareHistory';
 import { todayLocal } from '@/lib/datetime';
+import { clearAgdaChore, hasChore, readAgdaChore } from '@/lib/agdaChore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -58,7 +59,9 @@ function sortByDue(a: any, b: any) {
 export default function DailyTasks() {
   const queryClient = useQueryClient();
   const togglePending = useRef(false);
-  const [newTitle, setNewTitle] = useState('');
+  const [agdaTitle, setAgdaTitle] = useState(() => readAgdaChore(queryClient));
+  const [newTitle, setNewTitle] = useState(agdaTitle);
+  React.useEffect(() => { clearAgdaChore(queryClient); }, [queryClient]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -84,17 +87,23 @@ export default function DailyTasks() {
     onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ['daily-chores'] }), queryClient.invalidateQueries({ queryKey: ['chore-history'] })]); },
   });
 
+  const resetComposer = () => {
+    setAgdaTitle('');
+    setNewTitle('');
+    setNewRecurrence('none');
+    setNewDueDate('');
+    setNewReminder(false);
+    setNewReminderHours('24');
+    setShowAdvanced(false);
+  };
+
   const createMutation = useMutation({
     mutationFn: ({ title, description, options }: { title: string; description?: string; options?: any }) =>
       api.createChore(title, description, options),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['daily-chores'] });
       toast({ title: 'Sysslan är tillagd 🌿' });
-      setNewTitle('');
-      setNewRecurrence('none');
-      setNewDueDate('');
-      setNewReminder(false);
-      setShowAdvanced(false);
+      resetComposer();
     },
     onError: (err: any) => toast({ title: 'Fel', description: err.message, variant: 'destructive' }),
   });
@@ -131,7 +140,7 @@ export default function DailyTasks() {
   };
 
   const addSuggested = (suggestion: (typeof SUGGESTED_CHORES)[number]) => {
-    const alreadyExists = chores.some((c: any) => c.title.toLowerCase() === suggestion.title.toLowerCase());
+    const alreadyExists = hasChore(chores, suggestion.title);
     if (alreadyExists) {
       toast({ title: 'Den sysslan finns redan' });
       return;
@@ -140,7 +149,11 @@ export default function DailyTasks() {
   };
 
   const handleCreate = () => {
-    if (!newTitle.trim()) return;
+    if (!newTitle.trim() || createMutation.isPending) return;
+    if (agdaTitle && hasChore(chores, newTitle)) {
+      toast({ title: 'Den sysslan finns redan' });
+      return;
+    }
     createMutation.mutate({
       title: newTitle.trim(),
       options: {
@@ -228,6 +241,14 @@ export default function DailyTasks() {
       </section>
 
       <section className="yard-v4__composer" aria-label="Lägg till syssla">
+        {agdaTitle && (
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span>Förslag från Agda · inte sparat</span>
+            <Button type="button" variant="ghost" size="sm" disabled={createMutation.isPending} onClick={resetComposer}>
+              Avbryt
+            </Button>
+          </div>
+        )}
         <div className="yard-v4__composer-line">
           <Plus className="h-4 w-4" aria-hidden="true" />
           <Input
@@ -261,7 +282,7 @@ export default function DailyTasks() {
           {showSuggestions && (
             <motion.div className="yard-v4__suggestions" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
               {SUGGESTED_CHORES.map((suggestion) => {
-                const exists = chores.some((c: any) => c.title.toLowerCase() === suggestion.title.toLowerCase());
+                const exists = hasChore(chores, suggestion.title);
                 return (
                   <button
                     type="button"
