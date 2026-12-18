@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { HomeBrandMark } from '@/components/LandingNavbar';
+import FarmPhoto from '@/components/landing/FarmPhoto';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import { brandName } from '@/lib/brand';
 
@@ -69,7 +70,7 @@ export default function LandingFooter() {
   if (pathname === '/') {
     return (
       <footer data-landing-footer className="hg-home-footer">
-        <img src="/hero-farm-v2.webp" width="720" height="335" alt="" loading="lazy" decoding="async" className="hg-home-footer__image" />
+        <FarmPhoto placement="footer" />
         <div className="hg-home-footer__inner">
           <h2 className="hg-home-footer__headline">Börja följa din flock — idag.</h2>
           <div className="hg-home-footer__actions">
