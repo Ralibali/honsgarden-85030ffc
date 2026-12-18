@@ -11,6 +11,7 @@ import { toast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
 import { readScoped, writeScoped, removeScoped } from '@/lib/userScopedStorage';
 import PageHeader from '@/components/PageHeader';
+import AgdaChoreSuggestion from '@/components/AgdaChoreSuggestion';
 import { assessHealthUrgency, HEALTH_ESCALATION_NOTICE, HEALTH_GENERAL_NOTICE } from '@/lib/agdaHealthGuard';
 import { findQuickAnswer } from '@/lib/agdaQuickAnswers';
 import { ensureVetEscalation } from '@/lib/agdaResponseGuard';
@@ -27,7 +28,7 @@ const STORAGE_KEY = 'agda-chat-history';
 const MAX_STORED_MESSAGES = 50;
 
 const STARTER_SUGGESTIONS = [
-  { emoji: '🥚', text: 'Varför värper flocken mindre just nu?' },
+  { emoji: '🥚', text: 'Hur har antalet registrerade ägg förändrats?' },
   { emoji: '🐔', text: 'Hur mår min flock utifrån det jag loggat?' },
   { emoji: '🌾', text: 'Vad ska jag tänka på kring foder just nu?' },
   { emoji: '🍂', text: 'Vad är viktigt för hönsen den här årstiden?' },
@@ -315,6 +316,11 @@ export default function Agda() {
     });
   }, [messages, loading]);
 
+  const lastQuestion = messages[messages.length - 2];
+  const showFollowUp = !loading && messages[messages.length - 1]?.role === 'assistant'
+    && lastQuestion?.role === 'user' && !lastQuestion.healthUrgency
+    && /ägg|värp|syssl|uppgift|hålla koll/i.test(lastQuestion.content);
+
   if (!isPremium) {
     return (
       <motion.div
@@ -430,6 +436,7 @@ export default function Agda() {
                   Jag kan resonera utifrån det du loggat i Hönsgården och hjälpa dig sortera vad som är normalt, vad som är värt att följa och vad du kan göra härnäst.
                 </p>
 
+                <div className="mt-4"><AgdaChoreSuggestion /></div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-6 text-left">
                   {STARTER_SUGGESTIONS.map((suggestion) => (
                     <button
@@ -485,6 +492,8 @@ export default function Agda() {
               </motion.div>
             ))}
           </AnimatePresence>
+
+          {showFollowUp && <AgdaChoreSuggestion />}
 
           {loading && messages[messages.length - 1]?.role !== 'assistant' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
