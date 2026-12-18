@@ -330,9 +330,11 @@ export default function SaljaAgg() {
         </section>
 
         {/* AI PITCH GENERATOR */}
-        <Suspense fallback={<div className="h-96" />}>
-          <AiPitchGenerator />
-        </Suspense>
+        {!import.meta.env.SSR && (
+          <Suspense fallback={<div className="h-96" />}>
+            <AiPitchGenerator />
+          </Suspense>
+        )}
 
         {/* FEATURES */}
         <section className="py-16 sm:py-24 bg-muted/30 border-y border-border/40">
@@ -514,10 +516,12 @@ export default function SaljaAgg() {
         </section>
       </main>
 
-      <Suspense fallback={null}>
-        <LandingFooter />
-        <StickyMobileCTA />
-      </Suspense>
+      {!import.meta.env.SSR && (
+        <Suspense fallback={null}>
+          <LandingFooter />
+          <StickyMobileCTA />
+        </Suspense>
+      )}
     </div>
   );
 }
