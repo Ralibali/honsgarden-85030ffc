@@ -82,11 +82,11 @@
 
 /* Farm photograph and the original two-line headline. */
 .hg-public-home .hero-workspace { position: relative; height: 790px; overflow: hidden; background: #7e847a; }
-.hg-public-home .hero-farm-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
+.hg-public-home .hero-farm-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
 .hg-public-home .hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(53 37 29 / 44%), rgb(53 37 29 / 22%) 38%, rgb(53 37 29 / 34%) 68%, rgb(53 37 29 / 56%));
+  background: linear-gradient(180deg, rgb(53 37 29 / 44%), rgb(53 37 29 / 40%) 48%, rgb(53 37 29 / 56%));
   pointer-events: none;
 }
 
