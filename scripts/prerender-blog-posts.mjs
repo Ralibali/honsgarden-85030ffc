@@ -689,12 +689,12 @@ async function loadPublicContent() {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
     const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
-    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout, renderStorePolicies, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
+    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout, renderPublicEggSales, renderStorePolicies, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
     return {
       orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
       breedGuides: renderBreedGuides(),
       calculatorHtml: renderFeedCalculator(),
-      publicPages: { ...renderPublicTools(), ...renderStorePolicies(), '/priser': renderPublicPrices(), '/om-oss': renderPublicAbout() },
+      publicPages: { ...renderPublicTools(), ...renderStorePolicies(), '/priser': renderPublicPrices(), '/om-oss': renderPublicAbout(), '/salja-agg': renderPublicEggSales() },
       homeNavigation: renderLandingNavigation('/'),
       landingNavigation: renderLandingNavigation('/blogg'),
       homeIntroduction: renderHomeIntroduction(),

@@ -134,6 +134,15 @@ function attr(html, pattern, label) {
 
 const saljaAggSeo = parseSaljaAggUseSeo();
 const saljaAggHtml = readFileSync("dist/salja-agg/index.html", "utf8");
+const saljaAggBody = extractRootInnerHtml(saljaAggHtml);
+const saljaAggHeadings = extractH1Texts(saljaAggBody);
+if (saljaAggHeadings.length !== 1 || !saljaAggHeadings[0].includes("Sälj ägg") ||
+    !saljaAggBody.includes("Dela länken till säljsidan") ||
+    !saljaAggBody.includes("Köparen bokar förpackningar på säljsidan") ||
+    !saljaAggBody.includes("Kontrollera i din bank eller Swish") ||
+    !saljaAggBody.includes('href="/login?mode=register"')) {
+  throw new Error("/salja-agg saknar synlig bokningsguide, betalningskontroll eller registreringslänk före JavaScript");
+}
 const saljaAggTitle = attr(saljaAggHtml, /<title>([\s\S]*?)<\/title>/i, "title");
 const saljaAggDescription = attr(saljaAggHtml, /<meta name="description" content="([^"]*)"/i, "meta description");
 const saljaAggOgTitle = attr(saljaAggHtml, /<meta property="og:title" content="([^"]*)"/i, "og:title");

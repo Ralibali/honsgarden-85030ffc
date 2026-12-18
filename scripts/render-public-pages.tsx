@@ -4,6 +4,7 @@ import { StaticRouter } from 'react-router-dom/server';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import Prices from '../src/pages/Prices';
+import SaljaAgg from '../src/pages/SaljaAgg';
 import About from '../src/pages/About';
 import Integritet from '../src/pages/Integritet';
 import Terms from '../src/pages/Terms';
@@ -80,6 +81,16 @@ export function renderPublicPrices(): string {
 /** Keep the operator, contact details and product explanation available without JavaScript. */
 export function renderPublicAbout(): string {
   return render('/om-oss', <I18nextProvider i18n={swedishPublicTranslations()}><About region="se" /></I18nextProvider>);
+}
+
+/** Use the public sales guide and a static footer without loading the interactive tools. */
+export function renderPublicEggSales(): string {
+  return render('/salja-agg', (
+    <I18nextProvider i18n={swedishPublicTranslations()}>
+      <SaljaAgg />
+      <LandingFooter />
+    </I18nextProvider>
+  ));
 }
 
 /** Render the same home content before the client starts, including its single preview. */
