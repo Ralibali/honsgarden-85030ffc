@@ -81,7 +81,7 @@ export function createDemoStore(): DemoStore {
     image_url: null,
     notes: null,
     is_active: true,
-    hen_type: 'hen',
+    hen_type: 'hen', species: 'chicken',
     flock_id: null,
     bloodline: null,
     death_cause: null,
@@ -144,12 +144,14 @@ export function createDemoStore(): DemoStore {
 
   const hatchings: DemoHatching[] = [
     {
+      species: 'chicken', incubator_type: null, breed: null, breeding_pair_id: null,
       id: demoId('hatch'), user_id: DEMO_USER, start_date: dateKey(29),
       expected_hatch_date: dateKey(8), egg_count: 12, hatched_count: 9, outcome_date: dateKey(8), outcome_session_id: null,
       status: 'completed', notes: '9 av 12 kläckta – 4 tuppar, 5 hönor',
       created_at: iso(29), updated_at: iso(8),
     },
     {
+      species: 'chicken', incubator_type: null, breed: null, breeding_pair_id: null,
       id: demoId('hatch'), user_id: DEMO_USER, start_date: dateKey(8),
       expected_hatch_date: dateKey(-13), egg_count: 10, hatched_count: null, outcome_date: null, outcome_session_id: null,
       status: 'incubating', notes: 'Maran-ägg från Doris linje',

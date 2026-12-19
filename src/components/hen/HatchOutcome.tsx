@@ -1,19 +1,30 @@
+import {
+  byEgg,
+  listObservations,
+  observationKey,
+} from "@/components/hatching/journal";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Field, controlClass, useFarmAction } from "@/components/farm/Fields";
 import { api } from "@/lib/api";
-import { todayLocal } from "@/lib/datetime";
+import { todayInTz } from "@/lib/datetime";
 import { supabase } from "@/integrations/supabase/client";
 
 export default function HatchOutcome({
   batch,
 }: {
-  batch: { id: string; user_id: string; start_date: string; egg_count: number };
+  batch: {
+    id: string;
+    user_id: string;
+    start_date: string;
+    egg_count: number;
+    species?: string;
+  };
 }) {
   const [open, setOpen] = useState(false);
   const [count, setCount] = useState("");
-  const [day, setDay] = useState(todayLocal());
+  const [day, setDay] = useState(todayInTz("Europe/Stockholm"));
   const [addBirds, setAddBirds] = useState(true);
   const [flock, setFlock] = useState("");
   const [mother, setMother] = useState("");
@@ -30,6 +41,15 @@ export default function HatchOutcome({
     queryFn: api.getFlocks,
     enabled: open,
   });
+  const observations = useQuery({
+    queryKey: observationKey(batch.id),
+    queryFn: () => listObservations(batch.id),
+    enabled: open,
+    retry: 1,
+  });
+  const marked = Array.from(byEgg(observations.data ?? []).values()).filter(
+    (rows) => rows[0].status === "hatched"
+  ).length;
   if (!open)
     return (
       <Button variant="outline" className="mt-4" onClick={() => setOpen(true)}>
@@ -42,14 +62,23 @@ export default function HatchOutcome({
       onSubmit={(e) => {
         e.preventDefault();
         void action.perform(async () => {
+          if (
+            !Number.isInteger(Number(count)) ||
+            count === "" ||
+            Number(count) < 0 ||
+            Number(count) > batch.egg_count
+          ) {
+            throw new Error("Kontrollera antalet kläckta.");
+          }
+          const profiles = addBirds && Number(count) > 0;
           const { error } = await supabase.rpc("confirm_hatch_outcome", {
             p_id: batch.id,
             p_count: Number(count),
             p_day: day,
             p_flock: flock || null,
-            p_mother: mother || null,
-            p_father: father || null,
-            p_add_birds: addBirds,
+            p_mother: profiles ? mother || null : null,
+            p_father: profiles ? father || null : null,
+            p_add_birds: profiles,
           });
           if (error) throw error;
           await qc.invalidateQueries();
@@ -57,7 +86,20 @@ export default function HatchOutcome({
         });
       }}
     >
-      <Field title="Antal kläckta kycklingar">
+      {marked > 0 && (
+        <Button
+          type="button"
+          className="whitespace-normal h-auto"
+          variant="outline"
+          onClick={() => setCount(String(marked))}
+        >
+          Använd {marked} kläckta från äggkartan
+        </Button>
+      )}
+      {observations.isError && (
+        <p role="alert">Äggkartan kunde inte läsas. Ange antalet manuellt.</p>
+      )}
+      <Field title="Antal kläckta">
         <input
           className={controlClass}
           type="number"
@@ -73,7 +115,7 @@ export default function HatchOutcome({
           className={controlClass}
           type="date"
           min={batch.start_date}
-          max={todayLocal()}
+          max={todayInTz("Europe/Stockholm")}
           required
           value={day}
           onChange={(e) => setDay(e.target.value)}
@@ -101,7 +143,7 @@ export default function HatchOutcome({
           checked={addBirds}
           onChange={(e) => setAddBirds(e.target.checked)}
         />{" "}
-        Skapa en profil för varje kläckt kyckling
+        Skapa en profil per kläckt fågel
       </label>
       {addBirds && Number(count) > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -119,7 +161,9 @@ export default function HatchOutcome({
                 {hens.data
                   ?.filter(
                     (h) =>
-                      h.user_id === batch.user_id && h.hen_type === field.type
+                      h.user_id === batch.user_id &&
+                      h.hen_type === field.type &&
+                      (h.species ?? "chicken") === (batch.species ?? "chicken")
                   )
                   .map((h) => (
                     <option key={h.id} value={h.id}>
@@ -131,9 +175,26 @@ export default function HatchOutcome({
           ))}
         </div>
       )}
-      <div className="flex gap-2">
-        <Button disabled={action.pending}>Spara kläckresultat</Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+      {(hens.isError || flocks.isError) && (
+        <p role="alert">
+          Alla val kunde inte hämtas. Kontrollera flock och föräldrar innan du
+          sparar.
+        </p>
+      )}
+      <p className="text-sm text-muted-foreground">
+        När du sparar avslutas ruvningen och äggkartan låses.{" "}
+        {addBirds && Number(count) > 0
+          ? "Antal nya profiler som skapas: " + count + "."
+          : "Inga nya profiler skapas."}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={action.pending || !count}>Spara kläckresultat</Button>
+        <Button
+          type="button"
+          disabled={action.pending}
+          variant="ghost"
+          onClick={() => setOpen(false)}
+        >
           Stäng
         </Button>
       </div>

@@ -48,7 +48,7 @@ const groups: NavGroup[] = [
     items: [
       { titleKey: 'hens', url: '/app/hens', icon: Bird },
       { titleKey: 'health_log', url: '/app/halsa', icon: Stethoscope },
-      { titleKey: 'breeding', url: '/app/avel', icon: Heart, premium: true },
+      { titleKey: 'breeding', url: '/app/avel', icon: Heart },
       { titleKey: 'weather', url: '/app/weather', icon: CloudSun, premium: true },
     ],
   },

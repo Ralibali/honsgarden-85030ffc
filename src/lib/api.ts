@@ -368,7 +368,7 @@ export async function updateHatching(id: string, record: HatchingUpdate): Promis
 }
 
 export async function deleteHatching(id: string): Promise<void> {
-  const { error } = await supabase.from('hatchings').delete().eq('id', id);
+  const { error } = await supabase.from('hatchings').delete().eq('id', id).eq('status', 'incubating').is('outcome_date', null).select('id').single();
   if (error) throw new Error(error.message);
 }
 

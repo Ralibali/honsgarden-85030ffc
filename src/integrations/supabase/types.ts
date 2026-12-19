@@ -2714,6 +2714,8 @@ export type Database = {
       }
       hatch_sessions: {
         Row: {
+          species: string
+          breed: string | null
           actual_hatch_date: string | null
           breeding_pair_id: string | null
           chicks_survived_7d: number | null
@@ -2736,6 +2738,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          species?: string
+          breed?: string | null
           actual_hatch_date?: string | null
           breeding_pair_id?: string | null
           chicks_survived_7d?: number | null
@@ -2757,6 +2761,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          species?: string
+          breed?: string | null
           actual_hatch_date?: string | null
           breeding_pair_id?: string | null
           chicks_survived_7d?: number | null
@@ -2796,6 +2802,10 @@ export type Database = {
       }
       hatchings: {
         Row: {
+          species: string
+          breed: string | null
+          breeding_pair_id: string | null
+          incubator_type: string | null
           created_at: string
           egg_count: number
           expected_hatch_date: string | null
@@ -2811,6 +2821,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          species?: string
+          breed?: string | null
+          breeding_pair_id?: string | null
+          incubator_type?: string | null
           created_at?: string
           egg_count?: number
           expected_hatch_date?: string | null
@@ -2825,6 +2839,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          species?: string
+          breed?: string | null
+          breeding_pair_id?: string | null
+          incubator_type?: string | null
           created_at?: string
           egg_count?: number
           expected_hatch_date?: string | null
@@ -3139,8 +3157,21 @@ export type Database = {
           },
         ]
       }
+      hen_weighings: {
+        Row: {
+          hen_id: string
+          user_id: string
+          weighed_on: string
+          grams: number
+          updated_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       hens: {
         Row: {
+          species: string
           birth_date: string | null
           bloodline: string | null
           breed: string | null
@@ -3166,6 +3197,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          species?: string
           birth_date?: string | null
           bloodline?: string | null
           breed?: string | null
@@ -3190,6 +3222,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          species?: string
           birth_date?: string | null
           bloodline?: string | null
           breed?: string | null
@@ -5737,6 +5770,15 @@ export type Database = {
       }
     }
     Functions: {
+      can_start_hatch: { Args: never; Returns: boolean }
+      save_hen_weight: {
+        Args: { p_hen: string; p_day: string; p_grams: number; p_previous: number | null }
+        Returns: number
+      }
+      move_flock_birds: {
+        Args: { p_target: string; p_birds: string[] }
+        Returns: number
+      }
       accept_member_invitation: {
         Args: { p_actor: string; p_token: string }
         Returns: {

@@ -1,3 +1,4 @@
+import { daysBetweenIso } from '@/lib/isoDay';
 import { useMemo, useState, useEffect } from 'react';
 import { todayLocal } from '@/lib/datetime';
 import { useNavigate } from 'react-router-dom';
@@ -87,9 +88,9 @@ function buildContextAndSignals(opts: {
     .slice(0, 5);
 
   const hatchingsNearby: { day: number; status: string }[] = hatchings
-    .filter((h) => h.status === 'incubating' && h.start_date)
+    .filter((h) => h.status === 'incubating' && (!h.species || h.species === 'chicken') && h.start_date)
     .map((h) => {
-      const day = daysBetween(now, new Date(h.start_date)) + 1;
+      const day = daysBetweenIso(h.start_date, todayLocal()) ?? -1;
       return { day, status: h.status as string };
     })
     .filter((h) => h.day >= 17 && h.day <= 22);
@@ -247,7 +248,7 @@ function ruleBasedAlerts(ctx: AlertContext): DeviationAlertResponse {
         out.push({
           key: sig.key,
           title: 'Kläckning närmar sig dag 18',
-          text: 'Snart är det dags att sluta vända äggen och höja fukten något. Förbered ruvarens kläckläge.',
+          text: 'Kontrollera planen för din ruvmetod inför kläckningen.',
           level: 'tips',
           cta: { label: 'Öppna kläckning', path: '/app/hatching' },
         });
@@ -256,7 +257,7 @@ function ruleBasedAlerts(ctx: AlertContext): DeviationAlertResponse {
         out.push({
           key: sig.key,
           title: 'Kläckdag närmar sig',
-          text: 'Dina ägg är nära kläckning. Stör inte ruvaren i onödan och håll fukten uppe.',
+          text: 'Kläckdagen närmar sig. Följ anvisningarna för din ruvmetod.',
           level: 'tips',
           cta: { label: 'Öppna kläckning', path: '/app/hatching' },
         });
