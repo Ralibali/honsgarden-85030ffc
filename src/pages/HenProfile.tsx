@@ -166,6 +166,10 @@ export default function HenProfile() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hen-profile', henId] });
       queryClient.invalidateQueries({ queryKey: ['hens'] });
+      queryClient.invalidateQueries({ queryKey: ['hens-parent-candidates'] });
+      queryClient.invalidateQueries({ queryKey: ['hen-ancestors'] });
+      queryClient.invalidateQueries({ queryKey: ['breeding-values'] });
+      queryClient.invalidateQueries({ queryKey: ['breeding_pairs'] });
       toast({ title: 'Ändringarna är sparade! 🐔' });
       setEditing(false);
     },
@@ -552,6 +556,7 @@ export default function HenProfile() {
             <Button
               variant="outline"
               className="w-full rounded-xl h-10 gap-2 text-sm"
+              disabled={!permission.data}
               onClick={() => setParentsOpen(true)}
             >
               <Users className="h-4 w-4" />
@@ -733,6 +738,7 @@ export default function HenProfile() {
             <PremiumGate feature="Stamtavla" featureKey="breeding" blur>
               <HenPedigree
                 henId={henId!}
+                species={hen.species}
                 henName={hen.name}
                 henBirthDate={hen.birth_date}
                 motherId={hen.mother_id ?? null}
@@ -755,6 +761,7 @@ export default function HenProfile() {
         open={parentsOpen}
         onOpenChange={setParentsOpen}
         henId={henId!}
+        species={hen.species}
         currentMotherId={hen.mother_id ?? null}
         currentFatherId={hen.father_id ?? null}
         currentMotherName={hen.mother_name ?? null}
