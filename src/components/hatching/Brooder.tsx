@@ -23,13 +23,14 @@ export function Brooder({ batch, week, readOnly }: { batch: Batch; week: number;
     gcTime: 60_000,
     staleTime: 0,
   });
-  if (query.isError)
+  // A failed background refresh must not unmount a form with unsaved edits.
+  if (query.isError && !query.data)
     return (
       <Button type="button" variant="ghost" onClick={() => query.refetch()}>
         Läs in veckorna igen
       </Button>
     );
-  if (query.isPending)
+  if (!query.data)
     return (
       <p role="status" className="mt-3 text-sm">
         Hämtar kycklingboxen…
@@ -73,11 +74,7 @@ export function Brooder({ batch, week, readOnly }: { batch: Batch; week: number;
                 <strong>Vecka {row.week_no}</strong>
                 <span className="text-muted-foreground">{weekRange(batch.outcome_date!, row.week_no)}</span>
               </div>
-              <p>
-                {row.chick_count} {row.chick_count === 1 ? 'kyckling' : 'kycklingar'}
-                {row.temperature_c != null && ' · ' + row.temperature_c.toLocaleString('sv-SE') + ' °C'}
-              </p>
-              {row.note && <p className="whitespace-pre-wrap break-words">{row.note}</p>}
+              <WeekDetails row={row} />
             </li>
           ))}
         </ol>
@@ -85,6 +82,18 @@ export function Brooder({ batch, week, readOnly }: { batch: Batch; week: number;
         <p className="text-sm text-muted-foreground">Inga veckor sparade än.</p>
       )}
     </section>
+  );
+}
+
+function WeekDetails({ row }: { row: Week }) {
+  return (
+    <>
+      <p>
+        {row.chick_count} {row.chick_count === 1 ? 'kyckling' : 'kycklingar'}
+        {row.temperature_c != null && ' · ' + row.temperature_c.toLocaleString('sv-SE') + ' °C'}
+      </p>
+      {row.note && <p className="whitespace-pre-wrap break-words">{row.note}</p>}
+    </>
   );
 }
 
@@ -104,6 +113,10 @@ function WeekForm({
   );
   const [temp, setTemp] = useState(String(existing?.temperature_c ?? ''));
   const [note, setNote] = useState(existing?.note ?? '');
+  // Keep the draft tied to what was displayed when the form opened. A refetch
+  // must never advance its version until the editor reviews the other changes.
+  const [version, setVersion] = useState(existing?.updated_at ?? null);
+  const changed = (existing?.updated_at ?? null) !== version;
   const action = useFarmAction();
   const [saved, setSaved] = useState(false);
   const qc = useQueryClient();
@@ -113,16 +126,39 @@ function WeekForm({
       onChange={() => setSaved(false)}
       onSubmit={(event) => {
         event.preventDefault();
+        if (changed) return;
         setSaved(false);
         void action.perform(async () => {
-          await saveWeek({
-            hatch_id: batch.id,
-            week_no: selected,
-            chick_count: Number(count),
-            note: note.trim() || null,
-            temperature_c: temp ? Number(temp) : null,
-          });
-          await qc.invalidateQueries({ queryKey: weekKey(batch.id) });
+          const row = await saveWeek(
+            {
+              hatch_id: batch.id,
+              week_no: selected,
+              chick_count: Number(count),
+              note: note.trim() || null,
+              temperature_c: temp ? Number(temp) : null,
+            },
+            version
+          );
+          const queryKey = weekKey(batch.id);
+          if (!row) {
+            const latest = await qc.fetchQuery({
+              queryKey,
+              queryFn: () => listWeeks(batch.id),
+              staleTime: 0,
+              retry: false,
+            });
+            const current = latest.find((week) => week.week_no === selected);
+            if (!current || current.updated_at === version)
+              throw new Error('Kunde inte uppdatera veckan. Kontrollera din behörighet.');
+            return '';
+          }
+          setVersion(row.updated_at);
+          qc.setQueryData<Week[]>(queryKey, (weeks) =>
+            [row, ...(weeks ?? []).filter((week) => week.week_no !== selected)].sort(
+              (a, b) => b.week_no - a.week_no
+            )
+          );
+          await qc.invalidateQueries({ queryKey });
           setSaved(true);
           return '';
         });
@@ -164,17 +200,56 @@ function WeekForm({
             onChange={(e) => setNote(e.target.value)}
           />
         </Field>
-        {action.message && (
+        {changed && (
+          <div role="alert" className="space-y-2 rounded-xl border bg-card p-3 text-sm">
+            <p className="font-medium">Vecka {selected} har ändrats. Ditt utkast finns kvar ovan.</p>
+            {existing ? (
+              <>
+                <strong>Senast sparat</strong>
+                <WeekDetails row={existing} />
+                <p>Jämför uppgifterna innan du sparar igen.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setCount(String(existing.chick_count));
+                      setTemp(String(existing.temperature_c ?? ''));
+                      setNote(existing.note ?? '');
+                      setVersion(existing.updated_at);
+                      setSaved(false);
+                    }}
+                  >
+                    Använd sparad vecka
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setVersion(existing.updated_at);
+                      setSaved(false);
+                    }}
+                  >
+                    Behåll mitt utkast
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <p>Veckan kan inte längre läsas. Kontrollera din behörighet.</p>
+            )}
+          </div>
+        )}
+        {!changed && action.message && (
           <p role="alert" className="text-sm">
             {action.message}
           </p>
         )}
-        <Button type="submit">
+        <Button type="submit" disabled={changed}>
           {action.pending && <Loader2 className="animate-spin" />}
-          {existing ? 'Uppdatera vecka' : 'Spara vecka'} {selected}
+          {version ? 'Uppdatera vecka' : 'Spara vecka'} {selected}
         </Button>
       </fieldset>
-      {saved && (
+      {saved && !changed && (
         <p role="status" className="mt-2 text-sm">
           Vecka {selected} sparad.
         </p>

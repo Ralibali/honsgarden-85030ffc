@@ -15,6 +15,9 @@ alter table public.hatch_sessions
 alter table public.hatch_sessions
   drop constraint hatch_sessions_flock_id_fkey,
   add constraint hatch_sessions_flock_id_fkey foreign key (flock_id) references public.flocks(id) on delete set null;
+alter table public.breeding_pairs
+  drop constraint breeding_pairs_flock_id_fkey,
+  add constraint breeding_pairs_flock_id_fkey foreign key (flock_id) references public.flocks(id) on delete set null;
 -- Original history column was generated as set_date + 21. Keep its values
 -- and maintain the first estimated day on writes for all six species.
 alter table public.hatch_sessions alter column expected_hatch_date drop expression if exists;
@@ -39,10 +42,9 @@ create table public.hatch_starts (
 );
 alter table public.hatch_starts enable row level security;
 revoke all on public.hatch_starts from public, anon, authenticated;
+-- Manually entered history is not a start in the tracker, before or after migration.
 insert into public.hatch_starts(user_id)
-  select id from auth.users where id in (
-    select user_id from public.hatchings union select user_id from public.hatch_sessions
-  );
+  select id from auth.users where id in (select user_id from public.hatchings);
 create function public.can_start_hatch() returns boolean
 language sql stable security definer set search_path = '' as $$
   select auth.uid() is not null and (public.hatch_plus() or not exists (
@@ -153,19 +155,63 @@ begin
     or exists(select 1 from public.breeding_pairs where rooster_id=new.id or new.id=any(hen_ids))
     or old.hatch_session_id is not null
   ) then raise exception 'Fågelns art är knuten till dess kull eller avelspar.'; end if;
-  if (new.mother_id is not null and not exists (
-      select 1 from public.hens h where h.id=new.mother_id and h.hen_type='hen' and h.species=new.species
+  if tg_op='UPDATE' and new.hen_type is distinct from old.hen_type and (
+    (new.hen_type is distinct from 'hen' and (
+      exists(select 1 from public.hens where mother_id=new.id)
+      or exists(select 1 from public.breeding_pairs where new.id=any(hen_ids))))
+    or (new.hen_type is distinct from 'rooster' and (
+      exists(select 1 from public.hens where father_id=new.id)
+      or exists(select 1 from public.breeding_pairs where rooster_id=new.id)))
+  ) then raise exception 'Fågelns roll är knuten till avkomma eller avelspar.'; end if;
+  if tg_op='UPDATE' and new.birth_date is distinct from old.birth_date and new.birth_date is not null and (
+    exists(select 1 from public.hens h where h.id in (new.mother_id,new.father_id)
+      and h.birth_date>=new.birth_date)
+    or exists(select 1 from public.hens h where new.id in (h.mother_id,h.father_id)
+      and h.birth_date<=new.birth_date)
+  ) then raise exception 'En förälder måste vara äldre än sin avkomma.'; end if;
+  -- Clearing one FK (including ON DELETE SET NULL) must work even when
+  -- unrelated legacy links would not be selectable today.
+  if (new.mother_id is not null and
+      (tg_op='INSERT' or new.mother_id is distinct from old.mother_id or new.species<>old.species)
+      and not exists (
+      select 1 from public.hens h where h.id=new.mother_id and h.id<>new.id and h.hen_type='hen' and h.species=new.species
+        and (h.birth_date is null or new.birth_date is null or h.birth_date<new.birth_date)
         and (h.user_id=new.user_id or public.has_farm_role_for_owner(h.user_id,'editor'))))
-    or (new.father_id is not null and not exists (
-      select 1 from public.hens h where h.id=new.father_id and h.hen_type='rooster' and h.species=new.species
+    or (new.father_id is not null and
+      (tg_op='INSERT' or new.father_id is distinct from old.father_id or new.species<>old.species)
+      and not exists (
+      select 1 from public.hens h where h.id=new.father_id and h.id<>new.id and h.hen_type='rooster' and h.species=new.species
+        and (h.birth_date is null or new.birth_date is null or h.birth_date<new.birth_date)
         and (h.user_id=new.user_id or public.has_farm_role_for_owner(h.user_id,'editor'))))
-    or (new.hatch_session_id is not null and not exists (
+    or (new.hatch_session_id is not null and
+      (tg_op='INSERT' or new.hatch_session_id is distinct from old.hatch_session_id or new.species<>old.species)
+      and not exists (
       select 1 from public.hatch_sessions s where s.id=new.hatch_session_id and s.user_id=new.user_id and s.species=new.species))
     then raise exception 'Kontrollera art, föräldrar och ursprungskull.'; end if;
+  -- Unknown dates are common. Walk only newly linked branches and deduplicate
+  -- IDs with UNION so an old cycle elsewhere cannot loop indefinitely.
+  if tg_op='UPDATE' and (
+    (new.mother_id is not null and new.mother_id is distinct from old.mother_id)
+    or (new.father_id is not null and new.father_id is distinct from old.father_id)
+  ) then
+    perform 1 from public.hens h where h.id in (new.mother_id,new.father_id) order by h.id for share;
+    if exists (
+      with recursive ancestors(id) as (
+        select candidate from (values
+          (case when new.mother_id is distinct from old.mother_id then new.mother_id end),
+          (case when new.father_id is distinct from old.father_id then new.father_id end)
+        ) parents(candidate) where candidate is not null
+        union
+        select parent.id from ancestors a join public.hens h on h.id=a.id
+          cross join lateral (values(h.mother_id),(h.father_id)) parent(id)
+          where parent.id is not null
+      ) select 1 from ancestors where id=new.id
+    ) then raise exception 'En fågel kan inte vara sin egen förfader.' using errcode='P4003'; end if;
+  end if;
   return new;
 end $$;
 revoke all on function public.guard_bird_species() from public,anon,authenticated;
-create trigger guard_bird_species before insert or update of species,mother_id,father_id,hatch_session_id on public.hens
+create trigger guard_bird_species before insert or update of species,hen_type,birth_date,mother_id,father_id,hatch_session_id on public.hens
   for each row execute function public.guard_bird_species();
 
 create function public.guard_pair_species() returns trigger
@@ -253,7 +299,7 @@ begin
     raise exception 'Du kan inte ändra den här kullen.' using errcode='42501';
   end if;
   new.user_id := batch.user_id;
-  if tg_op='INSERT' then new.created_at := now(); end if;
+  if tg_op='INSERT' then new.created_at := clock_timestamp(); end if;
   if tg_table_name='hatch_observations' then
     if batch.outcome_date is not null or batch.status is distinct from 'incubating'
       or new.egg_no>batch.egg_count or new.observed_on not between batch.start_date and today then
@@ -272,7 +318,8 @@ begin
       or new.chick_count>batch.hatched_count or batch.outcome_date+7*(new.week_no-1)>today then
       raise exception 'Kontrollera kläckdatum, vecka och antalet kycklingar.';
     end if;
-    new.updated_at := now();
+    new.updated_at := case when tg_op='INSERT' then clock_timestamp()
+      else greatest(clock_timestamp(),old.updated_at + interval '1 microsecond') end;
   end if;
   return new;
 end $$;
@@ -312,24 +359,56 @@ create policy hatch_photo_cleanup on storage.objects for delete to authenticated
 create or replace function public.confirm_hatch_outcome(
   p_id uuid,p_count integer,p_day date,p_flock uuid,p_mother uuid,p_father uuid,p_add_birds boolean
 ) returns uuid language plpgsql security definer set search_path='' as $$
-declare batch public.hatchings; session_id uuid;
+declare batch public.hatchings; session_id uuid; marked integer; removed integer;
+  pair public.breeding_pairs;
 begin
   select * into batch from public.hatchings where id=p_id
     and public.has_farm_role_for_owner(user_id,'editor') for update;
   if not found or auth.uid() is null then
     raise exception 'Du kan inte ändra den här kläckningen.' using errcode='42501';
   end if;
-  if batch.outcome_date is not null then return batch.outcome_session_id; end if;
+  if batch.outcome_date is not null then
+    -- Retry after a lost response only when the saved facts match the request.
+    if batch.outcome_date=p_day and batch.hatched_count=p_count
+      and exists (select 1 from public.hatch_sessions s where s.id=batch.outcome_session_id
+        and s.flock_id is not distinct from p_flock)
+      and (select count(*) from public.hens h where h.hatch_session_id=batch.outcome_session_id)
+        = (case when p_add_birds then p_count else 0 end)
+      and not exists (select 1 from public.hens h where h.hatch_session_id=batch.outcome_session_id
+        and (h.mother_id is distinct from p_mother or h.father_id is distinct from p_father))
+    then return batch.outcome_session_id; end if;
+    raise exception 'Kullen har redan ett annat resultat. Läs in kullen igen.' using errcode='P4001';
+  end if;
   if batch.status is distinct from 'incubating' then raise exception 'Kläckningen är redan avslutad.'; end if;
   if p_count is null or p_count not between 0 and least(batch.egg_count,1000)
     or p_day is null or p_day < batch.start_date or p_day > (now() at time zone 'Europe/Stockholm')::date then
     raise exception 'Kontrollera antal kläckta och datum.'; end if;
+  -- Mirror listObservations: only the latest state of each egg counts.
+  -- Unobserved eggs can still be counted manually.
+  select count(*) filter (where status='hatched'),count(*) filter (where status='removed')
+    into marked, removed from (
+      select distinct on (egg_no) status from public.hatch_observations where hatch_id=batch.id
+        order by egg_no, observed_on desc, created_at desc, id asc
+    ) current_eggs;
+  if p_count<marked or p_count>batch.egg_count-removed then
+    raise exception 'Äggkartan visar % kläckta och % borttagna. Kontrollera resultatet.',marked,removed
+      using errcode='P4002';
+  end if;
+  if batch.breeding_pair_id is not null and (p_mother is not null or p_father is not null) then
+    select * into pair from public.breeding_pairs where id=batch.breeding_pair_id and user_id=batch.user_id for share;
+    if not found or (p_mother is not null and not coalesce(p_mother=any(pair.hen_ids),false))
+      or (p_father is not null and p_father is distinct from pair.rooster_id) then
+      raise exception 'Föräldrarna måste tillhöra kullens avelspar.';
+    end if;
+  end if;
   if p_flock is not null and not exists(select 1 from public.flocks where id=p_flock and user_id=batch.user_id)
     then raise exception 'Välj en flock på samma gård.'; end if;
   if p_mother is not null and not exists(select 1 from public.hens where id=p_mother and user_id=batch.user_id
-      and hen_type='hen' and species=batch.species) then raise exception 'Kontrollera modern och hennes art.'; end if;
+      and hen_type='hen' and species=batch.species and (birth_date is null or birth_date<batch.start_date)
+      for share) then raise exception 'Kontrollera modern, hennes ålder och art.'; end if;
   if p_father is not null and not exists(select 1 from public.hens where id=p_father and user_id=batch.user_id
-      and hen_type='rooster' and species=batch.species) then raise exception 'Kontrollera fadern och hans art.'; end if;
+      and hen_type='rooster' and species=batch.species and (birth_date is null or birth_date<batch.start_date)
+      for share) then raise exception 'Kontrollera fadern, hans ålder och art.'; end if;
   insert into public.hatch_sessions(user_id,flock_id,name,set_date,actual_hatch_date,eggs_set,eggs_hatched,
     status,species,breed,incubator_type,breeding_pair_id)
     values(batch.user_id,p_flock,coalesce(nullif(batch.notes,''),'Kull ' || batch.start_date),batch.start_date,

@@ -92,6 +92,7 @@ export default function SetParentsDialog({ open, onOpenChange, henId, species, c
           father_name: fatherId ? null : (fatherName.trim() || null),
         })
         .eq('id', henId).select('id').single();
+      if (error?.code === 'P4003') throw new Error('Den fågeln är redan en avkomma i stamtavlan. Välj en annan förälder.');
       if (error || data?.id !== henId) throw new Error('Kontrollera kopplingarna och din behörighet.');
     },
     onSuccess: () => {

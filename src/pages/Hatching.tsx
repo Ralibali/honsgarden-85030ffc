@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import AffiliateProductStrip from '@/components/affiliate/AffiliateProductStrip';
 import HatchOutcome from '@/components/hen/HatchOutcome';
 import HatchJournal from '@/components/hatching/HatchJournal';
+import BatchReport from '@/components/hatching/BatchReport';
 import { Field, controlClass } from '@/components/farm/Fields';
 import { hatchSpecies, speciesKeys, type Species } from '@/lib/hatchSpecies';
 import { hatchSummary, hatchTimeline } from '@/lib/hatchTimeline';
@@ -290,7 +291,7 @@ function BatchCard({ batch, account }: { batch: Batch; account: string }) {
         </section>
       )}
       <HatchJournal batch={batch} readOnly={!writable} />
-      {done && batch.outcome_session_id && <Offspring batch={batch} />}
+      {done && <Offspring batch={batch} />}
       {!done && writable && plan.elapsed >= 0 && <HatchOutcome batch={batch} />}
     </article>
   );
@@ -304,9 +305,14 @@ function Offspring({ batch }: { batch: Batch }) {
   );
   return (
     <div>
-      <Button variant="link" className="px-0" aria-expanded={show} onClick={() => setShow(!show)}>
-        Individer från kullen
-      </Button>
+      <div className="flex flex-wrap items-center gap-x-4">
+        {batch.outcome_session_id && (
+          <Button variant="link" className="px-0" aria-expanded={show} onClick={() => setShow(!show)}>
+            Individer från kullen
+          </Button>
+        )}
+        <BatchReport batch={batch} />
+      </div>
       {show &&
         (birds.isError ? (
           <p role="alert">Kunde inte hämta individer.</p>

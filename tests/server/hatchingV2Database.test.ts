@@ -77,6 +77,7 @@ beforeAll(async () => {
   await db.exec(`
     grant select,insert,update,delete on hatchings,hatch_sessions,hens,breeding_pairs,flocks to authenticated;
     alter table hens enable row level security;
+    insert into hatch_sessions(user_id,name,set_date,eggs_set) values ('${viewer}','Äldre historik',${today}-80,0);
     insert into hatchings(user_id,start_date,expected_hatch_date,egg_count) values ('${other}',${today}-24,${today}-3,4);
   `);
   await db.exec(await migration("20261219140000_hatching_v2"));
@@ -549,4 +550,193 @@ it("retains the outcome and the birds' origin when the owner removes a flock", a
       [result]
     )
   ).toBe(3);
+});
+
+it("does not charge a free start for imported history, before or after migration", async () => {
+  await user(viewer);
+  expect(await sql("select can_start_hatch()")).toBe(true);
+  await user(owner);
+  await db.exec(
+    `reset role; insert into profiles values ('${owner}','premium',false,now()+interval '1 day'); set local role authenticated;`
+  );
+  await sql(
+    `insert into hatch_sessions(user_id,name,set_date,eggs_set) values(auth.uid(),'Tidigare',${today}-30,3)`
+  );
+  await db.exec(
+    "reset role; update profiles set premium_expires_at=now()-interval '1 day'; set local role authenticated;"
+  );
+  expect(await sql("select can_start_hatch()")).toBe(true);
+  await start();
+  expect(await sql("select can_start_hatch()")).toBe(false);
+});
+
+it.each([0, 6])(
+  "rejects %i when one has hatched and another has been removed",
+  async (count) => {
+    const id = await start();
+    await sql(
+      "insert into hatch_observations(hatch_id,egg_no,status) values($1,1,'hatched'),($1,2,'removed')",
+      [id]
+    );
+    await db.exec("savepoint conflict");
+    await expect(
+      sql(`select confirm_hatch_outcome($1,$2,${today},null,null,null,true)`, [
+        id,
+        count,
+      ])
+    ).rejects.toThrow(/Äggkartan/);
+    await db.exec("rollback to conflict");
+    expect(await sql("select status from hatchings where id=$1", [id])).toBe(
+      "incubating"
+    );
+    expect(await sql("select count(*)::int from hens")).toBe(0);
+    await sql(
+      `insert into hatch_observations(hatch_id,egg_no,status,observed_on)
+    values ($1,1,'uncertain',${today}-1), ($1,2,'developing',${today})`,
+      [id]
+    );
+    await sql(
+      `select confirm_hatch_outcome($1,6,${today},null,null,null,true)`,
+      [id]
+    );
+    expect(await sql("select count(*)::int from hens")).toBe(6);
+  }
+);
+
+it.each([
+  "1," + today + "-7,null,null,null,true",
+  "3," + today + ",null,null,null,true",
+  "3," + today + "-7,null,null,null,false",
+])("distinguishes conflicting editor saves from a retry %s", async (args) => {
+  const id = await start();
+  const session = await complete(id);
+  await user(editor);
+  expect(await complete(id)).toBe(session);
+  await expect(
+    sql("select confirm_hatch_outcome($1," + args + ")", [id])
+  ).rejects.toThrow(/annat resultat/);
+});
+
+it("keeps the original pair after flock removal and rejects an unrelated or younger parent", async () => {
+  const flock = await sql(
+    "insert into flocks(user_id) values(auth.uid()) returning id"
+  );
+  const mother = await sql(
+    "insert into hens(user_id,hen_type) values(auth.uid(),'hen') returning id"
+  );
+  const different = await sql(
+    "insert into hens(user_id,hen_type) values(auth.uid(),'hen') returning id"
+  );
+  const father = await sql(
+    `insert into hens(user_id,hen_type,birth_date) values(auth.uid(),'rooster',${today}-3) returning id`
+  );
+  const pair = await sql(
+    "insert into breeding_pairs(user_id,name,hen_ids,rooster_id,flock_id) values(auth.uid(),'Vår',array[$1::uuid],$2,$3) returning id",
+    [mother, father, flock]
+  );
+  const id = await sql(
+    `insert into hatchings(user_id,start_date,egg_count,breeding_pair_id) values(auth.uid(),${today}-21,4,$1) returning id`,
+    [pair]
+  );
+  await sql("delete from flocks where id=$1", [flock]);
+  expect(
+    await sql("select breeding_pair_id from hatchings where id=$1", [id])
+  ).toBe(pair);
+  const finish = (mom: unknown, dad: unknown) =>
+    sql(`select confirm_hatch_outcome($1,2,${today},null,$2,$3,true)`, [
+      id,
+      mom,
+      dad,
+    ]);
+  await db.exec("savepoint unrelated");
+  await expect(finish(different, null)).rejects.toThrow(/avelspar/);
+  await db.exec("rollback to unrelated");
+  await expect(finish(mother, father)).rejects.toThrow(/ålder/);
+  await db.exec("rollback to unrelated");
+  const session = await finish(mother, null);
+  expect(
+    await sql(
+      "select count(*)::int from hens where hatch_session_id=$1 and mother_id=$2",
+      [session, mother]
+    )
+  ).toBe(2);
+  await expect(finish(null, null)).rejects.toThrow(/annat resultat/);
+});
+
+it("allows a correction on a chick, protects registered ancestors and permits clearing unrelated legacy links", async () => {
+  const id = await start();
+  const session = await complete(id);
+  const chick = await sql(
+    "select id from hens where hatch_session_id=$1 limit 1",
+    [session]
+  );
+  await sql("update hens set hen_type='rooster' where id=$1", [chick]);
+  expect(
+    await sql(
+      "update hens set hen_type='pullet' where id=$1 returning hatch_session_id",
+      [chick]
+    )
+  ).toBe(session);
+  const father = await sql(
+    "insert into hens(user_id,hen_type) values(auth.uid(),'rooster') returning id"
+  );
+  const mom = await sql(
+    "insert into hens(user_id,hen_type) values(auth.uid(),'hen') returning id"
+  );
+  await sql("update hens set mother_id=$2,father_id=$3 where id=$1", [
+    chick,
+    mom,
+    father,
+  ]);
+  await db.exec("savepoint parent");
+  await expect(
+    sql("update hens set hen_type='hen' where id=$1", [father])
+  ).rejects.toThrow(/roll är knuten/);
+  await db.exec(
+    "rollback to parent; reset role; alter table hens disable trigger guard_bird_species;"
+  );
+  await sql("update hens set hen_type='pullet' where id=$1", [mom]);
+  await db.exec(
+    "alter table hens enable trigger guard_bird_species; set local role authenticated;"
+  );
+  await sql("delete from hens where id=$1", [father]);
+  expect(
+    await sql("select father_id from hens where id=$1", [chick])
+  ).toBeNull();
+  expect(await sql("select mother_id from hens where id=$1", [chick])).toBe(
+    mom
+  );
+});
+
+it("blocks indirect ancestry loops even with missing dates and respects shared ancestors", async () => {
+  const mom = (id: unknown = null) =>
+    sql(
+      "insert into hens(user_id,hen_type,mother_id) values(auth.uid(),'hen',$1) returning id",
+      [id]
+    );
+  const first = await mom();
+  const second = await mom(first);
+  const third = await mom(second);
+  const sister = await mom(first);
+  await sql("update hens set mother_id=$2 where id=$1", [third, sister]);
+  await expect(
+    sql("update hens set mother_id=$2 where id=$1", [first, third])
+  ).rejects.toThrow(/egen förfader/);
+});
+it("checks dates when an existing parent or child is edited later", async () => {
+  const mom = await sql(
+    `insert into hens(user_id,hen_type,birth_date) values(auth.uid(),'hen',${today}-80) returning id`
+  );
+  const chick = await sql(
+    `insert into hens(user_id,hen_type,mother_id,birth_date) values(auth.uid(),'chick',$1,${today}-5) returning id`,
+    [mom]
+  );
+  await db.exec("savepoint dates");
+  await expect(
+    sql(`update hens set birth_date=${today} where id=$1`, [mom])
+  ).rejects.toThrow(/äldre/);
+  await db.exec("rollback to dates");
+  await expect(
+    sql(`update hens set birth_date=${today}-80 where id=$1`, [chick])
+  ).rejects.toThrow(/äldre/);
 });

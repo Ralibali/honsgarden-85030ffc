@@ -12,8 +12,7 @@ begin
     or exists(select from public.hens where species<>'chicken')
     or exists(select from storage.objects where bucket_id='hatch-journal')
     or exists(select from public.hatch_starts s where
-      not exists(select from public.hatchings h where h.user_id=s.user_id)
-      and not exists(select from public.hatch_sessions h where h.user_id=s.user_id))
+      not exists(select from public.hatchings h where h.user_id=s.user_id))
   then raise exception 'Sparade uppgifter finns. Behåll databasen och återställ endast klienten.'; end if;
 end $$;
 
@@ -46,6 +45,9 @@ drop function public.can_start_hatch(),public.hatch_plus(),public.hatch_days(tex
 drop table public.hatch_starts;
 alter table public.hatchings drop column species,drop column breed,drop column incubator_type,drop column breeding_pair_id;
 alter table public.hens drop column species;
+alter table public.breeding_pairs
+  drop constraint breeding_pairs_flock_id_fkey,
+  add constraint breeding_pairs_flock_id_fkey foreign key (flock_id) references public.flocks(id) on delete cascade;
 alter table public.hatch_sessions
   drop constraint hatch_sessions_flock_id_fkey,
   add constraint hatch_sessions_flock_id_fkey foreign key (flock_id) references public.flocks(id) on delete cascade;

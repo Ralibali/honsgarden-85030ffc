@@ -34,13 +34,14 @@ export type Observation = {
   photo_path: string | null;
   created_at: string;
 };
-export type Week = {
+type WeekInput = {
   hatch_id: string;
   week_no: number;
   chick_count: number;
   temperature_c: number | null;
   note: string | null;
 };
+export type Week = WeekInput & { updated_at: string };
 
 // Narrow contract for the two tables introduced with hatching v2.
 type Table<Row, Insert, Update> = { Row: Row; Insert: Insert; Update: Update; Relationships: [] };
@@ -48,7 +49,7 @@ type JournalDb = {
   public: {
     Tables: {
       hatch_observations: Table<Observation, Omit<Observation, 'created_at'>, never>;
-      hatch_weeks: Table<Week, Week, Partial<Week>>;
+      hatch_weeks: Table<Week, WeekInput, Partial<WeekInput>>;
     };
     Views: Record<never, never>;
     Functions: Record<never, never>;
@@ -173,7 +174,21 @@ export async function listWeeks(hatch: string) {
   return data ?? [];
 }
 
-export async function saveWeek(entry: Week) {
-  const { error } = await db.from('hatch_weeks').upsert(entry, { onConflict: 'hatch_id,week_no' });
-  if (error) throw new Error('Kunde inte spara veckan. Kontrollera antalet och anslutningen.');
+// The role policy and check_hatch_entry guard writes in the database. Match the
+// original version in the same statement, including its full timestamp precision.
+export async function saveWeek(entry: WeekInput, version: string | null): Promise<Week | null> {
+  const { hatch_id, week_no, ...changes } = entry;
+  const weeks = db.from('hatch_weeks');
+  const write =
+    version === null
+      ? weeks.insert(entry)
+      : weeks.update(changes).eq('hatch_id', hatch_id).eq('week_no', week_no).eq('updated_at', version);
+  const { data, error } = await write
+    .select('hatch_id,week_no,chick_count,temperature_c,note,updated_at')
+    .single();
+  if (error?.code === '23505' || error?.code === 'PGRST116') return null;
+  if (error?.code === '42501') throw new Error('Du saknar behörighet att spara veckan.');
+  if (error || !data?.updated_at)
+    throw new Error('Kunde inte spara veckan. Kontrollera antalet och anslutningen.');
+  return data;
 }

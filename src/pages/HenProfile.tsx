@@ -1,6 +1,7 @@
 import WeightHistory from '@/components/flockExtras/WeightHistory';
 import { useBirdEditPermission } from '@/components/flockExtras/useBirdEditPermission';
 import { HatchOrigin, SpeciesField } from '@/components/flockExtras/BirdDetails';
+import { birdDraft, birdChanges, confirmsBirdChanges, birdEditError } from '@/components/flockExtras/profileEdit';
 import { speciesLabel, stageLabel } from '@/components/flockExtras/birds';
 import { daysBetweenIso } from '@/lib/isoDay';
 import { ShellEgg } from '@/components/eggs/ShellEgg';
@@ -26,7 +27,7 @@ import {
   Trash2, Pencil,
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, type HealthLog } from '@/lib/api';
+import { api, type Hen, type HealthLog } from '@/lib/api';
 import { toast } from '@/hooks/use-toast';
 import { motion } from 'framer-motion';
 import HenAvatar from '@/components/HenAvatar';
@@ -119,8 +120,9 @@ export default function HenProfile() {
   const { henId } = useParams<{ henId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ species: 'chicken', hen_type: 'hen', name: '', breed: '', color: '', shell_color: '', birth_date: '', notes: '', flock_id: 'none', status: 'active' as 'active' | 'sold' | 'deceased', death_date: '', death_cause: '' });
+  const [original, setOriginal] = useState<Hen | null>(null);
+  const [editForm, setEditForm] = useState<ReturnType<typeof birdDraft> | null>(null);
+  const editing = !!editForm && original?.id === henId;
   const [isLoggedIn, setIsLoggedIn] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
   const [healthNoteOpen, setHealthNoteOpen] = useState(false);
@@ -157,23 +159,24 @@ export default function HenProfile() {
 
   const updateMutation = useMutation({
     mutationFn: async (data: Parameters<typeof api.updateHen>[1]) => {
-      const updated = await api.updateHen(henId!, data);
-      if ((data.hen_type && updated.hen_type !== data.hen_type) || (data.species && updated.species !== data.species)) {
-        throw new Error('Profilen kunde inte uppdateras.');
-      }
+      if (!original || original.id !== henId || !permission.data) throw new Error();
+      const updated = await api.updateHen(original.id, data);
+      if (!confirmsBirdChanges(original, data, updated)) throw new Error();
       return updated;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['hen-profile', henId] });
+    onSuccess: updated => {
+      queryClient.setQueryData<Awaited<ReturnType<typeof api.getHenProfile>>>(['hen-profile', updated.id],
+        current => current ? { ...current, ...updated } : current);
+      queryClient.invalidateQueries({ queryKey: ['hen-profile', updated.id] });
       queryClient.invalidateQueries({ queryKey: ['hens'] });
       queryClient.invalidateQueries({ queryKey: ['hens-parent-candidates'] });
       queryClient.invalidateQueries({ queryKey: ['hen-ancestors'] });
       queryClient.invalidateQueries({ queryKey: ['breeding-values'] });
       queryClient.invalidateQueries({ queryKey: ['breeding_pairs'] });
       toast({ title: 'Ändringarna är sparade! 🐔' });
-      setEditing(false);
+      setOriginal(null);
     },
-    onError: () => toast({ title: 'Något gick fel', description: 'Vi kunde inte spara ändringarna just nu. Kontrollera anslutningen och försök igen.', variant: 'destructive' }),
+    onError: () => { void queryClient.invalidateQueries({ queryKey: ['hen-profile', henId] }); },
   });
 
   const healthNoteMutation = useMutation({
@@ -241,42 +244,20 @@ export default function HenProfile() {
   };
 
   const startEditing = () => {
-    if (!hen) return;
-    const status: 'active' | 'sold' | 'deceased' = hen.is_active
-      ? 'active'
-      : (hen.death_date ? 'deceased' : 'sold');
-    setEditForm({
-      species: hen.species || 'chicken',
-      hen_type: hen.hen_type || 'hen',
-      name: hen.name || '',
-      breed: hen.breed || '',
-      color: hen.color || '', shell_color: hen.shell_color || '',
-      birth_date: hen.birth_date || '',
-      notes: hen.notes || '',
-      flock_id: hen.flock_id || 'none',
-      status,
-      death_date: hen.death_date || '',
-      death_cause: hen.death_cause || '',
-    });
-    setEditing(true);
+    if (!hen || !permission.data) return;
+    updateMutation.reset();
+    setOriginal(hen);
+    setEditForm(birdDraft(hen));
   };
 
   const handleSave = () => {
-    const isActive = editForm.status === 'active';
-    updateMutation.mutate({
-      ...(hen && editForm.hen_type !== hen.hen_type && { hen_type: editForm.hen_type }),
-      ...(hen && editForm.species !== (hen.species || 'chicken') && { species: editForm.species }),
-      name: editForm.name,
-      breed: editForm.breed || null,
-      color: editForm.color || null,
-      shell_color: editForm.shell_color || null,
-      birth_date: editForm.birth_date || null,
-      notes: editForm.notes || null,
-      flock_id: editForm.flock_id === 'none' ? null : editForm.flock_id,
-      is_active: isActive,
-      death_date: editForm.status === 'deceased' ? (editForm.death_date || todayLocal()) : null,
-      death_cause: editForm.status === 'deceased' ? (editForm.death_cause || null) : (editForm.status === 'sold' ? 'Såld' : null),
-    });
+    if (!original || !editForm || !editing || updateMutation.isPending || !permission.data) return;
+    const changes = birdChanges(original, editForm);
+    if (!Object.keys(changes).length) {
+      setOriginal(null);
+      return;
+    }
+    updateMutation.mutate(changes);
   };
 
   if (henLoading) {
@@ -306,7 +287,6 @@ export default function HenProfile() {
 
   const isRooster = hen.hen_type === 'rooster';
   const eggProfile = !isRooster && hen.hen_type !== 'chick';
-  const isYoung = hen.hen_type === 'chick' || hen.hen_type === 'pullet';
   const henEggs = allEggs.filter((e) => e.hen_id === henId);
   const totalEggs = henEggs.reduce((sum, e) => sum + (e.count || 0), 0);
 
@@ -381,7 +361,7 @@ export default function HenProfile() {
         <div className="h-2 bg-gradient-to-r from-primary/40 via-accent/30 to-primary/20" />
         <CardContent className="p-6">
           {editing ? (
-            <div className="space-y-4">
+            <fieldset className="min-w-0 space-y-4" disabled={updateMutation.isPending}>
               <h2 className="font-serif text-lg text-foreground text-center mb-2">Redigera {hen.name}</h2>
               <div>
                 <Label>Namn</Label>
@@ -390,16 +370,21 @@ export default function HenProfile() {
               {!hen.hatch_session_id && !hen.mother_id && !hen.father_id && (
                 <SpeciesField value={editForm.species} onChange={species => setEditForm({ ...editForm, species })} />
               )}
-              {isYoung && (
-                <label className="block text-sm font-medium">
-                  Utvecklingsstadium
-                  <select className="mt-1.5 block min-h-11 w-full rounded-xl border bg-background px-3 text-base"
-                    value={editForm.hen_type} onChange={event => setEditForm({ ...editForm, hen_type: event.target.value })}>
-                    {(hen.hen_type === 'chick' ? ['chick', 'pullet', 'hen', 'rooster'] : ['pullet', 'hen']).map(stage => (
-                      <option key={stage} value={stage}>{stageLabel(stage, editForm.species)}</option>
-                    ))}
-                  </select>
-                </label>
+              <label className="block text-sm font-medium">
+                Kön och utvecklingsstadium
+                <select className="mt-1.5 block min-h-11 w-full rounded-xl border bg-background px-3 text-base"
+                  value={editForm.hen_type}
+                  onChange={event => {
+                    updateMutation.reset();
+                    setEditForm({ ...editForm, hen_type: event.target.value });
+                  }}>
+                  {['chick', 'pullet', 'hen', 'rooster'].map(stage => (
+                    <option key={stage} value={stage}>{stageLabel(stage, editForm.species)}</option>
+                  ))}
+                </select>
+              </label>
+              {editForm.hen_type !== original?.hen_type && totalEggs > 0 && ['rooster', 'chick'].includes(editForm.hen_type) && (
+                <p className="text-sm text-muted-foreground">Tidigare äggloggar finns kvar men visas inte på den här profilen efter ändringen.</p>
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -462,16 +447,17 @@ export default function HenProfile() {
                   </>
                 )}
               </div>
+              {updateMutation.isError && <p role="alert" className="text-sm text-destructive">{birdEditError(updateMutation.error)}</p>}
               <div className="flex gap-2">
-                <Button className="flex-1 rounded-xl h-10 gap-2" onClick={handleSave} disabled={updateMutation.isPending}>
+                <Button className="flex-1 rounded-xl h-10 gap-2" onClick={handleSave} disabled={updateMutation.isPending || !permission.data}>
                   {updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                   Spara
                 </Button>
-                <Button variant="outline" className="rounded-xl h-10 gap-2" onClick={() => setEditing(false)}>
+                <Button variant="outline" className="rounded-xl h-10 gap-2" disabled={updateMutation.isPending} onClick={() => setOriginal(null)}>
                   <X className="h-4 w-4" /> Avbryt
                 </Button>
               </div>
-            </div>
+            </fieldset>
           ) : (
             <div className="text-center">
               <div className="flex justify-center mb-3">
@@ -492,7 +478,7 @@ export default function HenProfile() {
                   return flock ? <Badge variant="secondary" className="text-xs bg-primary/10 text-primary border-primary/20">🏠 {flock.name}</Badge> : null;
                 })()}
                 {hen.breed && <Badge variant="secondary" className="text-xs">{hen.breed}</Badge>}
-                {hen.shell_color && (
+                {eggProfile && hen.shell_color && (
                     <span className="inline-flex items-center gap-1 text-xs">
                       <ShellEgg shade={hen.shell_color} size={22} /> Äggfärg · {shellColorLabel(hen.shell_color)}
                     </span>

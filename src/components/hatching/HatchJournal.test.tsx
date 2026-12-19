@@ -9,7 +9,8 @@ const api = vi.hoisted(() => ({
   observations: [] as Observation[],
   weeks: [] as Week[],
   insert: vi.fn(),
-  upsert: vi.fn(),
+  createWeek: vi.fn(),
+  updateWeek: vi.fn(),
   read: vi.fn(),
   upload: vi.fn(),
   remove: vi.fn(),
@@ -19,8 +20,8 @@ vi.mock('@/lib/datetime', () => ({ todayInTz: () => '2026-03-30' }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: (table: string) => ({
-      insert: api.insert,
-      upsert: api.upsert,
+      insert: table === 'hatch_weeks' ? api.createWeek : api.insert,
+      update: api.updateWeek,
       select() {
         api.read(table);
         return this;
@@ -65,6 +66,45 @@ function setup(row = batch, readOnly = false) {
       <HatchJournal batch={row} readOnly={readOnly} />
     </QueryClientProvider>
   );
+  return client;
+}
+
+const savedWeek: Week = {
+  hatch_id: 'kull',
+  week_no: 2,
+  chick_count: 3,
+  temperature_c: 29,
+  note: 'Pigga',
+  updated_at: '2026-03-30T08:13:31.123456+00:00',
+};
+const newerWeek: Week = {
+  ...savedWeek,
+  chick_count: 2,
+  temperature_c: 26.5,
+  note: 'Flyttade två',
+  updated_at: '2026-03-30T08:13:31.123457+00:00',
+};
+
+function weekWrite(values: Partial<Week>, insert: boolean) {
+  const filters: Partial<Week> = {};
+  return {
+    eq(field: string, value: string | number) {
+      Object.assign(filters, { [field]: value });
+      return this;
+    },
+    select() {
+      return this;
+    },
+    single() {
+      const key = insert ? values : filters;
+      const old = api.weeks.find((week) => week.hatch_id === key.hatch_id && week.week_no === key.week_no);
+      if (insert && old) return { error: { code: '23505' } };
+      if (!insert && (!old || old.updated_at !== filters.updated_at)) return { error: { code: 'PGRST116' } };
+      const row = { ...old, ...values, updated_at: '2026-03-30T08:14:00.555555+00:00' } as Week;
+      api.weeks = [row, ...api.weeks.filter((week) => week !== old)];
+      return { data: row, error: null };
+    },
+  };
 }
 
 beforeEach(() => {
@@ -75,10 +115,8 @@ beforeEach(() => {
     api.observations.unshift({ ...row, created_at: '2026-03-30T12:00:00Z' });
     return { error: null };
   });
-  api.upsert.mockImplementation((row) => {
-    api.weeks = [row, ...api.weeks.filter((w) => w.week_no !== row.week_no)];
-    return { error: null };
-  });
+  api.createWeek.mockImplementation((row) => weekWrite(row, true));
+  api.updateWeek.mockImplementation((row) => weekWrite(row, false));
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -223,7 +261,7 @@ describe('Kycklingbox', () => {
   });
 
   it('för över senaste antal, begränsar till antalet kläckta och uppdaterar samma vecka', async () => {
-    api.weeks = [{ hatch_id: 'kull', week_no: 1, chick_count: 3, temperature_c: 29, note: 'Pigga' }];
+    api.weeks = [{ ...savedWeek, week_no: 1 }];
     setup(hatched);
     click(/Kycklingbox/);
     const count = await screen.findByLabelText('Antal kycklingar');
@@ -232,19 +270,89 @@ describe('Kycklingbox', () => {
     expect(screen.getAllByRole('option')).toHaveLength(2);
     fireEvent.change(count, { target: { value: '5' } });
     click('Spara vecka 2');
-    expect(api.upsert).not.toHaveBeenCalled();
+    expect(api.createWeek).not.toHaveBeenCalled();
     fireEvent.change(count, { target: { value: '3' } });
     fireEvent.change(screen.getByLabelText('Uppmätt temperatur (°C)'), { target: { value: '28.5' } });
     click('Spara vecka 2');
     await waitFor(() =>
-      expect(api.upsert).toHaveBeenCalledWith(
-        { hatch_id: 'kull', week_no: 2, chick_count: 3, temperature_c: 28.5, note: null },
-        { onConflict: 'hatch_id,week_no' }
-      )
+      expect(api.createWeek).toHaveBeenCalledWith({
+        hatch_id: 'kull',
+        week_no: 2,
+        chick_count: 3,
+        temperature_c: 28.5,
+        note: null,
+      })
     );
     expect(await screen.findByText(/28,5 °C/)).toBeVisible();
     click('Uppdatera vecka 2');
-    await waitFor(() => expect(api.upsert).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(api.updateWeek).toHaveBeenCalledTimes(1));
     expect(api.weeks).toHaveLength(2);
+  });
+
+  it.each(['ny', 'befintlig'])('skyddar en %s vecka när en annan redigerare sparar först', async (kind) => {
+    api.weeks = kind === 'ny' ? [] : [savedWeek];
+    setup(hatched);
+    click(/Kycklingbox/);
+    const note = await screen.findByLabelText('Beteende och utveckling');
+    fireEvent.change(note, { target: { value: 'Mitt eget utkast' } });
+    api.weeks = [newerWeek];
+    click(kind === 'ny' ? 'Spara vecka 2' : 'Uppdatera vecka 2');
+    const conflict = await screen.findByRole('alert');
+    expect(conflict).toHaveTextContent('Flyttade två');
+    expect(conflict).toHaveTextContent('26,5 °C');
+    expect(note).toHaveValue('Mitt eget utkast');
+    expect(api.weeks).toEqual([newerWeek]);
+    expect(screen.getByRole('button', { name: /vecka 2$/ })).toBeDisabled();
+    click('Behåll mitt utkast');
+    expect(api.weeks).toEqual([newerWeek]);
+    expect(note).toHaveValue('Mitt eget utkast');
+    click('Uppdatera vecka 2');
+    expect(await screen.findByText('Vecka 2 sparad.')).toBeVisible();
+    expect(api.weeks[0].note).toBe('Mitt eget utkast');
+    expect(api.weeks).toHaveLength(1);
+  });
+
+  it('byter inte ut ett utkast vid bakgrundshämtning innan användaren valt den sparade veckan', async () => {
+    api.weeks = [savedWeek];
+    const client = setup(hatched);
+    click(/Kycklingbox/);
+    const note = await screen.findByLabelText('Beteende och utveckling');
+    fireEvent.change(note, { target: { value: 'Mitt utkast' } });
+    api.weeks = [newerWeek];
+    await client.invalidateQueries({ queryKey: ['hatch-weeks', batch.id] });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vecka 2 har ändrats');
+    expect(note).toHaveValue('Mitt utkast');
+    click('Använd sparad vecka');
+    expect(note).toHaveValue('Flyttade två');
+    expect(screen.getByLabelText('Uppmätt temperatur (°C)')).toHaveValue(26.5);
+    expect(screen.getByLabelText('Antal kycklingar')).toHaveValue(2);
+    expect(api.updateWeek).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('visar veckor utan skrivmöjligheter för läsare', async () => {
+    api.weeks = [savedWeek];
+    setup(hatched, true);
+    click(/Kycklingbox/);
+    expect(await screen.findByText('Pigga')).toBeVisible();
+    expect(screen.queryByLabelText('Antal kycklingar')).toBeNull();
+    expect(api.updateWeek).not.toHaveBeenCalled();
+    expect(api.createWeek).not.toHaveBeenCalled();
+  });
+
+  it('bevarar utkast och visar behörighetsfel när en redigerare mist rättigheten', async () => {
+    api.weeks = [savedWeek];
+    api.updateWeek.mockImplementationOnce((row) => ({
+      ...weekWrite(row, false),
+      single: () => ({ error: { code: '42501' } }),
+    }));
+    setup(hatched);
+    click(/Kycklingbox/);
+    const note = await screen.findByLabelText('Beteende och utveckling');
+    fireEvent.change(note, { target: { value: 'Utkast' } });
+    click('Uppdatera vecka 2');
+    expect(await screen.findByRole('alert')).toHaveTextContent('saknar behörighet');
+    expect(note).toHaveValue('Utkast');
+    expect(api.weeks).toEqual([savedWeek]);
   });
 });
