@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Field, controlClass, useFarmAction } from "@/components/farm/Fields";
 import { useAuth } from "@/hooks/useAuth";
 import { useSeo } from "@/hooks/useSeo";
+import { speciesLabel } from "@/components/flockExtras/birds";
+
 type Snapshot = {
+  species?: string;
   name: string;
   breed?: string;
   birth_date?: string;
@@ -87,6 +90,7 @@ export default function ReceiveHenPass() {
           )}
           <p>
             {[
+              speciesLabel(q.data.species),
               q.data.breed,
               q.data.color,
               q.data.birth_date && "Född " + q.data.birth_date,

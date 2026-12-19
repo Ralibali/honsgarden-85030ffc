@@ -25,11 +25,14 @@ const USER_ID_TABLES = [
   "feed_records",
   "feedback",
   "generated_reports",
+  "hatch_observations",
+  "hatch_weeks",
   "hatchings",
   "health_events",
   "health_logs",
   "health_schedules",
   "hen_photos",
+  "hen_weighings",
   "inventory_transactions",
   "lifecycle_emails_sent",
   "marketplace_alerts",
@@ -145,7 +148,7 @@ export async function deleteUserCompletely(userId: string): Promise<{ ok: boolea
   );
 
   try {
-    for (const bucket of ['hen-images', 'hen-photos', 'egg-sale-images', 'community-images', 'reports', 'backups']) {
+    for (const bucket of ['hen-images', 'hen-photos', 'hatch-journal', 'egg-sale-images', 'community-images', 'reports', 'backups']) {
       await deleteAccountPhotos(supabaseAdmin.storage.from(bucket), userId);
     }
   } catch (error) {

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import QueryNotice from '@/components/QueryNotice';
 import { todayLocal } from '@/lib/datetime';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 
 interface Photo {
+  user_id: string;
   id: string;
   hen_id: string;
   photo_url: string;
@@ -47,7 +49,7 @@ function getStoragePath(p: Pick<Photo, 'file_path' | 'photo_url'>): string | nul
   return null;
 }
 
-export default function HenPhotoTimeline({ henId, henName }: { henId: string; henName: string }) {
+export default function HenPhotoTimeline({ henId, henName, readOnly = true }: { henId: string; henName: string; readOnly?: boolean }) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -64,14 +66,15 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
   const [confirmDelete, setConfirmDelete] = useState<Photo | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  const { data: photos = [], isLoading } = useQuery({
-    queryKey: ['hen-photos', henId],
+  const { data: photos = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['hen-photos', henId, user?.id],
+    enabled: !!user?.id,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('hen_photos')
-        .select('id, hen_id, photo_url, file_path, caption, taken_at, created_at')
+        .select('id, user_id, hen_id, photo_url, file_path, caption, taken_at, created_at')
         .eq('hen_id', henId)
-        .order('taken_at', { ascending: false });
+        .order('taken_at', { ascending: false }).order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []) as Photo[];
     },
@@ -80,7 +83,7 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
 
   // Sign URLs for private bucket. Re-signs every ~50 minutes.
   const { data: signedMap = {} } = useQuery({
-    queryKey: ['hen-photos-signed', henId, photos.map((p) => p.id).join(',')],
+    queryKey: ['hen-photos-signed', henId, user?.id, photos.map((p) => p.id).join(',')],
     enabled: photos.length > 0,
     staleTime: 50 * 60_000,
     refetchInterval: 50 * 60_000,
@@ -114,6 +117,7 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
   }, [photos]);
 
   const handleFileSelected = (file: File) => {
+    if (readOnly) return;
     if (!file.type.match(/^image\/(jpeg|png|webp)$/)) {
       toast({ title: 'Bildformatet stöds inte', description: 'Använd JPEG, PNG eller WebP.', variant: 'destructive' });
       return;
@@ -130,7 +134,7 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
 
   const upload = useMutation({
     mutationFn: async () => {
-      if (!pendingFile || !user) throw new Error('Saknar fil eller inloggad användare.');
+      if (readOnly || !pendingFile || !user || !takenAt || takenAt > todayLocal()) throw new Error('Saknar fil eller inloggad användare.');
       setUploading(true);
       const compressed = await imageCompression(pendingFile, {
         maxSizeMB: 1,
@@ -152,7 +156,10 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
         caption: caption.trim() || null,
         taken_at: takenAt,
       });
-      if (insErr) throw insErr;
+      if (insErr) {
+        await supabase.storage.from(BUCKET).remove([path]);
+        throw insErr;
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['hen-photos', henId] });
@@ -176,11 +183,13 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
 
   const remove = useMutation({
     mutationFn: async (photo: Photo) => {
+      if (readOnly || photo.user_id !== user?.id) throw new Error('Bilden kan inte tas bort.');
       const path = getStoragePath(photo);
       if (path) {
-        await supabase.storage.from(BUCKET).remove([path]);
+        const { error: storageError } = await supabase.storage.from(BUCKET).remove([path]);
+        if (storageError) throw storageError;
       }
-      const { error } = await supabase.from('hen_photos').delete().eq('id', photo.id);
+      const { error } = await supabase.from('hen_photos').delete().eq('id', photo.id).eq('hen_id', henId).select('id').single();
       if (error) throw error;
     },
     onSuccess: () => {
@@ -203,6 +212,16 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
     return () => window.removeEventListener('keydown', handler);
   }, [lightboxIndex, photos.length]);
 
+  const [preview, setPreview] = useState('');
+  useEffect(() => {
+    if (!pendingFile) return;
+    const url = URL.createObjectURL(pendingFile);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pendingFile]);
+
+  if (isError) return <QueryNotice title="Kunde inte läsa albumet" onRetry={() => void refetch()} />;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -211,6 +230,7 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
           <h3 className="font-serif text-base text-foreground">Bilder</h3>
           <span className="text-xs text-muted-foreground">{photos.length} st</span>
         </div>
+        {!readOnly && <>
         <Button
           size="sm"
           className="rounded-xl h-8 text-xs gap-1.5"
@@ -243,16 +263,17 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
             e.target.value = '';
           }}
         />
+        </>}
       </div>
 
-      {!isPremium && photos.length > 0 && photos.length < FREE_LIMIT && (
+      {!readOnly && !isPremium && photos.length > 0 && photos.length < FREE_LIMIT && (
         <p className="text-[10px] text-muted-foreground text-center">
           {photos.length}/{FREE_LIMIT} gratis bilder. Lås upp obegränsat med Plus.
         </p>
       )}
 
       <div
-        onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+        onDragOver={(e) => { e.preventDefault(); if (!readOnly) setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => {
           e.preventDefault();
@@ -268,7 +289,7 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
               <Skeleton key={i} className="h-32 w-32 rounded-xl shrink-0" />
             ))}
           </div>
-        ) : photos.length === 0 ? (
+        ) : !photos.length && readOnly ? <p className="text-sm text-muted-foreground">Inga bilder ännu.</p> : photos.length === 0 ? (
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
@@ -303,14 +324,14 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
                               className="h-32 w-32 object-cover bg-muted"
                             />
                           </button>
-                          <button
+                          {!readOnly && p.user_id === user?.id && <button
                             type="button"
                             onClick={() => setConfirmDelete(p)}
                             className="absolute top-1.5 right-1.5 h-7 w-7 rounded-full bg-background/90 backdrop-blur border border-border/40 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
                             aria-label="Ta bort bild"
                           >
                             <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                          </button>
+                          </button>}
                           <p className="text-[10px] text-muted-foreground mt-1 px-0.5">
                             {new Date(p.taken_at).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })}
                           </p>
@@ -335,7 +356,7 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
           {pendingFile && (
             <div className="space-y-3">
               <div className="rounded-xl overflow-hidden border border-border/50">
-                <img src={URL.createObjectURL(pendingFile)} alt="Förhandsvisning" className="w-full max-h-60 object-cover" />
+                <img src={preview} alt="Förhandsvisning" className="w-full max-h-60 object-cover" />
               </div>
               <div>
                 <Label className="text-xs">Datum</Label>
@@ -351,7 +372,7 @@ export default function HenPhotoTimeline({ henId, henName }: { henId: string; he
             <Button variant="outline" className="rounded-xl" onClick={() => setUploadDialogOpen(false)} disabled={uploading}>
               Avbryt
             </Button>
-            <Button className="rounded-xl" onClick={() => upload.mutate()} disabled={uploading}>
+            <Button className="rounded-xl" onClick={() => upload.mutate()} disabled={uploading || readOnly || !takenAt || takenAt > todayLocal()}>
               {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Ladda upp'}
             </Button>
           </DialogFooter>

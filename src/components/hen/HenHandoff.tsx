@@ -36,7 +36,7 @@ export default function HenHandoff({ henId }: { henId: string }) {
     <FarmPanel title="Hönspass vid ägarbyte">
       <p className="text-sm">
         Den nya ägaren kan lägga till fågeln i sin flock. Välj vad som följer
-        med utöver namn, ras, typ, färg och födelsedag. Länken gäller i sju
+        med utöver namn, art, ras, typ, färg och födelsedag. Länken gäller i sju
         dagar och kan användas av en mottagare.
       </p>
       <label className="mr-4 inline-flex gap-2">
