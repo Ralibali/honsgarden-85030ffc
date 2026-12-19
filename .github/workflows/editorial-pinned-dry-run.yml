@@ -15,12 +15,15 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: '4b0ee0338f30f1d8edc7ede01af14523c43c961b'
+          ref: 'e713934c31b45bc2f13e9df6ee1be9ea33d93d89'
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
       - run: npm ci
+      - run: npm run editorial:check
+      - name: Confirm create-only generator (no database writes)
+        run: node scripts/editorial-publisher.mjs sql content/editorial/articles/snackskal-och-grit-hons.json > "$RUNNER_TEMP/editorial-preflight.sql"
       - name: Probe public production host (no credentials)
         run: |
           getent ahosts honsgarden.se
