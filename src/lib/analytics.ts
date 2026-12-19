@@ -65,7 +65,12 @@ export type AnalyticsDemoFeature =
 export type AnalyticsPublicTool =
   | 'aggkalkylator'
   | 'aggregler_vagvisare'
-  | 'klackningskalkylator';
+  | 'klackningskalkylator'
+  | 'klackningsprotokoll'
+  | 'klackningsprocent'
+  | 'kostnad-per-kyckling'
+  | 'slaktskapskontroll'
+  | 'kyckling-vecka-for-vecka';
 
 /** Onboarding-steg (låg kardinalitet). */
 export type AnalyticsOnboardingStep =

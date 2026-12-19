@@ -117,6 +117,30 @@
       "destination": "/index.html"
     },
     {
+      "source": "/verktyg",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verktyg/klackningsprotokoll",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verktyg/klackningsprocent",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verktyg/kostnad-per-kyckling",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verktyg/slaktskapskontroll",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/verktyg/kyckling-vecka-for-vecka",
+      "destination": "/index.html"
+    },
+    {
       "source": "/verktyg/honshusritare",
       "destination": "/index.html"
     },

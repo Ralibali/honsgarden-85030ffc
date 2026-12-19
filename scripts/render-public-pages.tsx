@@ -16,6 +16,8 @@ import svAbout from '../src/i18n/locales/sv/about.json';
 import EggCalculator from '../src/pages/EggCalculator';
 import StartCostCalculator from '../src/pages/StartCostCalculator';
 import AggReglerVagvisare from '../src/pages/AggReglerVagvisare';
+import ToolIndex from '../src/pages/ToolIndex';
+import HatchTools from '../src/pages/HatchTools';
 import HatchCalculator from '../src/pages/HatchCalculator';
 
 export { homeFaqs } from '../src/data/homeFaqs';
@@ -26,6 +28,12 @@ export { homeFaqs } from '../src/data/homeFaqs';
  * when the app starts (createRoot), so it only matters before JavaScript runs.
  */
 export const PUBLIC_TOOL_PAGES: Record<string, ComponentType> = {
+  '/verktyg': ToolIndex,
+  '/verktyg/klackningsprotokoll': () => <HatchTools tool="klackningsprotokoll" />,
+  '/verktyg/klackningsprocent': () => <HatchTools tool="klackningsprocent" />,
+  '/verktyg/kostnad-per-kyckling': () => <HatchTools tool="kostnad-per-kyckling" />,
+  '/verktyg/slaktskapskontroll': () => <HatchTools tool="slaktskapskontroll" />,
+  '/verktyg/kyckling-vecka-for-vecka': () => <HatchTools tool="kyckling-vecka-for-vecka" />,
   '/verktyg/aggkalkylator': EggCalculator,
   '/verktyg/vad-kostar-hons': StartCostCalculator,
   '/verktyg/aggregler-vagvisare': AggReglerVagvisare,

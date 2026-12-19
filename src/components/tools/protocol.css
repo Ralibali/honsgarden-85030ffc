@@ -1,0 +1,20 @@
+.hg-protocol { display: none; }
+@media print {
+  @page hatch-record { size: A4 portrait; margin: 12mm; }
+  body:has(> .hg-protocol) > :not(.hg-protocol) { display: none !important; }
+  body:has(> .hg-protocol) { margin: 0; padding: 0; background: white; }
+  .hg-protocol {
+    display: block;
+    page: hatch-record;
+    color: #172a22;
+    font: 10pt/1.35 Arial, sans-serif;
+  }
+  .hg-protocol section + section { break-before: page; }
+  .hg-protocol h2 { font: bold 16pt/1.25 Georgia, serif; margin: 2mm 0; overflow-wrap: anywhere; }
+  .hg-protocol header, .hg-protocol footer { position: static; font-size: 9pt; }
+  .hg-protocol footer { margin-top: 4mm; }
+  .hg-protocol table { border-collapse: collapse; width: 100%; margin: 4mm 0; font-size: 9pt; }
+  .hg-protocol th, .hg-protocol td { border: .25mm solid #47584e; height: 8.5mm; text-align: center; }
+  .hg-protocol th:last-child { width: 46%; }
+  .hg-protocol tr { break-inside: avoid; }
+}

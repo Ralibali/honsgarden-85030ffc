@@ -275,12 +275,19 @@ for (const path of blogNavigationPages) {
   }
 }
 const toolPages = [
+  ['/verktyg', 'Gratis verktyg för hönsägare'],
+  ['/verktyg/klackningsprotokoll', 'Kläckningsprotokoll'],
+  ['/verktyg/klackningsprocent', 'Kläckningsprocent och befruktningsgrad'],
+  ['/verktyg/kostnad-per-kyckling', 'Kostnad per kyckling'],
+  ['/verktyg/slaktskapskontroll', 'Släktskapskontroll för höns'],
+  ['/verktyg/kyckling-vecka-for-vecka', 'Kycklingens utveckling vecka för vecka'],
   ['/verktyg/aggkalkylator', 'Äggkalkylator'],
   ['/verktyg/vad-kostar-hons', 'Vad kostar det att skaffa höns?'],
   ['/verktyg/aggregler-vagvisare', 'Äggregler-vägvisaren'],
   ['/verktyg/klackningskalkylator', 'Kläckningskalkylator'],
 ];
 for (const [path, h1] of toolPages) {
+  if (!sitemap.includes(`<loc>https://honsgarden.se${path}</loc>`)) throw new Error(`Sitemap saknar ${path}`);
   const html = readPage(path);
   const root = extractRootInnerHtml(html);
   const words = root.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;

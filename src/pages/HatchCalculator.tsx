@@ -1,153 +1,99 @@
-import React, { useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CalendarDays, Printer } from 'lucide-react';
 import PublicToolPage from '@/components/tools/PublicToolPage';
+import SaveToolResult from '@/components/tools/SaveToolResult';
+import HatchDates from '@/components/tools/HatchDates';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
-import { CalendarDays, Egg, Check } from 'lucide-react';
-import {
-  computeHatchPlan,
-  daysUntilHatch,
-  formatSvDate,
-  toIsoDate,
-} from '@/lib/tools/hatchCalculator';
-import { trackEvent } from '@/lib/analytics';
+import { Card } from '@/components/ui/card';
 import ContentSources from '@/components/content/ContentSources';
+import { formatSvDate } from '@/lib/tools/hatchCalculator';
+import { speciesPlan } from '@/lib/tools/hatchResults';
+import { trackEvent } from '@/lib/analytics';
+import { hatchSpecies, speciesKeys, type Species } from '@/lib/hatchSpecies';
+import { todayLocal } from '@/lib/datetime';
+import { daysBetweenIso } from '@/lib/isoDay';
+import { hatchTools } from '@/data/hatchTools.mjs';
 
-function todayIso(): string {
-  const now = new Date();
-  return toIsoDate(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12)));
-}
+const meta = hatchTools.klackningskalkylator;
+const faqs = [
+  { q: 'Hur länge ruvar en höna på äggen?', a: 'Hönsägg brukar kläckas efter ungefär 21 dygn. Start den 1 april ger en beräknad kläckdag den 22 april. Datumet är ett riktvärde.' },
+  { q: 'När ska man lysa hönsägg?', a: 'Dag 7 och 14 visas som planeringspåminnelser. Följ anvisningarna för din metod. Markera en osäker observation som osäker så att den går att följa upp.' },
+  { q: 'Varför visas ibland ett intervall?', a: 'Ruvningstiden varierar mellan arter och kan även variera inom en art. Både första och sista datumet är uppskattningar. Använd aldrig ett datum ensamt som grund för att kassera ägg.' },
+];
 
 export default function HatchCalculator() {
-  const [startDate, setStartDate] = useState(todayIso());
+  const [startDate, setStartDate] = useState(todayLocal);
+  const [species, setSpecies] = useState<Species>('chicken');
   const [submitted, setSubmitted] = useState(false);
-  const lastTracked = useRef<string>('');
-
-  const plan = useMemo(
-    () => (submitted ? computeHatchPlan(startDate) : null),
-    [submitted, startDate],
-  );
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-    // En träff per unikt datumval — ingen fritext eller PII skickas.
-    if (lastTracked.current !== startDate) {
-      lastTracked.current = startDate;
-      trackEvent('Public Tool Used', { tool: 'klackningskalkylator' });
-    }
-  };
-
-  const faqs = useMemo(() => [
-    {
-      q: 'Hur länge ruvar en höna på äggen?',
-      a: 'Hönsägg kläcks normalt efter ungefär 21 dagars ruvning. Kalkylatorn lägger 21 kalenderdagar till startdatumet: 1 april blir 22 april. Tidpunkten är ett riktvärde, ingen garanti.',
-    },
-    {
-      q: 'När ska man lysa äggen?',
-      a: 'Här visas dag 7 och 14 som planeringspåminnelser. Följ din metodanvisning och anteckna vad du ser. Osäker lysning är inte tillräckligt för att säkert kalla ett ägg obefruktat eller besluta att kasta det.',
-    },
-    {
-      q: 'Vad händer inför kläckningen?',
-      a: 'Påminnelsen på dag 18 hjälper dig kontrollera din plan. Tidpunkt för avslutad vändning och ändrade inställningar ska komma från rätt anvisning för din maskin och metod.',
-    },
-    {
-      q: 'Fungerar kalkylatorn för andra fågelarter?',
-      a: 'Den publika kalkylatorn gäller hönsägg. Använd artspecifika anvisningar för andra fåglar; överför inte automatiskt dessa dagar eller skötselmoment.',
-    },
-  ], []);
-
+  const selected = hatchSpecies[species];
+  const plan = submitted ? speciesPlan(startDate, species) : null;
+  const left = plan && daysBetweenIso(todayLocal(), plan.first);
+  const range = plan && plan.first !== plan.last;
+  const printState = { startDate, species };
   return (
     <PublicToolPage
-      tool="klackningskalkylator"
-      title="Kläckningskalkylator – när kläcks äggen? | Hönsgården"
-      description="Räkna ut kläckdatum för hönsägg. Ange när ruvningen startade och få datum för lysning, sista vändningsdagen och beräknad kläckdag. Gratis verktyg utan konto."
-      path="/verktyg/klackningskalkylator"
-      eyebrow="Gratis verktyg"
-      h1="Kläckningskalkylator"
-      intro="Ange när ruvningen startade. Starten räknas som dag 0 och den ungefärliga kläckdagen ligger 21 kalenderdagar senare. Du får också påminnelser för din egen planering."
+      tool="klackningskalkylator" title={meta.title + ' | Hönsgården'} description={meta.description}
+      path="/verktyg/klackningskalkylator" eyebrow="Gratis verktyg" h1={meta.h1} intro={meta.description}
       faqs={faqs}
-      related={[
-        { href: '/klackningskalender', label: 'Kläckningskalender i appen', description: 'Följ kläckningen dag för dag med påminnelser.' },
-        { href: '/verktyg/aggkalkylator', label: 'Äggkalkylator', description: 'Räkna kostnad per ägg och lönsamhet i flocken.' },
-        { href: '/verktyg/aggregler-vagvisare', label: 'Äggregler-vägvisaren', description: 'Vilka regler gäller om du säljar ägg eller kläckägg?' },
-        { href: '/blogg', label: 'Bloggen', description: 'Guider om kläckning, ruvning och kycklingar.' },
-      ]}
+      related={['klackningsprotokoll', 'klackningsprocent', 'kyckling-vecka-for-vecka'].map(key => ({
+        href: '/verktyg/' + key, label: hatchTools[key].h1, description: hatchTools[key].description,
+      }))}
     >
-      <Card className="border-border/50 rounded-2xl bg-card">
-        <CardContent className="p-6 sm:p-8">
-          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row sm:items-end gap-4">
-            <div className="flex-1 space-y-2">
-              <Label htmlFor="start-date" className="text-sm font-medium">
-                När lades äggen till ruvning?
-              </Label>
-              <Input
-                id="start-date"
-                type="date"
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  setSubmitted(false);
-                }}
-                className="h-12 text-base rounded-xl"
-                required
-              />
-            </div>
-            <Button type="submit" size="lg" className="h-12 px-8 rounded-xl gap-2">
-              <CalendarDays className="h-4 w-4" /> Räkna ut tidplan
-            </Button>
-          </form>
+      <Card className="rounded-2xl p-5 sm:p-8">
+        <form onSubmit={e => {
+          e.preventDefault();
+          setSubmitted(true);
+          trackEvent('Public Tool Used', { tool: 'klackningskalkylator' });
+        }} className="grid gap-4">
+          <HatchDates {...printState} onStart={date => { setStartDate(date); setSubmitted(false); }}
+            onSpecies={value => { setSpecies(value); setSubmitted(false); }} />
+          <Button type="submit" className="h-12 sm:justify-self-start rounded-xl gap-2">
+            <CalendarDays className="size-4" /> Räkna ut tidplan
+          </Button>
+        </form>
 
-          {plan && (
-            <div className="mt-8 space-y-6">
-              <div className="rounded-2xl bg-primary/5 border border-primary/15 p-5 text-center">
-                <Egg className="h-6 w-6 text-primary mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">Beräknad kläckdag</p>
-                <p className="font-serif text-2xl sm:text-3xl text-foreground mt-1">
-                  {formatSvDate(plan.hatchDate)}
-                </p>
-                {(() => {
-                  const left = daysUntilHatch(plan, todayIso());
-                  if (left == null) return null;
-                  if (left > 0) return <p className="text-xs text-muted-foreground mt-1">om {left} dagar</p>;
-                  if (left === 0) return <p className="text-xs text-primary mt-1">idag!</p>;
-                  return <p className="text-xs text-muted-foreground mt-1">för {-left} dagar sedan</p>;
-                })()}
-              </div>
-
-              <ol className="relative space-y-0 border-l-2 border-border/60 ml-3">
-                {plan.milestones.map((m) => (
-                  <li key={m.day} className="relative pl-6 pb-6 last:pb-0">
-                    <span
-                      className={`absolute -left-[9px] top-1 h-4 w-4 rounded-full border-2 ${
-                        m.kind === 'action'
-                          ? 'bg-warning/20 border-warning'
-                          : 'bg-primary/15 border-primary'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Dag {m.day} · {formatSvDate(m.date)}
-                    </p>
-                    <p className="font-medium text-foreground text-[15px] mt-0.5 flex items-center gap-2">
-                      {m.label}
-                      {m.kind === 'action' && <Check className="h-3.5 w-3.5 text-warning" />}
-                    </p>
-                    <p className="text-sm text-muted-foreground leading-relaxed mt-1">{m.description}</p>
-                  </li>
-                ))}
-              </ol>
-
-              <p className="text-xs text-muted-foreground">
-                Kläckdagen är ungefärlig. Dag 23 är en uppföljning, ingen sista kläckdag.
-                Följ metodens anvisningar och sök kunnig hjälp om förloppet är oklart.
-              </p>
-            </div>
-          )}
-        </CardContent>
+        {plan && <div className="mt-8 space-y-6">
+          <div className="rounded-2xl bg-primary/5 border border-primary/15 p-5 text-center" role="status">
+            <p className="text-sm text-muted-foreground">{selected.label} · Beräknad kläckning</p>
+            <p className="font-serif text-2xl sm:text-3xl mt-1">{plan.period}</p>
+            {!range && left !== null && <p className="text-sm mt-1">
+              {left === 0 ? 'I dag' : left === 1 ? 'I morgon' : left === -1 ? 'I går' : left > 0 ? 'Om ' + left + ' dagar' : 'För ' + -left + ' dagar sedan'}
+            </p>}
+          </div>
+          {species === 'chicken' ? (
+            <ol className="border-l-2 border-border ml-3">
+              {plan.milestones.map(m => (
+                <li key={m.day} className="relative pl-6 pb-6 last:pb-0">
+                  <span className="absolute -left-[9px] top-1 size-4 rounded-full border-2 border-primary bg-card" aria-hidden />
+                  <p className="text-xs text-muted-foreground">Dag {m.day} · {formatSvDate(m.date)}</p>
+                  <p className="font-medium mt-0.5">{m.label}</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed mt-1">{m.description}</p>
+                </li>
+              ))}
+            </ol>
+          ) : <p>Ruvningen börjar {startDate}, dag 0. Följ artspecifika anvisningar för skötseln. Datumen är ungefärliga.</p>}
+          <div className="flex flex-wrap items-end gap-3">
+            <SaveToolResult tool="klackningskalkylator" title={meta.h1} {...printState}
+              result={selected.label + ' · Start ' + startDate + ' · Beräknad kläckning ' + plan.period} />
+            <Button asChild variant="outline"><Link to="/verktyg/klackningsprotokoll" state={printState}>
+              <Printer className="size-4 mr-2" /> Skapa protokoll
+            </Link></Button>
+          </div>
+        </div>}
       </Card>
-      <ContentSources className="mt-6" heading="Underlag för tidsberäkningen" sources={[{ href: "https://extension.umd.edu/sites/extension.umd.edu/files/publications/HatchingEggsAtHome_FS-1114_ada.pdf", publisher: "University of Maryland Extension", label: "Hatching Eggs at Home: ungefär 21 dagars ruvning" }]} />
+      <h2 className="font-serif text-2xl mt-8 mb-2">Ungefärlig ruvningstid per art</h2>
+      <dl className="divide-y">
+        {speciesKeys.map(key => {
+          const { label, minDays, maxDays } = hatchSpecies[key];
+          return <div key={key} className="flex justify-between gap-3 py-2"><dt>{label}</dt>
+            <dd>{minDays === maxDays ? minDays : minDays + '–' + maxDays} dygn</dd></div>;
+        })}
+      </dl>
+      <ContentSources className="mt-6" sources={[
+        { href: selected.source, publisher: 'Mississippi State University Extension', label: 'Ruvningstid per art' },
+        { href: 'https://extension.umd.edu/sites/default/files/publications/HatchingEggsAtHome_FS-1114_ada.pdf', publisher: 'University of Maryland Extension', label: 'Ruvning av hönsägg' },
+      ]} />
     </PublicToolPage>
   );
 }

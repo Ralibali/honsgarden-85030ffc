@@ -1,3 +1,4 @@
+import { readToolDraft, discardToolDraft } from '@/lib/tools/resultDraft';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -14,6 +15,8 @@ export default function Diary({ demo = false }: { demo?: boolean }) {
   usePageTitle('Dagbok');
   const [params, setParams] = useSearchParams();
   const [open, setOpen] = useState(() => params.get('write') === '1');
+  const draftId = !demo && params.has('write') ? params.get('draft') : null;
+  const draft = useMemo(() => readToolDraft(draftId), [draftId]);
   const [editing, setEditing] = useState<HealthLog | null>(null);
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(30);
@@ -24,10 +27,11 @@ export default function Diary({ demo = false }: { demo?: boolean }) {
 
   function changeOpen(next: boolean) {
     setOpen(next);
-    if (!next && params.has('write')) { const nextParams = new URLSearchParams(params); nextParams.delete('write'); setParams(nextParams, { replace: true }); }
+    if (!next && params.has('write')) { const nextParams = new URLSearchParams(params); nextParams.delete('write'); nextParams.delete('draft'); discardToolDraft(draftId); setParams(nextParams, { replace: true }); }
   }
 
   return <div data-private-content className="diary-page max-w-2xl mx-auto space-y-6 pb-8">
+    {draftId && !draft && <p role="alert">Utkastet har gått ut. Gå tillbaka till verktyget och gör om beräkningen.</p>}
     <PageHeader title="Dagbok" emoji="📖" subtitle="Små minnen. Stora händelser. Din flock, med dina ord." actions={<Button className="gap-2 min-h-11 rounded-xl" onClick={() => { setEditing(null); setOpen(true); }}><Plus className="h-4 w-4" />Skriv i dagboken</Button>} />
     <div className="diary-intro rounded-2xl border border-primary/15 bg-primary/5 p-4 flex gap-3">
       <BookOpen className="h-5 w-5 text-primary shrink-0 mt-0.5" />
@@ -51,6 +55,6 @@ export default function Diary({ demo = false }: { demo?: boolean }) {
         {entries.length > limit && <Button className="w-full" variant="outline" onClick={() => setLimit((value) => value + 30)}>Visa fler inlägg</Button>}
       </div>}
     </>}
-    <DiaryEditor open={open} onOpenChange={changeOpen} entry={editing} demo={demo} />
+    <DiaryEditor draftText={draft?.kind === 'diary' ? draft.text : ''} open={open} onOpenChange={changeOpen} entry={editing} demo={demo} />
   </div>;
 }

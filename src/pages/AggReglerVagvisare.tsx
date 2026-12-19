@@ -144,7 +144,7 @@ export default function AggReglerVagvisare() {
         <nav className="text-xs text-muted-foreground mb-4 flex items-center gap-1.5 flex-wrap" aria-label="Breadcrumb">
           <Link to="/" className="hover:text-foreground">Start</Link>
           <ChevronRight className="h-3 w-3" />
-          <Link to="/verktyg/aggkalkylator" className="hover:text-foreground">Verktyg</Link>
+          <Link to="/verktyg" className="hover:text-foreground">Verktyg</Link>
           <ChevronRight className="h-3 w-3" />
           <span className="text-foreground">Äggregler-vägvisaren</span>
         </nav>
