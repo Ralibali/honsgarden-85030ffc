@@ -10,6 +10,11 @@ alter table public.hens
 alter table public.hatch_sessions
   add column species text not null default 'chicken' check (species in ('chicken','duck','muscovy','quail','goose','turkey')),
   add column breed text check (length(breed) <= 80);
+-- Deleting a flock unassigns its birds. The outcome and each bird's link to
+-- its birth record must survive that change, even for pre-existing sessions.
+alter table public.hatch_sessions
+  drop constraint hatch_sessions_flock_id_fkey,
+  add constraint hatch_sessions_flock_id_fkey foreign key (flock_id) references public.flocks(id) on delete set null;
 -- Original history column was generated as set_date + 21. Keep its values
 -- and maintain the first estimated day on writes for all six species.
 alter table public.hatch_sessions alter column expected_hatch_date drop expression if exists;
@@ -121,6 +126,10 @@ create trigger check_history_pair before insert or update of breeding_pair_id,sp
 create function public.hatch_history_dates() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  -- A foreign-key cleanup must not revalidate or rewrite historical results.
+  if tg_op='UPDATE' and old.flock_id is not null and new.flock_id is null and pg_trigger_depth()>1 then
+    return new;
+  end if;
   new.expected_hatch_date := new.set_date + public.hatch_days(new.species);
   if new.flock_id is not null and not exists (
     select 1 from public.flocks where id=new.flock_id and user_id=new.user_id

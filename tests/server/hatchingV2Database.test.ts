@@ -49,7 +49,7 @@ beforeAll(async () => {
     create table hen_photos(user_id uuid);
     create table inventory_items(user_id uuid);
     create table inventory_transactions(user_id uuid);
-    create table hens(id uuid primary key default gen_random_uuid(), user_id uuid,flock_id uuid,name text,hen_type text,breed text,is_active boolean,birth_date date);
+    create table hens(id uuid primary key default gen_random_uuid(), user_id uuid,flock_id uuid references flocks(id) on delete set null,name text,hen_type text,breed text,is_active boolean,birth_date date);
     create table hatchings(id uuid primary key default gen_random_uuid(),user_id uuid not null,start_date date not null,expected_hatch_date date,egg_count integer,hatched_count integer default 0,status text default 'incubating',notes text);
     create function update_updated_at_column() returns trigger language plpgsql as $$begin new.updated_at := now(); return new; end$$;
     create type app_role as enum('admin');
@@ -75,7 +75,7 @@ beforeAll(async () => {
     await migration("20261128090000_flock_plans_and_hatch_outcomes")
   );
   await db.exec(`
-    grant select,insert,update,delete on hatchings,hatch_sessions,hens,breeding_pairs to authenticated;
+    grant select,insert,update,delete on hatchings,hatch_sessions,hens,breeding_pairs,flocks to authenticated;
     alter table hens enable row level security;
     insert into hatchings(user_id,start_date,expected_hatch_date,egg_count) values ('${other}',${today}-24,${today}-3,4);
   `);
@@ -362,6 +362,11 @@ it("round-trips an unused migration and refuses rollback over a saved journal", 
   const inside = rollback.replace(/^begin;$/m, "").replace(/^commit;$/m, "");
   await db.exec("reset role");
   await db.exec(inside);
+  expect(
+    await sql(
+      "select confdeltype from pg_constraint where conname='hatch_sessions_flock_id_fkey'"
+    )
+  ).toBe("c");
   expect(await sql("select count(*)::int from hatchings")).toBe(1);
   await db.exec(await migration("20261219140000_hatching_v2"));
   await db.exec("set local role authenticated");
@@ -514,4 +519,34 @@ it("requires a real entitlement when no valid expiry exists", async () => {
     insert into bundle_entitlements values ('${owner}',true,now()-interval '1 minute'); set local role authenticated;`);
   expect(await sql("select can_start_hatch()")).toBe(false);
   await expect(start()).rejects.toThrow(/Plus/);
+});
+
+it("retains the outcome and the birds' origin when the owner removes a flock", async () => {
+  const flock = await sql(
+    "insert into flocks(user_id,name) values(auth.uid(),'Startflock') returning id"
+  );
+  const batch = await start();
+  const result = await sql(
+    `select confirm_hatch_outcome($1,3,${today}-7,$2,null,null,true)`,
+    [batch, flock]
+  );
+  expect(
+    await sql("select flock_id from hatch_sessions where id=$1", [result])
+  ).toBe(flock);
+  await sql("delete from flocks where id=$1", [flock]);
+  expect(
+    await sql("select flock_id from hatch_sessions where id=$1", [result])
+  ).toBeNull();
+  expect(
+    await sql("select eggs_hatched from hatch_sessions where id=$1", [result])
+  ).toBe(3);
+  expect(
+    await sql("select outcome_session_id from hatchings where id=$1", [batch])
+  ).toBe(result);
+  expect(
+    await sql(
+      "select count(*)::int from hens where hatch_session_id=$1 and flock_id is null",
+      [result]
+    )
+  ).toBe(3);
 });

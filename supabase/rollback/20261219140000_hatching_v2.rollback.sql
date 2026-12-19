@@ -46,6 +46,9 @@ drop function public.can_start_hatch(),public.hatch_plus(),public.hatch_days(tex
 drop table public.hatch_starts;
 alter table public.hatchings drop column species,drop column breed,drop column incubator_type,drop column breeding_pair_id;
 alter table public.hens drop column species;
+alter table public.hatch_sessions
+  drop constraint hatch_sessions_flock_id_fkey,
+  add constraint hatch_sessions_flock_id_fkey foreign key (flock_id) references public.flocks(id) on delete cascade;
 alter table public.hatch_sessions drop column species,drop column breed,drop column expected_hatch_date;
 alter table public.hatch_sessions add column expected_hatch_date date
   generated always as (set_date + interval '21 days') stored;

@@ -57,7 +57,10 @@ function render(path: string, element: ReactElement): string {
 }
 
 export function renderPublicTools(): Record<string, string> {
-  return Object.fromEntries(Object.entries(PUBLIC_TOOL_PAGES).map(([path, Page]) => [path, render(path, <Page />)]));
+  const i18n = swedishPublicTranslations();
+  return Object.fromEntries(Object.entries(PUBLIC_TOOL_PAGES).map(([path, Page]) => [
+    path, render(path, <I18nextProvider i18n={i18n}><Page /></I18nextProvider>),
+  ]));
 }
 
 function swedishPublicTranslations() {

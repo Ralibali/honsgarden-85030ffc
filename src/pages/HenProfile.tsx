@@ -1,5 +1,6 @@
 import WeightHistory from '@/components/flockExtras/WeightHistory';
-import { HatchOrigin, SpeciesField, useBirdEditPermission } from '@/components/flockExtras/BirdDetails';
+import { useBirdEditPermission } from '@/components/flockExtras/useBirdEditPermission';
+import { HatchOrigin, SpeciesField } from '@/components/flockExtras/BirdDetails';
 import { speciesLabel, stageLabel } from '@/components/flockExtras/birds';
 import { daysBetweenIso } from '@/lib/isoDay';
 import { ShellEgg } from '@/components/eggs/ShellEgg';

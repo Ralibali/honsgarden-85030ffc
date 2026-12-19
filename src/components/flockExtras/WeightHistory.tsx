@@ -12,7 +12,7 @@ import type { Hen } from '@/lib/api';
 import { todayInTz } from '@/lib/datetime';
 import { selectAll } from '@/lib/selectAll';
 import { validWeighing, weightSeries, type Weight } from './birds';
-import { useBirdEditPermission } from './BirdDetails';
+import { useBirdEditPermission } from './useBirdEditPermission';
 
 const grams = (n: number) => n.toLocaleString('sv-SE') + ' g';
 type Profile = Pick<Hen, 'id' | 'name' | 'user_id' | 'birth_date' | 'death_date'>;

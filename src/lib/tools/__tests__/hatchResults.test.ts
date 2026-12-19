@@ -12,8 +12,16 @@ describe('kläckningsprocent och befruktningsgrad', () => {
     expect(hatchRates('20', '0', '0')).toEqual({ hatchRate: 0, fertility: 0, fertileHatchRate: null });
     expect(hatchRates('20', '12', '')).toEqual({ hatchRate: null, fertility: 60, fertileHatchRate: null });
   });
-  it.each([['2', '3', '1'], ['0', '0', '0'], ['2', '1', '2'], ['2', '', '3'], ['3', '-1', '1'],
-    ['2.5', '2', '1'], ['8', '1e1', '0'], ['4', '', '']])('avvisar %s, %s, %s', (a, b, c) => {
+  it.each([
+    ['2', '3', '1'],
+    ['0', '0', '0'],
+    ['2', '1', '2'],
+    ['2', '', '3'],
+    ['3', '-1', '1'],
+    ['2.5', '2', '1'],
+    ['8', '1e1', '0'],
+    ['4', '', ''],
+  ])('avvisar %s, %s, %s', (a, b, c) => {
     expect(hatchRates(a, b, c)).toBeNull();
   });
 });
@@ -37,9 +45,9 @@ describe('kalendrar', () => {
     expect(speciesPlan('9999-12-31', 'goose')).toBeNull();
   });
   it('visar aldrig hönsråd i andra arters kalender', () => {
-    for (const key of speciesKeys.filter(name => name !== 'chicken')) {
+    for (const key of speciesKeys.filter((name) => name !== 'chicken')) {
       const plan = speciesPlan('2026-03-26', key)!;
-      expect(plan.milestones.map(item => item.day)).toEqual([0, plan.incubationDays]);
+      expect(plan.milestones.map((item) => item.day)).toEqual([0, plan.incubationDays]);
     }
   });
   it('börjar på vecka ett och byter vecka efter sju kalenderdygn även vid sommartid', () => {
@@ -54,7 +62,7 @@ describe('ringnummer', () => {
   it('kopplar samma individ över två generationer och skickar inga fejkade id:n', () => {
     const a = familyBirds({ self: ' 1A', mother: '2', motherFather: 'A0' });
     const b = familyBirds({ self: '3b', father: 'a0 ' });
-    expect(a.map(bird => bird.id)).toEqual(['1A', '2', 'A0']);
+    expect(a.map((bird) => bird.id)).toEqual(['1A', '2', 'A0']);
     expect(checkKinship([...a, ...b], '1A', '3B', 2).kind).toBe('related');
   });
   it('tolkar inte två tomma föräldrar som samma individ', () => {

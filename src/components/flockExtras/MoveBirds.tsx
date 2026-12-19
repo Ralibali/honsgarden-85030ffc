@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
 import { MAX_HEN_BATCH } from '@/lib/henBatch';
-import { useBirdEditPermission } from './BirdDetails';
+import { useBirdEditPermission } from './useBirdEditPermission';
 import { eligibleForMove, type Bird, type Group } from './birds';
 
 export default function MoveBirds({ birds, flocks }: { birds: Bird[]; flocks: Group[] }) {

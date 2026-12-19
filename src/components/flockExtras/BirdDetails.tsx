@@ -2,23 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { hatchSpecies, isSpecies, speciesKeys, type Species } from '@/lib/hatchSpecies';
 
-export function useBirdEditPermission(owner?: string) {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: ['bird-edit-role', user?.id, owner],
-    enabled: !!owner && !!user?.id,
-    queryFn: async () => {
-      if (user?.id === owner) return true;
-      const { supabase } = await import('@/integrations/supabase/client');
-      const { data, error } = await supabase.rpc('has_farm_role_for_owner', {
-        _owner_uid: owner, _required_role: 'editor',
-      });
-      if (error) throw error;
-      return data === true;
-    },
-  });
-}
-
 export function SpeciesField({ value, onChange }: { value: string; onChange: (value: Species) => void }) {
   return (
     <label className="block text-sm font-medium">

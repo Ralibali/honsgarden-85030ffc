@@ -16,6 +16,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
+import { ToastAction } from '@/components/ui/toast';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -108,8 +109,7 @@ export default function HenPhotoTimeline({ henId, henName, readOnly = true }: { 
   const groups = useMemo(() => {
     const map = new Map<string, Photo[]>();
     for (const p of photos) {
-      const d = new Date(p.taken_at);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const key = p.taken_at.slice(0, 7);
       if (!map.has(key)) map.set(key, []);
       map.get(key)!.push(p);
     }
@@ -168,14 +168,14 @@ export default function HenPhotoTimeline({ henId, henName, readOnly = true }: { 
       setPendingFile(null);
       setCaption('');
     },
-    onError: (e: any) => {
+    onError: (e: Error) => {
       toast({
         title: 'Uppladdning misslyckades',
         description: e?.message || 'Försök igen.',
         variant: 'destructive',
         action: (
-          <Button size="sm" variant="outline" onClick={() => upload.mutate()}>Försök igen</Button>
-        ) as any,
+          <ToastAction altText="Försök ladda upp igen" onClick={() => upload.mutate()}>Försök igen</ToastAction>
+        ),
       });
     },
     onSettled: () => setUploading(false),
@@ -240,8 +240,8 @@ export default function HenPhotoTimeline({ henId, henName, readOnly = true }: { 
               try {
                 const f = await pickImageNative('prompt');
                 if (f) handleFileSelected(f);
-              } catch (err: any) {
-                if (err?.message && !/cancel/i.test(err.message)) {
+              } catch (err) {
+                if (err instanceof Error && !/cancel/i.test(err.message)) {
                   toast({ title: 'Kunde inte öppna kamera', description: err.message, variant: 'destructive' });
                 }
               }
@@ -303,7 +303,7 @@ export default function HenPhotoTimeline({ henId, henName, readOnly = true }: { 
           <div className="space-y-5">
             {groups.map(([month, items]) => {
               const d = new Date(month + '-01');
-              const label = d.toLocaleDateString('sv-SE', { month: 'long', year: 'numeric' });
+              const label = d.toLocaleDateString('sv-SE', { timeZone: 'UTC', month: 'long', year: 'numeric' });
               return (
                 <div key={month}>
                   <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2 font-medium">{label}</p>
@@ -333,7 +333,7 @@ export default function HenPhotoTimeline({ henId, henName, readOnly = true }: { 
                             <Trash2 className="h-3.5 w-3.5 text-destructive" />
                           </button>}
                           <p className="text-[10px] text-muted-foreground mt-1 px-0.5">
-                            {new Date(p.taken_at).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })}
+                            {new Date(p.taken_at).toLocaleDateString('sv-SE', { timeZone: 'UTC', day: 'numeric', month: 'short' })}
                           </p>
                         </div>
                       );
@@ -437,7 +437,7 @@ export default function HenPhotoTimeline({ henId, henName, readOnly = true }: { 
               )}
               <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white">
                 <p className="text-sm font-medium">
-                  {new Date(photos[lightboxIndex].taken_at).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  {new Date(photos[lightboxIndex].taken_at).toLocaleDateString('sv-SE', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
                 {photos[lightboxIndex].caption && (
                   <p className="text-xs text-white/80 mt-1">{photos[lightboxIndex].caption}</p>

@@ -22,7 +22,7 @@ export function hatchRates(set: string, fertile: string, hatched: string) {
 
 export function chickCost(raised: string, expenses: string[]) {
   const count = quantity(raised);
-  if (!count || !expenses.some(v => v.trim() !== '')) return null;
+  if (!count || !expenses.some((v) => v.trim() !== '')) return null;
   let ore = 0;
   for (const raw of expenses) {
     if (!raw.trim()) continue;
@@ -50,20 +50,27 @@ export function chickWeek(hatched: string, today: string) {
 
 // Blank ancestors must stay unknown. Two identical ring numbers refer to the same bird.
 export const ringFields = [
-  ['self', 'Ringnummer'], ['mother', 'Mor'], ['father', 'Far'],
-  ['motherMother', 'Mormor'], ['motherFather', 'Morfar'],
-  ['fatherMother', 'Farmor'], ['fatherFather', 'Farfar'],
+  ['self', 'Ringnummer'],
+  ['mother', 'Mor'],
+  ['father', 'Far'],
+  ['motherMother', 'Mormor'],
+  ['motherFather', 'Morfar'],
+  ['fatherMother', 'Farmor'],
+  ['fatherFather', 'Farfar'],
 ] as const;
 export type Rings = Partial<Record<(typeof ringFields)[number][0], string>>;
 export function familyBirds(inputs: Rings) {
   const id = (key: keyof Rings) => inputs[key]?.trim().toUpperCase() || null;
   const bird = (key: keyof Rings, mother?: keyof Rings, father?: keyof Rings) => ({
-    id: id(key)!, name: id(key)!, mother_id: mother ? id(mother) : null, father_id: father ? id(father) : null,
+    id: id(key)!,
+    name: id(key)!,
+    mother_id: mother ? id(mother) : null,
+    father_id: father ? id(father) : null,
   });
   return [
     bird('self', 'mother', 'father'),
     bird('mother', 'motherMother', 'motherFather'),
     bird('father', 'fatherMother', 'fatherFather'),
     ...ringFields.slice(3).map(([key]) => bird(key)),
-  ].filter(b => b.id !== null);
+  ].filter((b) => b.id !== null);
 }
