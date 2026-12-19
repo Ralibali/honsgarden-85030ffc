@@ -30,4 +30,18 @@ describe('Apple sign-in availability', () => {
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Apple-inloggning misslyckades' })));
     expect(screen.getByRole('button', { name: 'Fortsätt med Apple' })).toBeEnabled();
   });
+  it('waits for the CAPTCHA token when protection is on and sends it with the identity token', async () => {
+    mocks.native.mockReturnValue(true);
+    mocks.signIn.mockResolvedValue({ idToken: 'test-native-token' });
+    mocks.signInWithIdToken.mockResolvedValue({ error: null });
+    const onAttempt = vi.fn();
+    const { rerender } = render(<AppleAuthButton captchaRequired captchaToken={null} onAttempt={onAttempt} />);
+    expect(screen.getByRole('button', { name: 'Fortsätt med Apple' })).toBeDisabled();
+    rerender(<AppleAuthButton captchaRequired captchaToken="captcha-1" onAttempt={onAttempt} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Fortsätt med Apple' }));
+    await waitFor(() => expect(mocks.signInWithIdToken).toHaveBeenCalledWith({
+      provider: 'apple', token: 'test-native-token', options: { captchaToken: 'captcha-1' },
+    }));
+    await waitFor(() => expect(onAttempt).toHaveBeenCalledTimes(1));
+  });
 });

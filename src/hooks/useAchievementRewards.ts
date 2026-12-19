@@ -69,7 +69,10 @@ export function useAchievementRewards() {
             continue;
           }
 
-          const result = (data ?? {}) as { inserted?: boolean; granted_days?: number };
+          const result = (data ?? {}) as { inserted?: boolean; granted_days?: number; eligible?: boolean };
+          // The database checks the requirement against saved data. Logs still
+          // waiting in the offline queue do not count yet, so try again later.
+          if (result.eligible === false) rewardedRef.current.delete(achievement.id);
           if (!result.inserted) continue;
           const days = result.granted_days ?? 0;
 

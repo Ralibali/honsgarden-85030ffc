@@ -1,0 +1,3 @@
+comment = 'Test stand-in for pgmq: one in-memory table for all queues'
+default_version = '1.0'
+relocatable = false

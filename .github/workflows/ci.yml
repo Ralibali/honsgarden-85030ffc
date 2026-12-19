@@ -96,6 +96,23 @@ jobs:
           TEST_DB_URL: ${{ secrets.TEST_DB_URL }}
         run: psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -f tests/rls/manual-rls-test.sql
 
+  isolated-db:
+    name: Database permissions (isolated PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install PostgreSQL server when missing
+        run: |
+          if ! ls /usr/lib/postgresql/*/bin/initdb >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y postgresql
+          fi
+
+      - name: Apply all migrations and run permission tests
+        run: tests/db/isolated/run.sh
+
   billing:
     name: Billing signatures and database permissions
     runs-on: ubuntu-latest
