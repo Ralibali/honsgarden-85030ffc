@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import {
   Check,
@@ -36,38 +34,37 @@ interface Props {
   feedRecordsCount: number;
 }
 
-const STEP_META: Record<AuroraStepKey, { label: string; description: string; cta: string; icon: React.ElementType; href: string }> = {
+const STEP_META: Record<AuroraStepKey, { label: string; description?: string; cta: string; icon: React.ElementType; href: string }> = {
   flock: {
-    label: 'Ge hönsgården en plats',
-    description: 'Skapa en flock, till exempel “Hönshuset”. Då får allt som händer en tydlig hemvist.',
+    label: 'Skapa flock',
     cta: 'Skapa flock',
     icon: Users,
     href: '/app/hens?create=flock',
   },
   hens: {
-    label: 'Presentera dina hönor',
-    description: 'Ett namn räcker. Bilder, ras och mer kan du fylla i när du känner för det.',
+    label: 'Lägg till höna',
+    description: 'Ett namn räcker. Bilder och ras kan du lägga till senare.',
     cta: 'Lägg till höna',
     icon: Bird,
     href: '/app/hens?create=hen',
   },
   egg: {
     label: 'Registrera första dagen',
-    description: 'Skriv hur många ägg du samlat. Välj 0 om du har kontrollerat och det inte blev några.',
+    description: 'Välj 0 ägg om du har kontrollerat och det inte blev några.',
     cta: 'Registrera dagen',
     icon: Egg,
     href: '/app/eggs',
   },
   feed: {
-    label: 'Låt ekonomin bli begriplig',
-    description: 'Lägg in ett foderinköp så kan Hönsgården börja räkna på ungefärlig kostnad per ägg.',
+    label: 'Lägg in foder',
+    description: 'Ger underlag för ungefärlig kostnad per ägg.',
     cta: 'Lägg in foder',
     icon: Wheat,
     href: '/app/feed',
   },
   insights: {
-    label: 'Följ flockens första dagar',
-    description: 'Sju loggade dagar ger en första bild av flocken. Dagarna behöver inte vara i följd.',
+    label: 'Registrera sju dagar',
+    description: 'Även 0 ägg räknas; dagarna behöver inte vara i följd.',
     cta: 'Se dina registreringar',
     icon: Sparkles,
     href: '/app/eggs',
@@ -79,9 +76,11 @@ export default function OnboardingChecklistCard({ hensCount, loggedDaysCount, fe
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(() => isAuroraDismissed(user?.id));
   const [showJourney, setShowJourney] = useState(false);
+  const checklistId = useId();
 
   useEffect(() => {
     setDismissed(isAuroraDismissed(user?.id));
+    setShowJourney(false);
   }, [user?.id]);
 
   const { data: flocks = [], isSuccess: flocksLoaded } = useQuery({
@@ -143,7 +142,7 @@ export default function OnboardingChecklistCard({ hensCount, loggedDaysCount, fe
         className="first-week-journey__toggle"
         aria-label="Visa kom-igång-guiden igen"
       >
-        <RotateCcw className="h-4 w-4" />
+        <RotateCcw className="h-4 w-4" aria-hidden="true" />
         <span>Visa kom-igång</span>
       </button>
     );
@@ -152,141 +151,66 @@ export default function OnboardingChecklistCard({ hensCount, loggedDaysCount, fe
   const handleDismiss = () => {
     setAuroraDismissed(user?.id, true);
     setDismissed(true);
+    setShowJourney(false);
   };
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-        className="first-week-journey"
-      >
-        <Card className="first-week-journey__card overflow-hidden">
-          <CardContent className="p-0">
-            <div className="first-week-journey__top p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="first-week-journey__eyebrow">
-                    <span aria-hidden="true">🌱</span>
-                    Din första tid i Hönsgården
-                  </p>
-                  <h2 className="font-serif text-xl sm:text-2xl text-foreground leading-tight mt-1.5">
-                    {allDone ? 'Nu känner Hönsgården din flock' : 'En liten sak i taget räcker'}
-                  </h2>
-                  <p className="text-sm text-muted-foreground leading-relaxed mt-1.5 max-w-xl">
-                    {allDone
-                      ? 'Grunden är på plats. Nu blir Hönsgården bättre ju mer vardag du låter den följa.'
-                      : 'Du behöver inte ställa in allt på en gång. Gör nästa lilla steg när det passar – resten kan vänta.'}
-                  </p>
-                </div>
-                <button
-                  aria-label="Dölj introduktionen"
-                  className="first-week-journey__dismiss"
-                  onClick={handleDismiss}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+    <section className="first-week-journey rounded-xl border bg-card p-4" aria-labelledby={`${checklistId}-heading`}>
+      <div className="flex items-center gap-3">
+        <h2 id={`${checklistId}-heading`} className="shrink-0 text-base font-semibold">Kom igång</h2>
+        <Progress value={progress} className="h-1.5 flex-1" aria-label="Kom-igång-framsteg"
+          aria-valuenow={progress} aria-valuetext={`${doneCount} av ${state.totalSteps} steg klara`} />
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{doneCount} av {state.totalSteps}</span>
+        <button type="button" aria-label="Dölj introduktionen" onClick={handleDismiss}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
 
-              <div className="flex items-center gap-3 mt-4">
-                <Progress value={progress} className="h-1.5 flex-1" />
-                <span className="text-[11px] font-medium text-muted-foreground tabular-nums shrink-0">
-                  {doneCount} av {state.totalSteps}
-                </span>
-              </div>
-            </div>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+        {nextStep && (
+          <button type="button" onClick={() => navigate(nextStep.href)} className="first-week-journey__cta min-h-11">
+            {nextStep.cta}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+        <button type="button" onClick={() => setShowJourney(value => !value)} aria-expanded={showJourney}
+          aria-controls={checklistId} className="inline-flex min-h-11 items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          {showJourney ? 'Dölj alla steg' : 'Visa alla steg'}
+          {showJourney ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
+        </button>
+      </div>
+      {nextStep?.description && (
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {nextStep.key === 'insights' && `${loggedDaysCount} av 7 dagar registrerade. `}{nextStep.description}
+        </p>
+      )}
 
-            {nextStep && (
-              <div className="first-week-journey__next mx-3 mb-3 sm:mx-4 sm:mb-4 p-4 sm:p-5">
-                <div className="flex items-start gap-3.5">
-                  <span className="first-week-journey__next-icon">
-                    <nextStep.icon className="h-5 w-5" />
+      {showJourney && (
+        <ul id={checklistId} className="first-week-journey__steps mt-2 border-t pt-2" aria-label="Kom-igång-steg">
+          {steps.map(step => {
+            const Icon = step.icon;
+            return (
+              <li key={step.key}>
+                <button type="button" onClick={() => !step.done && navigate(step.href)} disabled={step.done}
+                  className="first-week-journey__step">
+                  <span className={`first-week-journey__step-icon ${step.done ? 'is-done' : ''}`} aria-hidden="true">
+                    {step.done ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] uppercase tracking-[0.15em] font-semibold text-primary/80">Nästa naturliga steg</p>
-                    <h3 className="font-serif text-lg text-foreground mt-1">{nextStep.label}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-                      {nextStep.key === 'insights'
-                        ? `${loggedDaysCount} av 7 dagar har en registrering. Även dagar med 0 ägg räknas; dagarna behöver inte vara i följd.`
-                        : nextStep.description}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => navigate(nextStep.href)}
-                      className="first-week-journey__cta mt-3"
-                    >
-                      {nextStep.cta}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="px-4 pb-4">
-              {loggedDaysCount > 0 && feedRecordsCount === 0 && (
-                <button type="button" className="first-week-journey__toggle mb-2" onClick={() => navigate('/app/feed')}>
-                  <Wheat className="h-4 w-4" aria-hidden="true" />
-                  <span>Lägg in foder för att följa kostnaden (valfritt)</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-sm ${step.done ? 'text-muted-foreground' : 'text-foreground font-medium'}`}>
+                      {step.label}{step.optional ? ' (valfritt)' : ''}
+                    </span>
+                    {step.optional && !step.done && <span className="block text-xs text-muted-foreground">{step.description}</span>}
+                  </span>
+                  {step.done
+                    ? <span className="text-[11px] text-primary/70">klart</span>
+                    : <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/60" aria-hidden="true" />}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowJourney((value) => !value)}
-                className="first-week-journey__toggle"
-                aria-expanded={showJourney}
-              >
-                <span>{showJourney ? 'Dölj resan' : 'Se hela resan'}</span>
-                {showJourney ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-              </button>
-
-              <AnimatePresence initial={false}>
-                {showJourney && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="overflow-hidden"
-                  >
-                    <ul className="first-week-journey__steps pt-3">
-                      {steps.map((step) => {
-                        const Icon = step.icon;
-                        return (
-                          <li key={step.key}>
-                            <button
-                              type="button"
-                              onClick={() => !step.done && navigate(step.href)}
-                              disabled={step.done}
-                              className="first-week-journey__step"
-                            >
-                              <span className={`first-week-journey__step-icon ${step.done ? 'is-done' : ''}`}>
-                                {step.done ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className={`block text-sm ${step.done ? 'text-muted-foreground' : 'text-foreground font-medium'}`}>
-                                  {step.label}{step.optional ? ' (valfritt)' : ''}
-                                </span>
-                              </span>
-                              {step.done ? (
-                                <span className="text-[11px] text-primary/70">klart</span>
-                              ) : (
-                                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/60" />
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
-    </AnimatePresence>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
