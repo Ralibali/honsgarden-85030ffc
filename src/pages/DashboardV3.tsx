@@ -1,3 +1,4 @@
+import DailyFarmReport from '@/components/farmReport/DailyFarmReport';
 import CoopDoor from '@/components/dashboard/CoopDoor';
 import { resolveWeatherLocation, type WeatherSettings } from '@/lib/weatherLocation';
 import { withRequestTimeout } from '@/lib/requestTimeout';
@@ -96,11 +97,11 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
     queryKey: ['daily-chores'],
     queryFn: () => api.getDailyChores(),
   });
-  const { data: feedRecords = [] } = useQuery({
+  const { data: feedRecords = [], isSuccess: feedLoaded } = useQuery({
     queryKey: ['feed-records'],
     queryFn: () => api.getFeedRecords(),
   });
-  const { data: hatchings = [] } = useQuery({
+  const { data: hatchings = [], isSuccess: hatchesLoaded } = useQuery({
     queryKey: ['hatchings'],
     queryFn: () => api.getHatchings(),
     staleTime: 60_000,
@@ -170,6 +171,9 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
     void queryClient.invalidateQueries({ queryKey: ['daily-chores'] });
     void queryClient.invalidateQueries({ queryKey: ['eggs'] });
     void queryClient.invalidateQueries({ queryKey: REMINDERS_QUERY_KEY });
+    void queryClient.invalidateQueries({ queryKey: ['hatchings'] });
+    void queryClient.invalidateQueries({ queryKey: ['feed-records'] });
+    void queryClient.invalidateQueries({ queryKey: ['feed-weighing'] });
   }, [todayKey, queryClient]);
   const todayEggs = eggs
     .filter((egg) => egg.date === todayKey)
@@ -212,8 +216,11 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   const canDownloadReports = isPlusUser || hasCapability(user?.premium_type ?? null, 'reports');
   // Insikterna räknas för alla: Plus ser dem, gratis ser vilken sorts insikt som väntar.
   const weekInsights = useMemo(
-    () => buildPremiumInsights(eggs, hens, feedRecords.map((f) => ({ date: f.date, cost_sek: f.cost })), todayKey),
-    [eggs, hens, feedRecords, todayKey],
+    // The daily report compares closed weeks. Avoid a second trend based on
+    // today's partial log or on missing days treated as zero.
+    () => buildPremiumInsights(eggs, hens, feedRecords.map((f) => ({ date: f.date, cost_sek: f.cost })), todayKey)
+      .filter(insight => demo || !canDownloadReports || insight.id !== 'flock_trend'),
+    [eggs, hens, feedRecords, todayKey, demo, canDownloadReports],
   );
   const monthRecap = useMemo(
     () => computeMonthRecap(eggs, hens, todayKey),
@@ -250,6 +257,18 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
           {!demo && <Link className="today-v3__farm-link" to="/app/egg-sales">Agdas äggbod <ArrowUpRight size={16} aria-hidden="true" /></Link>}
         </div>
       </header>
+
+      {!demo && user?.id && canDownloadReports && (
+        <DailyFarmReport
+          key={user.id}
+          accountId={user.id}
+          today={todayKey}
+          eggs={eggs}
+          hatchings={hatchesLoaded ? hatchings : []}
+          feedRecords={feedLoaded ? feedRecords : []}
+          forecast={feedLoaded && !weighing.isError ? feedForecast : undefined}
+        />
+      )}
 
       <TrialExpiryBanner />
 
