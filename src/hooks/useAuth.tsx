@@ -4,6 +4,7 @@ import { DEMO_USER_PROFILE } from '@/lib/demoData';
 import { resolvePremiumType, type PremiumType } from '@/lib/premiumStatus';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { isNativePlatform } from '@/lib/nativePlatform';
+import { clearPendingAuthDestination } from '@/lib/authDestination';
 
 interface UserProfile {
   id: string;
@@ -302,6 +303,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!isMounted) return;
       const eventVersion = ++authEventVersion;
       if (event === 'SIGNED_OUT') {
+        clearPendingAuthDestination();
         const previousId = currentUserRef.current?.id;
         setPremiumResolvedFor(null);
         setUser(null);
@@ -379,6 +381,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    clearPendingAuthDestination();
     stopPeriodicSync();
     if (isNativePlatform() && user?.id) {
       try {

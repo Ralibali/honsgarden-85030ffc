@@ -108,7 +108,7 @@ export default function MonthRecapCard({ recap, eggs, hens, isPlus, demo = false
           {recap.changePct !== null && recap.changePct !== 0 && (
             <li className="flex items-center gap-2">
               {recap.changePct > 0 ? <TrendingUp className="h-4 w-4 text-success" aria-hidden="true" /> : <TrendingDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
-              {Math.abs(recap.changePct)} % {recap.changePct > 0 ? 'fler' : 'färre'} ägg per dag än i {recap.previousMonthLabel}
+              {Math.abs(recap.changePct)} % {recap.changePct > 0 ? 'fler' : 'färre'} ägg per loggad dag än i {recap.previousMonthLabel}
             </li>
           )}
           {recap.bestDay && (

@@ -12,7 +12,7 @@ export const VETAPOTEK_AD_ID = '1701463575';
 export const WEXTHUSET_AD_ID = '1577762835';
 export const FIRSTVET_AD_ID = '1615741779';
 export const OUTL1_AD_ID = '1728546059';
-export const BONDEN_AD_ID = '1960530621';
+export const BONDEN_AD_ID = '1960530620';
 
 export const PLINDBERG_REWRITE_SLUGS = [
   'bygga-honshus',
@@ -25,7 +25,7 @@ export const PLINDBERG_REWRITE_SLUGS = [
   'sittpinnar-hons',
   'kalkben-hos-hons',
   'hur-manga-agg-lagger-en-hona',
-  'brahma-hons',
+  'brahma',
   'hons-pa-vintern',
   'skaffa-hons-nyborjare',
   'fjaderplockning-hons',
@@ -76,7 +76,7 @@ export const BONDEN_REWRITE_SLUGS = [
   'kalkben-hos-hons',
   'kvalster-hons',
   'hur-manga-agg-lagger-en-hona',
-  'brahma-hons',
+  'brahma',
   'hons-pa-vintern',
   'skaffa-hons-nyborjare',
   'ruggning-hons',
@@ -106,6 +106,7 @@ export const SHOP_PROGRAMS = [
   },
   {
     merchant: 'wexthuset',
+    approved: false, // No approved cooperation in Adtraction on 2026-12-10.
     slugs: WEXTHUSET_REWRITE_SLUGS,
     sitewide: true,
     trackingHost: 'go.wexthuset.com',
@@ -115,6 +116,7 @@ export const SHOP_PROGRAMS = [
   },
   {
     merchant: 'firstvet',
+    isShopPath: (pathname) => pathname === '/sv/butik' || pathname.startsWith('/sv/butik/'),
     slugs: FIRSTVET_REWRITE_SLUGS,
     sitewide: false,
     trackingHost: 'do.shop.firstvet.com',

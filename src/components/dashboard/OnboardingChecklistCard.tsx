@@ -32,7 +32,7 @@ import {
 
 interface Props {
   hensCount: number;
-  eggsCount: number;
+  loggedDaysCount: number;
   feedRecordsCount: number;
 }
 
@@ -52,9 +52,9 @@ const STEP_META: Record<AuroraStepKey, { label: string; description: string; cta
     href: '/app/hens?create=hen',
   },
   egg: {
-    label: 'Logga första ägget',
-    description: 'Här börjar Hönsgården lära känna rytmen i din flock. Det tar bara några sekunder.',
-    cta: 'Logga ägg',
+    label: 'Registrera första dagen',
+    description: 'Skriv hur många ägg du samlat. Välj 0 om du har kontrollerat och det inte blev några.',
+    cta: 'Registrera dagen',
     icon: Egg,
     href: '/app/eggs',
   },
@@ -66,15 +66,15 @@ const STEP_META: Record<AuroraStepKey, { label: string; description: string; cta
     href: '/app/feed',
   },
   insights: {
-    label: 'Låt mönstren växa fram',
-    description: 'Efter flera äggregistreringar kan du börja se hur värpningen förändras över tid.',
-    cta: 'Se insikter',
+    label: 'Följ flockens första dagar',
+    description: 'Sju loggade dagar ger en första bild av flocken. Dagarna behöver inte vara i följd.',
+    cta: 'Se dina registreringar',
     icon: Sparkles,
-    href: '/app/statistics',
+    href: '/app/eggs',
   },
 };
 
-export default function OnboardingChecklistCard({ hensCount, eggsCount, feedRecordsCount }: Props) {
+export default function OnboardingChecklistCard({ hensCount, loggedDaysCount, feedRecordsCount }: Props) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(() => isAuroraDismissed(user?.id));
@@ -95,10 +95,10 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
       computeAuroraActivateState({
         flocksCount: flocks.length,
         hensCount,
-        eggsCount,
+        loggedDaysCount,
         feedRecordsCount,
       }),
-    [flocks.length, hensCount, eggsCount, feedRecordsCount],
+    [flocks.length, hensCount, loggedDaysCount, feedRecordsCount],
   );
 
   const steps = useMemo(
@@ -106,18 +106,18 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
     [state],
   );
   const { doneCount, allDone, progress } = state;
-  const nextStep = steps.find((s) => !s.done) ?? null;
+  const nextStep = steps.find((s) => s.key === state.nextStepKey) ?? null;
 
   // Analytics: viewed en gång per användare, steg/klart deduplicerat per användare.
   useEffect(() => {
     if (!user?.id || !flocksLoaded) return;
-    if (!dismissed && claimAuroraViewed(user.id)) trackEvent('Onboarding Viewed');
+    if (!dismissed && !state.allDone && claimAuroraViewed(user.id)) trackEvent('Onboarding Viewed');
     for (const s of state.steps) {
       if (s.done && claimAuroraStepCompleted(user.id, s.key)) {
         const analyticsStep = {
           flock: 'flock_created',
           hens: 'first_hen',
-          egg: 'first_egg',
+          egg: 'first_log_day',
           feed: 'feed_recorded',
           insights: 'insights_ready',
         } as const;
@@ -128,6 +128,9 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
       trackEvent('Onboarding Completed');
     }
   }, [user?.id, state, flocksLoaded, dismissed]);
+
+  // Låt hela resan avgöra synligheten. Foder är frivilligt och blockerar inte.
+  if (!flocksLoaded || allDone) return null;
 
   if (dismissed) {
     return (
@@ -190,7 +193,7 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
               <div className="flex items-center gap-3 mt-4">
                 <Progress value={progress} className="h-1.5 flex-1" />
                 <span className="text-[11px] font-medium text-muted-foreground tabular-nums shrink-0">
-                  {doneCount} av {steps.length}
+                  {doneCount} av {state.totalSteps}
                 </span>
               </div>
             </div>
@@ -204,7 +207,11 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
                   <div className="min-w-0 flex-1">
                     <p className="text-[10px] uppercase tracking-[0.15em] font-semibold text-primary/80">Nästa naturliga steg</p>
                     <h3 className="font-serif text-lg text-foreground mt-1">{nextStep.label}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed mt-1">{nextStep.description}</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed mt-1">
+                      {nextStep.key === 'insights'
+                        ? `${loggedDaysCount} av 7 dagar har en registrering. Även dagar med 0 ägg räknas; dagarna behöver inte vara i följd.`
+                        : nextStep.description}
+                    </p>
                     <button
                       type="button"
                       onClick={() => navigate(nextStep.href)}
@@ -219,6 +226,12 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
             )}
 
             <div className="px-4 pb-4">
+              {loggedDaysCount > 0 && feedRecordsCount === 0 && (
+                <button type="button" className="first-week-journey__toggle mb-2" onClick={() => navigate('/app/feed')}>
+                  <Wheat className="h-4 w-4" aria-hidden="true" />
+                  <span>Lägg in foder för att följa kostnaden (valfritt)</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowJourney((value) => !value)}
@@ -254,7 +267,7 @@ export default function OnboardingChecklistCard({ hensCount, eggsCount, feedReco
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className={`block text-sm ${step.done ? 'text-muted-foreground' : 'text-foreground font-medium'}`}>
-                                  {step.label}
+                                  {step.label}{step.optional ? ' (valfritt)' : ''}
                                 </span>
                               </span>
                               {step.done ? (

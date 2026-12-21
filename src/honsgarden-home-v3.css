@@ -1,11 +1,9 @@
-/* Hönsgården startsida v3 – "Sage & Cream", DM Serif Display + Fira Sans, bento.
-   Allt är scopat under .hg-home-v3 så att äldre landningssidestilar inte krockar. */
+/* Shared public foundations and pricing cards.
+   The home-specific layout lives in honsgarden-public-home.css. */
 
 .hg-home-v3 {
   --hg-cream: #faf7f0;
   --hg-cream-2: #f2eee3;
-  --hg-sage-soft: #dce5d4;
-  --hg-sage: #a8c0a0;
   --hg-sage-deep: #7d9b76;
   --hg-ink: #1f2a22;
   --hg-ink-soft: rgba(31, 42, 34, 0.68);
@@ -26,30 +24,16 @@
   text-wrap: balance;
 }
 
-.hg-home-v3 .hg-eyebrow {
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--hg-sage-deep);
-}
-
-.hg-home-v3 .hg-rule {
-  height: 1px;
-  background: linear-gradient(90deg, var(--hg-sage), transparent);
-}
-
 /* Bento-ytor: matta, papperslika kort med mjuk sage-kant. */
 .hg-home-v3 .hg-tile {
   position: relative;
   border-radius: 22px;
   border: 1px solid var(--hg-line);
-  background: linear-gradient(160deg, #fffdf8 0%, var(--hg-cream-2) 100%);
+  background: linear-gradient(160deg, #fffdf8, var(--hg-cream-2));
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 10px 28px -18px rgba(38, 54, 42, 0.35);
   transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s ease, border-color 0.32s ease;
 }
 
-.hg-home-v3 a.hg-tile:hover,
 .hg-home-v3 .hg-tile--hover:hover {
   transform: translateY(-3px);
   border-color: rgba(125, 155, 118, 0.4);
@@ -57,30 +41,10 @@
 }
 
 .hg-home-v3 .hg-tile--deep {
-  background: linear-gradient(155deg, #2f4636 0%, #1f2f26 100%);
+  background: linear-gradient(155deg, #2f4636, #1f2f26);
   border-color: rgba(255, 255, 255, 0.12);
-  color: #f4f1e6;
-}
-
-.hg-home-v3 .hg-tile--sage {
-  background: linear-gradient(155deg, var(--hg-sage-soft) 0%, #e8eee1 100%);
-  border-color: rgba(125, 155, 118, 0.28);
-}
-
-.hg-home-v3 .hg-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 14px;
-  background: rgba(125, 155, 118, 0.16);
-  color: #38553d;
-}
-
-.hg-home-v3 .hg-tile--deep .hg-icon {
-  background: rgba(255, 255, 255, 0.12);
-  color: #dbe7d4;
+  --dark-card-text: #fff;
+  color: var(--dark-card-text);
 }
 
 .hg-home-v3 .hg-chip {
@@ -93,17 +57,6 @@
   padding: 0.4rem 0.75rem;
   font-size: 0.78rem;
   color: var(--hg-ink-soft);
-}
-
-.hg-home-v3 .hg-cta-primary {
-  background: #26402f;
-  color: #f7f4ec;
-  border-radius: 999px;
-  box-shadow: 0 14px 30px -14px rgba(24, 48, 34, 0.6);
-}
-
-.hg-home-v3 .hg-cta-primary:hover {
-  background: #1b3124;
 }
 
 .hg-home-v3 .hg-cta-ghost {
@@ -124,5 +77,4 @@
   }
 }
 
-.hg-home-v3 .hg-tile--deep { --dark-card-text: #fff; color: var(--dark-card-text); }
 .hg-home-v3 .hg-tile--deep :is(h2,h3,p,li) { color: var(--dark-card-text); }

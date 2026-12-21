@@ -21,11 +21,12 @@ import FarmPulseCard from '@/components/dashboard/FarmPulseCard';
 import TodayChoresInline from '@/components/dashboard/TodayChoresInline';
 import WeekRingCard from '@/components/dashboard/WeekRingCard';
 import MonthRecapCard from '@/components/dashboard/MonthRecapCard';
+import MonthRecapShare from '@/components/dashboard/MonthRecapShare';
 import WeekInsightLine from '@/components/dashboard/WeekInsightLine';
 import { computeMonthRecap, isRecapWindow } from '@/lib/monthRecap';
 import { buildPremiumInsights } from '@/lib/premiumInsights';
 import { hasCapability } from '@/lib/entitlements';
-import { computeLogStreak, computeWeekProgress } from '@/lib/logStreak';
+import { computeLogStreak, computeWeekProgress, loggedDaySet } from '@/lib/logStreak';
 import { buildFarmPulse, computeMonthPace } from '@/lib/farmPulse';
 import { useFeedWeighing } from '@/hooks/useFeedWeighing';
 import { computeFeedForecast } from '@/lib/feedForecast';
@@ -160,6 +161,8 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
   const yesterdayKey = localCalendarDate(yesterday, Intl.DateTimeFormat().resolvedOptions().timeZone);
 
   const todayRows = ownTodayEggIds(eggs, todayKey, user?.id);
+  const todayEggEntries = useMemo(() => eggs.filter(egg => egg.date === todayKey)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)), [eggs, todayKey]);
   const previousDate = useRef(todayKey);
   useEffect(() => {
     if (previousDate.current === todayKey) return;
@@ -187,6 +190,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
     return byHen;
   }, [eggs, todayKey]);
   const streakInfo = useMemo(() => computeLogStreak(eggs, todayKey), [eggs, todayKey]);
+  const loggedDaysCount = useMemo(() => loggedDaySet(eggs, todayKey).size, [eggs, todayKey]);
   const streak = streakInfo.current;
   const loggedToday = streakInfo.loggedToday;
   const weekProgress = useMemo(() => computeWeekProgress(eggs, todayKey), [eggs, todayKey]);
@@ -212,7 +216,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
     [eggs, hens, feedRecords, todayKey],
   );
   const monthRecap = useMemo(
-    () => (isRecapWindow(todayKey) ? computeMonthRecap(eggs, hens, todayKey) : null),
+    () => computeMonthRecap(eggs, hens, todayKey),
     [eggs, hens, todayKey],
   );
   const seasonKey = `${season}-${season === 'winter' && now.getMonth() <= 2 ? now.getFullYear() - 1 : now.getFullYear()}`;
@@ -249,8 +253,8 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
 
       <TrialExpiryBanner />
 
-      {!demo && (hens.length === 0 || eggs.length === 0) && (
-        <OnboardingChecklistCard hensCount={hens.length} eggsCount={eggs.length} feedRecordsCount={feedRecords.length} />
+      {!demo && (
+        <OnboardingChecklistCard hensCount={hens.length} loggedDaysCount={loggedDaysCount} feedRecordsCount={feedRecords.length} />
       )}
 
       <div className="today-v3__workspace">
@@ -259,7 +263,10 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
             key={todayKey}
             todayEggs={todayEggs}
             todayEggRowIds={todayRows}
+            todayEggEntries={todayEggEntries}
             loggedToday={loggedToday}
+            loggedDaysCount={loggedDaysCount}
+            demo={demo}
             allowZeroDay={activeHens > 0}
             hens={flockHens}
             todayByHen={todayByHen}
@@ -314,6 +321,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
             <p className="today-v3__month" data-testid="month-pace"><span>{monthPace.monthLabel.charAt(0).toUpperCase() + monthPace.monthLabel.slice(1)}</span><strong>{monthPace.soFar.toLocaleString('sv-SE')} ägg hittills</strong></p>
           )}
           <WeekInsightLine insights={weekInsights} isPlus={canSeeInsights} demo={demo} />
+          {monthRecap && <MonthRecapShare recap={monthRecap} demo={demo} />}
         </section>
 
         <div className="today-v3__notes">
@@ -324,7 +332,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
 
         <HenRaceCard eggs={eggs} hens={flockHens} today={todayKey} />
 
-        {monthRecap && (
+        {monthRecap && isRecapWindow(todayKey) && (
           <MonthRecapCard recap={monthRecap} eggs={eggs} hens={hens} isPlus={canDownloadReports} demo={demo} />
         )}
       </div>

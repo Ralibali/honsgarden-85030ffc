@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import HenAvatar from '@/components/HenAvatar';
 import { HEN_TYPES, isPullet, isRooster, isLayingHen, henTypeLabel, henTypeEmoji, isPulletReadyToLay } from '@/lib/henHelpers';
 import PageHeader from '@/components/PageHeader';
+import QueryNotice from '@/components/QueryNotice';
 import { useAuth } from '@/hooks/useAuth';
 import { readActiveFlockId, resolveFlockIdForHenCreate, writeActiveFlockId } from '@/lib/flockSelection';
 import { trackFirstHenIfNew } from '@/lib/analytics';
@@ -57,12 +58,12 @@ export default function Hens() {
   // Edit flock dialog
   const [editFlockId, setEditFlockId] = useState<string | null>(null);
 
-  const { data: hens = [], isLoading: hensLoading } = useQuery({
+  const { data: hens = [], isLoading: hensLoading, isError: hensError, refetch: reloadHens } = useQuery({
     queryKey: ['hens'],
     queryFn: () => api.getHens(),
   });
 
-  const { data: flocks = [], isLoading: flocksLoading } = useQuery({
+  const { data: flocks = [], isLoading: flocksLoading, isError: flocksError, refetch: reloadFlocks } = useQuery({
     queryKey: ['flocks'],
     queryFn: () => api.getFlocks(),
   });
@@ -193,8 +194,8 @@ export default function Hens() {
 
   const handleCreateHen = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!henForm.name) return;
-    const names = batchQuantity > 1 ? batchHenNames(henForm.name, batchQuantity, hens.map((h) => h.name)) : [henForm.name];
+    if (!henForm.name.trim() || createHenMutation.isPending) return;
+    const names = batchQuantity > 1 ? batchHenNames(henForm.name.trim(), batchQuantity, hens.map((h) => h.name)) : [henForm.name.trim()];
     if (names.length === 0) return;
     createHenMutation.mutate({ names, data: {
       name: names[0],
@@ -210,9 +211,9 @@ export default function Hens() {
 
   const handleCreateFlock = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!flockForm.name) return;
+    if (!flockForm.name.trim() || createFlockMutation.isPending) return;
     createFlockMutation.mutate({
-      name: flockForm.name,
+      name: flockForm.name.trim(),
       description: flockForm.description || null,
     });
   };
@@ -246,6 +247,8 @@ export default function Hens() {
   const getFlockMemberCount = (flockId: string) => filteredHens.filter((h) => h.flock_id === flockId).length;
 
   const getEmoji = (henType: string) => henTypeEmoji(henType);
+
+  if (hensError || flocksError) return <QueryNotice title="Kunde inte läsa dina hönor och flockar" onRetry={() => { void reloadHens(); void reloadFlocks(); }} />;
 
   if (isLoading) {
     return (
@@ -287,14 +290,15 @@ export default function Hens() {
               </DialogHeader>
               <form onSubmit={handleCreateFlock} className="space-y-4 pt-2">
                 <div>
-                  <Label>Namn *</Label>
-                  <Input className="mt-1.5 rounded-xl" value={flockForm.name} onChange={(e) => setFlockForm({ ...flockForm, name: e.target.value })} placeholder="T.ex. Stora hönsgården" required />
+                  <Label htmlFor="flock-name">Namn *</Label>
+                  <Input id="flock-name" className="mt-1.5 rounded-xl" value={flockForm.name} onChange={(e) => setFlockForm({ ...flockForm, name: e.target.value })} placeholder="T.ex. Stora hönsgården" required />
                 </div>
                 <div>
-                  <Label>Beskrivning</Label>
-                  <Textarea className="mt-1.5 rounded-xl resize-none" rows={2} value={flockForm.description} onChange={(e) => setFlockForm({ ...flockForm, description: e.target.value })} placeholder="Valfri beskrivning" />
+                  <Label htmlFor="flock-description">Beskrivning</Label>
+                  <Textarea id="flock-description" className="mt-1.5 rounded-xl resize-none" rows={2} value={flockForm.description} onChange={(e) => setFlockForm({ ...flockForm, description: e.target.value })} placeholder="Valfri beskrivning" />
                 </div>
-                <Button type="submit" className="w-full rounded-xl h-10" disabled={createFlockMutation.isPending}>
+                {createFlockMutation.isError && <p role="alert" className="text-sm text-destructive">Flocken kunde inte sparas. Kontrollera anslutningen och försök igen.</p>}
+                <Button type="submit" className="w-full rounded-xl h-10" disabled={createFlockMutation.isPending || !flockForm.name.trim()}>
                   {createFlockMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
                   Skapa flock
                 </Button>
@@ -313,6 +317,7 @@ export default function Hens() {
                   <button
                     type="button"
                     onClick={() => setHenForm({ ...henForm, hen_type: 'hen' })}
+                    aria-pressed={henForm.hen_type === 'hen'}
                     className={`p-3 rounded-xl border-2 text-center transition-all ${
                       henForm.hen_type === 'hen'
                         ? 'border-primary bg-primary/8 text-primary'
@@ -325,6 +330,7 @@ export default function Hens() {
                   <button
                     type="button"
                     onClick={() => setHenForm({ ...henForm, hen_type: 'pullet' })}
+                    aria-pressed={henForm.hen_type === 'pullet'}
                     className={`p-3 rounded-xl border-2 text-center transition-all ${
                       henForm.hen_type === 'pullet'
                         ? 'border-primary bg-primary/8 text-primary'
@@ -337,6 +343,7 @@ export default function Hens() {
                   <button
                     type="button"
                     onClick={() => setHenForm({ ...henForm, hen_type: 'rooster' })}
+                    aria-pressed={henForm.hen_type === 'rooster'}
                     className={`p-3 rounded-xl border-2 text-center transition-all ${
                       henForm.hen_type === 'rooster'
                         ? 'border-primary bg-primary/8 text-primary'
@@ -373,20 +380,20 @@ export default function Hens() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Ras</Label>
-                    <Input className="mt-1.5 rounded-xl" value={henForm.breed} onChange={(e) => setHenForm({ ...henForm, breed: e.target.value })} placeholder="T.ex. Leghorn" />
+                    <Label htmlFor="hen-breed">Ras</Label>
+                    <Input id="hen-breed" className="mt-1.5 rounded-xl" value={henForm.breed} onChange={(e) => setHenForm({ ...henForm, breed: e.target.value })} placeholder="T.ex. Leghorn" />
                   </div>
                   <div>
-                    <Label>Färg</Label>
-                    <Input className="mt-1.5 rounded-xl" value={henForm.color} onChange={(e) => setHenForm({ ...henForm, color: e.target.value })} placeholder="T.ex. Brun" />
+                    <Label htmlFor="hen-color">Färg</Label>
+                    <Input id="hen-color" className="mt-1.5 rounded-xl" value={henForm.color} onChange={(e) => setHenForm({ ...henForm, color: e.target.value })} placeholder="T.ex. Brun" />
                   </div>
                 {henForm.hen_type !== 'rooster' && <HenShellSelect value={henForm.shell_color} onChange={value=>setHenForm({...henForm,shell_color:value})} />}
                 </div>
 
                 <div>
-                  <Label>Flock</Label>
+                  <Label htmlFor="hen-flock">Flock</Label>
                   <Select value={henForm.flock_id} onValueChange={(v) => setHenForm({ ...henForm, flock_id: v === 'auto' ? '' : v })}>
-                    <SelectTrigger className="mt-1.5 rounded-xl">
+                    <SelectTrigger id="hen-flock" className="mt-1.5 rounded-xl">
                       <SelectValue placeholder={preferredFlockName ? `Automatisk (${preferredFlockName})` : 'Automatisk (Min flock)'} />
                     </SelectTrigger>
                     <SelectContent>
@@ -400,16 +407,17 @@ export default function Hens() {
                 </div>
 
                 <div>
-                  <Label>Födelsedatum</Label>
-                  <Input className="mt-1.5 rounded-xl" type="date" value={henForm.birth_date} onChange={(e) => setHenForm({ ...henForm, birth_date: e.target.value })} />
+                  <Label htmlFor="hen-birth-date">Födelsedatum</Label>
+                  <Input id="hen-birth-date" className="mt-1.5 rounded-xl" type="date" value={henForm.birth_date} onChange={(e) => setHenForm({ ...henForm, birth_date: e.target.value })} />
                 </div>
 
                 <div>
-                  <Label>Anteckningar</Label>
-                  <Input className="mt-1.5 rounded-xl" value={henForm.notes} onChange={(e) => setHenForm({ ...henForm, notes: e.target.value })} placeholder="Valfria anteckningar" />
+                  <Label htmlFor="hen-notes">Anteckningar</Label>
+                  <Input id="hen-notes" className="mt-1.5 rounded-xl" value={henForm.notes} onChange={(e) => setHenForm({ ...henForm, notes: e.target.value })} placeholder="Valfria anteckningar" />
                 </div>
 
-                <Button type="submit" className="w-full rounded-xl h-10" disabled={createHenMutation.isPending}>
+                {createHenMutation.isError && <p role="alert" className="text-sm text-destructive">{createHenMutation.error.message || 'Kunde inte spara. Försök igen.'}</p>}
+                <Button type="submit" className="w-full rounded-xl h-10" disabled={createHenMutation.isPending || !henForm.name.trim()}>
                   {createHenMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
                   {batchQuantity > 1 ? `Lägg till ${batchQuantity} st` : `Lägg till ${henTypeLabel(henForm.hen_type).toLowerCase()}`}
                 </Button>

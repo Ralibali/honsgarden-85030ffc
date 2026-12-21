@@ -105,6 +105,24 @@ describe('Premium – iOS StoreKit', () => {
     expect(screen.getByText(svPremium.ios.restore)).toBeInTheDocument();
   });
 
+  it('sends the yearly purchase for verification without web checkout', async () => {
+    renderPremium();
+    await screen.findByText('299 kr');
+    fireEvent.click(screen.getByRole('button', { name: svPremium.plans.yearly.cta }));
+    await waitFor(() => expect(mockSync).toHaveBeenCalledWith(['signed.jws.token']));
+    expect(mockPurchase).toHaveBeenCalledWith('yearly', 'user-1');
+    expect(mockInvoke).not.toHaveBeenCalledWith('create-checkout', expect.anything());
+  });
+
+  it('restores purchases for the signed-in user and verifies the result', async () => {
+    renderPremium();
+    await screen.findByText('39 kr');
+    fireEvent.click(screen.getByRole('button', { name: svPremium.ios.restore }));
+    await waitFor(() => expect(mockSync).toHaveBeenCalledWith(['signed.jws.token']));
+    expect(mockRestore).toHaveBeenCalledWith('user-1');
+    expect(mockPurchase).not.toHaveBeenCalled();
+  });
+
   it('shows loading text and prevents checkout until Apple supplies a price', () => {
     mockLoadProducts.mockReturnValue(new Promise(() => {}));
     renderPremium();

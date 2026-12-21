@@ -5,7 +5,9 @@ import "./index.css";
 import "./mobile.css";
 import "./honsgarden-home-v3.css";
 import "./honsgarden-public-home.css";
+import "./honsgarden-home-chrome.css";
 import "./app-fonts.css";
+import "./home-fonts.css";
 import "./i18n"; // initierar i18next (sv + en) före render
 import { installGlobalErrorHandlers } from "@/lib/errorLogger";
 import { isStandalonePwa, recoverStalePwaShell } from "@/lib/pwaUpdate";

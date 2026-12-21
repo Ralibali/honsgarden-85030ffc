@@ -1,3 +1,5 @@
+import { isSuitableAutomaticAffiliateProduct } from '../../supabase/functions/_shared/affiliateProductEligibility';
+
 export interface SmartAffiliateProduct {
   id: string;
   externalId?: string;
@@ -111,9 +113,6 @@ const POULTRY_CONTEXT = /\b(?:hons\w*|hona|honor|honan|tupp\w*|kyckling\w*|fjade
 const GARDEN_CATEGORIES = new Set(['bevattning', 'beskarning', 'odling', 'stadning', 'tradgardsklader', 'forvaring', 'grasmatta', 'tradgardsredskap']);
 const GARDEN_CONTEXT = /\b(?:tradgard\w*|odla\w*|odling\w*|plantera\w*|rabatt\w*|grasmatta\w*|kompost\w*|bevattn\w*|vattna\w*|beskar\w*|frukttrad\w*|kokstradgard\w*|ogras\w*|skord\w*)\b/;
 
-/** Products that must never be suggested automatically next to care advice (slaughter/euthanasia). */
-const NEVER_AUTO_PLACE = /\b(?:bultpistol|avlivning\w*|slakt\w*)\b/;
-
 const NORMALIZED_STOP_WORDS = new Set([...STOP_WORDS].map(normalizeAffiliateText));
 
 function meaningfulTokens(value: string): string[] {
@@ -139,7 +138,7 @@ export function scoreAffiliateProduct(
   context: ArticleContext,
 ): number {
   if (product.inStock === false || !product.imageUrl || !product.trackingUrl) return Number.NEGATIVE_INFINITY;
-  if (NEVER_AUTO_PLACE.test(normalizeAffiliateText(product.name))) return Number.NEGATIVE_INFINITY;
+  if (!isSuitableAutomaticAffiliateProduct(product.name, product.category, product.description)) return Number.NEGATIVE_INFINITY;
 
   const slug = normalizeAffiliateText(context.slug.replace(/-/g, ' '));
   const title = normalizeAffiliateText(context.title);

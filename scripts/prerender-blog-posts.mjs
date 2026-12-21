@@ -1,3 +1,5 @@
+import aboutSv from '../src/i18n/locales/sv/about.json' with { type: 'json' };
+import { publicEggSaleTitle, publicEggSaleDescription } from '../src/lib/publicEggSaleMetadata.mjs';
 import { BRAND_DESCRIPTION } from '../src/data/brandDescription.mjs';
 import { SEO_LANDING_PAGES } from '../src/data/seoLandingPages.mjs';
 import { renderSeoLandingBody } from '../src/lib/prerenderSeoLanding.mjs';
@@ -14,6 +16,7 @@ import { rewriteNakedShopAffiliateHrefs } from '../src/lib/adtractionShopLinks.m
 import { RETIRED_TAG, consolidatedBlogTarget, rewriteConsolidatedBlogLinks, withoutConsolidatedPosts } from '../src/data/blogConsolidation.mjs';
 import { BLOG_CATEGORY_META, withBlogCategory } from '../src/data/blogCategories.mjs';
 import { injectContextualRegisterCta } from '../src/lib/contextualRegisterCtas.mjs';
+import { injectArticleGuideLinks } from '../src/lib/articleResources.mjs';
 import { extractBlogArticlePosts, countPostsPerTag, isRobotsDisallowed, isPublicEggSaleListing, mergeBlogPosts, ortHasSupply, parseStarDisallows } from '../src/lib/sitemapPolicy.mjs';
 import { matchRoute } from '../src/lib/routeInventory.mjs';
 import {
@@ -87,12 +90,12 @@ function sanitizeHtml(html = '') {
 
 const DEFAULT_OG_IMAGE = '/og-image.jpg';
 
-function buildHeadGeneric({ title, description, path, ogImage, ogImageAlt, noindex, ogType = 'website', jsonLd, extraHead = '' }) {
+function buildHeadGeneric({ title, description, path, ogImage, ogImageAlt, noindex, ogType = 'website', jsonLd, jsonLdId = 'json-ld-prerendered', extraHead = '' }) {
   const url = `${BASE_URL}${path}`;
   const image = ogImage || DEFAULT_OG_IMAGE;
   const imageUrl = image.startsWith('http') ? image : `${BASE_URL}${image}`;
   const robots = noindex === 'follow' ? 'noindex, follow' : noindex ? NOINDEX_ROBOTS : DEFAULT_ROBOTS;
-  const jsonLdTag = jsonLd ? `\n<script type="application/ld+json" id="json-ld-prerendered">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '';
+  const jsonLdTag = jsonLd ? `\n<script type="application/ld+json" id="${escapeHtml(jsonLdId)}">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : '';
   // Only the default share image has known dimensions.
   const imageSize = image === DEFAULT_OG_IMAGE ? '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : '';
 
@@ -206,7 +209,7 @@ function renderArticle(post, { allPosts = [], sitewide = false } = {}) {
     post.slug,
     { sitewide },
   );
-  const content = sanitizeHtml(injectContextualRegisterCta(rewritten, post.slug));
+  const content = sanitizeHtml(injectArticleGuideLinks(injectContextualRegisterCta(rewritten, post.slug), post.slug, allPosts));
   const related = relatedPosts(post, allPosts, 4);
 
   return `<div class="min-h-screen bg-[#faf4ed] dark:bg-background">
@@ -349,13 +352,14 @@ const PRODUCT_PAGES = [
 
 const STATIC_PAGES = [
   ...PRODUCT_PAGES,
+  { path: '/priser', route: 'priser', title: 'Priser – Gratis och Plus | Hönsgården', description: 'Börja gratis. Plus kostar 39 kr/mån eller 299 kr/år. Nya konton får prova Plus i 7 dagar utan kortuppgifter.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
   { path: '/', route: '', title: 'Hönsgården – svensk app för hönsägare, ägglogg och hönskalender', description: BRAND_DESCRIPTION, ogImage: '/og-image.jpg', priority: '1.0', changefreq: 'weekly' },
-  { path: '/app-for-honsagare', route: 'app-for-honsagare', title: 'App för hönsägare – håll koll på ägg, flock, foder och rutiner | Hönsgården', description: BRAND_DESCRIPTION, ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
+  { ...SEO_LANDING_PAGES['app-for-honsagare'], route: 'app-for-honsagare', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
   { path: '/agglogg', route: 'agglogg', title: 'Ägglogg – logga ägg och följ värpningen över tid | Hönsgården', description: 'Digital ägglogg för hönsägare. Logga dagens ägg snabbt, se veckotrender, jämför perioder och förstå hur flocken värper.', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
   { path: '/honskalender', route: 'honskalender', title: 'Hönskalender – planera skötsel, rutiner och hönsåret | Hönsgården', description: 'Hönskalender för svenska hönsägare. Håll koll på rengöring, foder, vatten, kvalster, ruggning, kläckning och säsongsrutiner.', ogImage: '/blog-images/chicken-coop.jpg', priority: '0.85', changefreq: 'monthly' },
-  { path: '/foderkostnad-hons', route: 'foderkostnad-hons', title: 'Foderkostnad för höns – räkna kostnad per ägg | Hönsgården', description: 'Räkna ut foderkostnad för höns och kostnad per ägg. Hönsgården hjälper dig följa inköp, förbrukning och lönsamhet.', ogImage: '/blog-images/feed-varieties.jpg', priority: '0.85', changefreq: 'monthly' },
+  { ...SEO_LANDING_PAGES['foderkostnad-hons'], route: 'foderkostnad-hons', ogImage: '/blog-images/feed-varieties.jpg', priority: '0.85', changefreq: 'monthly' },
   { path: '/klackningskalender', route: 'klackningskalender', title: 'Kläckningskalender för hönsägg – följ dag 1 till 21 | Hönsgården', description: 'Digital kläckningskalender för hönsägg. Håll koll på startdatum, lysning, vändning, luftfuktighet och beräknad kläckdag.', ogImage: '/blog-images/baby-chicks.jpg', priority: '0.85', changefreq: 'monthly' },
-  { path: '/om-oss', route: 'om-oss', title: 'Om Hönsgården – Vår vision för svenska hönsägare', description: BRAND_DESCRIPTION, ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
+  { path: '/om-oss', route: 'om-oss', title: aboutSv.seo.title, description: aboutSv.seo.description, ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
   // Same title/description as the runtime page (src/pages/Guides.tsx useSeo).
   { path: '/blogg', route: 'blogg', title: 'Blogg om höns – Guider, köpguider & tips | Hönsgården', description: 'Guider och praktiska tips om höns, hönshus, foder och vardagen med en hobbyflock. Läs, planera och samla din egen erfarenhet i Hönsgården.', ogImage: '/blog-images/hens-garden.jpg', ogImageAlt: 'Höns i en vacker trädgård – Hönsgårdens blogg', priority: '0.9', changefreq: 'daily' },
   { path: '/verktyg/aggkalkylator', route: 'verktyg/aggkalkylator', title: 'Äggkalkylator – Räkna äggproduktion & foderkostnad | Hönsgården', description: 'Räkna ut din äggproduktion, foderkostnad per ägg och vinst per höna. Gratis kalkylator för svenska hönsägare.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
@@ -477,9 +481,8 @@ export function buildPublicEggSalePages(template, listings, { disallows = [], no
     const name = publicSaleText(theme.headline) || publicSaleText(listing.title) || 'Färska ägg till salu';
     const location = publicSaleText(listing.location);
     const about = publicSaleText(theme.tagline) || publicSaleText(listing.description);
-    const titleBase = `${name} – Köp färska ägg${location ? ` i ${location}` : ''}`;
-    const title = `${titleBase.slice(0, 50)} | Hönsgården`;
-    const description = (about || `${name}${location ? ` i ${location}` : ''}. Läs om gården och se aktuell information om ägg och hämtning på säljsidan.`).slice(0, 158);
+    const title = publicEggSaleTitle(name, location);
+    const description = publicEggSaleDescription(about || `${name}${location ? ` i ${location}` : ''}. Läs om gården och se aktuell information om ägg och hämtning på säljsidan.`, location);
     const photo = publicSaleImageUrl(theme.coverUrl) || publicSaleImageUrl(listing.image_url);
     const image = photo || `${BASE_URL}${DEFAULT_OG_IMAGE}`;
     const jsonLd = {
@@ -504,14 +507,16 @@ ${about ? `<p class="leading-relaxed mb-6">${escapeHtml(about)}</p>` : ''}
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
-function buildStaticPage(template, page, { posts = [], calculatorHtml = '', toolPages = {}, landingNavigation = null, homeIntroduction = '' } = {}) {
+export function buildStaticPage(template, page, { posts = [], calculatorHtml = '', publicPages = {}, landingNavigation = null, homeNavigation = landingNavigation, homeIntroduction = '', homeFaqs = [] } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
   if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts, landingNavigation);
   // The homepage's WebSite/WebPage graph lives in index.html; a second WebSite
   // node with the page title as `name` would compete for Google's site name.
-  const jsonLd = page.path === '/' ? undefined : { '@context': 'https://schema.org', '@type': 'WebPage', name: page.title, description: page.description, url: `${BASE_URL}${page.path}`, isPartOf: { '@id': `${BASE_URL}/#website` }, inLanguage: 'sv-SE' };
-  const withHead = injectHead(template, buildHeadGeneric({ ...page, jsonLd }));
+  const homeFaqSchema = homeFaqs.length ? { '@context': 'https://schema.org', ...faqPageJsonLd(homeFaqs) } : undefined;
+  const jsonLd = page.path === '/' ? homeFaqSchema : { '@context': 'https://schema.org', '@type': page.path === '/om-oss' ? 'AboutPage' : 'WebPage', name: page.title, description: page.description, url: `${BASE_URL}${page.path}`, isPartOf: { '@id': `${BASE_URL}/#website` }, inLanguage: 'sv-SE' };
+  // useSeo reuses this home node when React starts, avoiding a second FAQ block.
+  const withHead = injectHead(template, buildHeadGeneric({ ...page, jsonLd, jsonLdId: page.path === '/' ? 'json-ld-page' : undefined }));
   if (page.productTitle) {
     return injectTopicBody(withHead, `<main class="container mx-auto max-w-3xl px-5 pt-24 pb-16" id="main-content">
       <nav class="mb-5"><a href="/blogg">Hönsgårdens artiklar och PDF-produkter</a></nav>
@@ -524,16 +529,16 @@ function buildStaticPage(template, page, { posts = [], calculatorHtml = '', tool
   if (page.path === '/verktyg/flockplanerare' || page.path === '/verktyg/honshusritare') {
     return injectTopicBody(withHead, `<main id="main-content"><h1>${escapeHtml(page.title.split(' | ')[0])}</h1><p>${escapeHtml(page.description)}</p><p><a href="/honsraser/sussex">Om Sussex</a> · <a href="/honsraser/orpington">Om Orpington</a> · <a href="/verktyg/vad-kostar-hons">Räkna på startkostnaden</a></p></main>`);
   }
-  if (page.path === '/om-oss') {
-    return injectTopicBody(withHead, '<main id="main-content" tabindex="-1" class="container mx-auto max-w-3xl px-5 pt-24"><h1>Om Hönsgården</h1><p>' + escapeHtml(BRAND_DESCRIPTION) + '</p></main>');
-  }
   if (page.path === '/') {
-    // Menu and footer as React renders them, so crawlers without JavaScript find the links.
-    const body = landingNavigation ? landingNavigation.navbar + renderHomeTopicBody(homeIntroduction) + landingNavigation.footer : renderHomeTopicBody(homeIntroduction);
+    // Keep navigation inside the same homepage scope as IndexUpdated before JavaScript runs.
+    const homeBody = renderHomeTopicBody(homeIntroduction);
+    const body = homeNavigation
+      ? homeBody.replace(/<main\b[\s\S]*<\/main>/, (main) => homeNavigation.navbar + main + homeNavigation.footer)
+      : homeBody;
     return injectTopicBody(withHead, body);
   }
-  if (toolPages[page.path]) {
-    return injectTopicBody(withHead, toolPages[page.path]);
+  if (publicPages[page.path]) {
+    return injectTopicBody(withHead, publicPages[page.path]);
   }
   if (landing) {
     const body = renderSeoLandingBody(landing, page.path === '/foderkostnad-hons' ? calculatorHtml : '');
@@ -614,8 +619,14 @@ function buildTagPage(template, tag, posts = [], navigation = null) {
   return injectTopicBody(injectHead(template, head), withBlogNavigation(renderTagBody({ tag, posts }), navigation));
 }
 
-function buildTermsPage(template) {
-  return injectHead(template, buildHeadGeneric({ title: 'Användarvillkor & Integritetspolicy | Hönsgården', description: 'Hönsgårdens användarvillkor och integritetspolicy.', path: '/terms', noindex: true }));
+function buildPolicyPage(template, path, body) {
+  const privacy = path === '/integritet';
+  const head = buildHeadGeneric({
+    title: privacy ? 'Integritetspolicy | Hönsgården' : 'Användarvillkor & Integritetspolicy | Hönsgården',
+    description: privacy ? 'Så behandlar Hönsgården personuppgifter enligt GDPR och den svenska dataskyddslagen.' : 'Hönsgårdens användarvillkor och integritetspolicy.',
+    path, noindex: true,
+  });
+  return injectTopicBody(injectHead(template, head), body);
 }
 
 function renderRegulationGuideBody(guide, updatedFormatted) {
@@ -678,14 +689,16 @@ async function loadPublicContent() {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
     const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
-    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
+    const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout, renderPublicEggSales, renderStorePolicies, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
     return {
       orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
       breedGuides: renderBreedGuides(),
       calculatorHtml: renderFeedCalculator(),
-      toolPages: renderPublicTools(),
-      landingNavigation: renderLandingNavigation(),
+      publicPages: { ...renderPublicTools(), ...renderStorePolicies(), '/priser': renderPublicPrices(), '/om-oss': renderPublicAbout(), '/salja-agg': renderPublicEggSales() },
+      homeNavigation: renderLandingNavigation('/'),
+      landingNavigation: renderLandingNavigation('/blogg'),
       homeIntroduction: renderHomeIntroduction(),
+      homeFaqs,
     };
   } finally {
     await server.close();
@@ -728,7 +741,7 @@ function buildMarketplaceCategoryPage(template, page) {
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [ { '@type': 'ListItem', position: 1, name: 'Hem', item: BASE_URL }, { '@type': 'ListItem', position: 2, name: 'Marknad', item: `${BASE_URL}/marknad` }, { '@type': 'ListItem', position: 3, name: page.h1, item: url } ] },
   ];
   const head = buildHeadGeneric({ title: page.title, description: page.metaDescription, path, ogImage: '/og-image.jpg', ogImageAlt: page.h1, ogType: 'website', jsonLd });
-  return injectHead(template, head).replace('<div id="root"></div>', `<div id="root">${renderMarketplaceCategoryBody(page)}</div>`);
+  return injectTopicBody(injectHead(template, head), renderMarketplaceCategoryBody(page));
 }
 
 function buildArticlePage(template, post, context = {}) {
@@ -826,7 +839,7 @@ async function main() {
   let posts = [];
   // Sammanslagna artiklar (blogConsolidation.mjs): bara redirect-stubbar.
   let consolidatedPosts = [];
-  const { orter, breedGuides, calculatorHtml, toolPages, landingNavigation, homeIntroduction } = await loadPublicContent();
+  const { orter, breedGuides, calculatorHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs } = await loadPublicContent();
   let activeListings = null; // null = okänd likviditet → fail-open
   const regulationSlugs = new Set(REGULATION_GUIDES.map((g) => g.slug));
 
@@ -849,8 +862,10 @@ async function main() {
 
 
   await runStep('static-pages', async () => {
-    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, toolPages, landingNavigation, homeIntroduction }));
-    await writeRoute('terms', buildTermsPage(pageTemplate));
+    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs }));
+    for (const path of ['/integritet', '/terms']) {
+      await writeRoute(path.slice(1), buildPolicyPage(pageTemplate, path, publicPages[path]));
+    }
   });
 
   await runStep('egg-sale-profiles', async () => {

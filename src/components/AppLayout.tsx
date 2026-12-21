@@ -73,7 +73,8 @@ function AppLayoutContent() {
           </header>
 
           <header className="app-mobile-header flex md:hidden items-center justify-between sticky top-0 z-30">
-            <Link to="/app" className="inline-flex min-h-11 items-center min-w-0" aria-label="Hönsgården, Idag">
+            <Link to="/app" className="inline-flex min-h-11 items-center gap-2 min-w-0" aria-label="Hönsgården, Idag">
+              <img src="/favicon.png" width="24" height="24" alt="" className="rounded-md" />
               <strong className="font-serif text-[17px] font-medium tracking-[-0.02em] text-foreground truncate">Hönsgården</strong>
             </Link>
             <div className="flex items-center gap-0.5">

@@ -8,34 +8,39 @@ import {
   claimAuroraStepCompleted,
   claimAuroraCompleted,
 } from '../auroraActivate';
+import { loggedDaySet } from '../logStreak';
 
-const empty = { flocksCount: 0, hensCount: 0, eggsCount: 0, feedRecordsCount: 0 };
+const empty = { flocksCount: 0, hensCount: 0, loggedDaysCount: 0, feedRecordsCount: 0 };
 
 beforeEach(() => window.localStorage.clear());
 
 describe('Aurora Activate: onboardingstatus från verklig data', () => {
-  it('visar fem kvarvarande steg på tomt konto', () => {
+  it('visar fyra grundsteg och gör ekonomi frivillig', () => {
     expect(computeAuroraActivateState(empty)).toMatchObject({
-      doneCount: 0, totalSteps: 5, progress: 0, allDone: false, nextStepKey: 'flock',
+      doneCount: 0, totalSteps: 4, progress: 0, allDone: false, nextStepKey: 'flock',
     });
   });
 
   it('räknar första flock, höna och ägg utan att räkna ett besök som klart', () => {
-    const s = computeAuroraActivateState({ flocksCount: 1, hensCount: 1, eggsCount: 1, feedRecordsCount: 0 });
+    const s = computeAuroraActivateState({ flocksCount: 1, hensCount: 1, loggedDaysCount: 1, feedRecordsCount: 0 });
     expect(s.doneCount).toBe(3);
-    expect(s.progress).toBe(60);
-    expect(s.nextStepKey).toBe('feed');
+    expect(s.progress).toBe(75);
+    expect(s.nextStepKey).toBe('insights');
     expect(s.steps.find((step) => step.key === 'insights')?.done).toBe(false);
   });
 
   it('skiljer tidiga registreringar från tillräcklig data för insikter', () => {
-    expect(computeAuroraActivateState({ ...empty, eggsCount: 6 }).steps.at(-1)?.done).toBe(false);
-    expect(computeAuroraActivateState({ ...empty, eggsCount: 7 }).steps.at(-1)?.done).toBe(true);
+    const rows = Array.from({ length: 7 }, () => ({ date: '2026-12-01', count: 1 }));
+    const s = computeAuroraActivateState({ ...empty, loggedDaysCount: loggedDaySet(rows, '2026-12-09').size });
+    expect(s.steps.find(step => step.key === 'insights')?.done).toBe(false);
+    const days = Array.from({ length: 7 }, (_, index) => ({ date: `2026-12-0${index + 1}`, count: 0 }));
+    expect(computeAuroraActivateState({ ...empty, loggedDaysCount: loggedDaySet(days, '2026-12-09').size }).steps.find(step => step.key === 'insights')?.done).toBe(true);
   });
 
   it('hanterar helt slutförd introduktion', () => {
-    const s = computeAuroraActivateState({ flocksCount: 1, hensCount: 2, eggsCount: 7, feedRecordsCount: 1 });
-    expect(s).toMatchObject({ doneCount: 5, progress: 100, allDone: true, nextStepKey: null });
+    const s = computeAuroraActivateState({ flocksCount: 1, hensCount: 2, loggedDaysCount: 7, feedRecordsCount: 0 });
+    expect(s).toMatchObject({ doneCount: 4, progress: 100, allDone: true, nextStepKey: null });
+    expect(s.steps.find(step => step.key === 'feed')).toMatchObject({ done: false, optional: true });
   });
 });
 

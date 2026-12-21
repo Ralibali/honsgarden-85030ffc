@@ -6,14 +6,14 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Egg, Mail, MapPin, Shield, Heart, ArrowRight, Users, Award, BarChart3, ReceiptText, Bot, Check } from 'lucide-react';
 import VisitorWelcomePopup from '@/components/VisitorWelcomePopup';
-import { brandName, isInternationalDomain } from '@/lib/brand';
+import { brandName, detectBrandRegion, type BrandRegion } from '@/lib/brand';
 
 const valueIcons = [Heart, BarChart3, ReceiptText, Users, Bot, Shield];
 
-export default function About() {
+export default function About({ region = detectBrandRegion() }: { region?: BrandRegion } = {}) {
   const { t, i18n } = useTranslation('about');
-  const brand = brandName();
-  const intl = isInternationalDomain();
+  const brand = brandName(region);
+  const intl = region === 'intl';
   const lang = intl ? (i18n.language?.startsWith('en') ? 'en-US' : 'sv-SE') : 'sv-SE';
 
   useSeo({
@@ -36,7 +36,7 @@ export default function About() {
         '@id': 'https://honsgarden.se/#organization',
         name: brand,
         url: 'https://honsgarden.se',
-        logo: { '@type': 'ImageObject', url: 'https://honsgarden.se/favicon.ico', width: 512, height: 512 },
+        logo: { '@type': 'ImageObject', url: 'https://honsgarden.se/pwa-512x512.png', width: 512, height: 512 },
         email: 'info@auroramedia.se',
         foundingDate: '2024',
         address: { '@type': 'PostalAddress', addressCountry: 'SE' },

@@ -62,12 +62,12 @@ export function trackOutboundShopClick(href: string, slug: string | undefined): 
   trackEvent('Outbound Clicked', { program, page });
 }
 
-/** Same capture timing as existing blog prose affiliate clicks (mousedown / aux / contextmenu). */
+/** Count completed activations, not opening a menu or pressing a mouse button. */
 export function trackOutboundShopClickFromEvent(
-  e: { type: string; detail?: number; target: EventTarget | null },
+  e: { type: string; button?: number; defaultPrevented?: boolean; target: EventTarget | null },
   slug: string | undefined,
 ): void {
-  if (e.type === 'click' && (e.detail ?? 0) > 0) return;
+  if (e.defaultPrevented || !((e.type === 'click' && (e.button ?? 0) === 0) || (e.type === 'auxclick' && e.button === 1))) return;
   const target = e.target as HTMLElement | null;
   const anchor = target?.closest?.('a') as HTMLAnchorElement | null;
   if (!anchor?.href) return;

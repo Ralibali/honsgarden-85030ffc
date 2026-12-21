@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { longformPages } from '@/data/honsraserContent';
 import { renderBreedGuide } from '../../../scripts/render-breed-guides';
-import { CTR_DOCUMENT_TITLES as BUILD_CTR_DOCUMENT_TITLES, injectTopicBody as injectBuildTopicBody } from '@/lib/prerenderTopicPages.mjs';
+import {
+  CTR_DOCUMENT_TITLES as BUILD_CTR_DOCUMENT_TITLES,
+  assertHomePageHtml as assertBuildHomePageHtml,
+  HOME_TOPIC_H1 as BUILD_HOME_TOPIC_H1,
+  injectTopicBody as injectBuildTopicBody,
+  renderHomeTopicBody as renderBuildHomeTopicBody,
+} from '@/lib/prerenderTopicPages.mjs';
 import {
   CTR_DOCUMENT_TITLES,
   DEMO_DOCUMENT_TITLE,
@@ -134,13 +140,19 @@ describe('prerender topic H1 + CTR titles', () => {
   });
 
   it('prerenderad startsida får marketing-H1 i #root, inte generic Hönsgården', () => {
-    const html = injectTopicBody(withTitle(SPA_SHELL, HOME_DOCUMENT_TITLE), renderHomeTopicBody());
+    const body = renderHomeTopicBody();
+    expect(body).toBe(renderBuildHomeTopicBody());
+    expect(BUILD_HOME_TOPIC_H1).toBe(HOME_TOPIC_H1);
+    const html = injectTopicBody(withTitle(SPA_SHELL, HOME_DOCUMENT_TITLE), body);
     expect(extractRootInnerHtml(html)).toContain(HOME_TOPIC_H1);
     expect(html).not.toContain('<h1>Hönsgården</h1>');
     const result = assertHomePageHtml(html);
     expect(result.title).toBe(HOME_DOCUMENT_TITLE);
-    expect(result.h1s.some((h1) => h1.includes(HOME_TOPIC_H1))).toBe(true);
-    expect(result.h1s).not.toContain('Hönsgården');
+    expect(result.h1s).toEqual(['Logga dagens ägg. Följ din flock.']);
+    expect(assertBuildHomePageHtml(html)).toEqual(result);
+    const duplicated = html.replace('</main>', `<h1>${HOME_TOPIC_H1}</h1></main>`);
+    expect(() => assertHomePageHtml(duplicated)).toThrow(/ska ha en topic-H1/);
+    expect(() => assertBuildHomePageHtml(duplicated)).toThrow(/ska ha en topic-H1/);
     expect(HOME_PATH).toBe('/');
   });
 
@@ -166,10 +178,11 @@ describe('prerender topic H1 + CTR titles', () => {
       '/honsraser/brahma',
       '/honsraser/maran',
       '/honsraser/skansk-blommehona',
+      '/honsraser/wyandotte',
       '/blogg/foder-till-hons-guide',
       '/blogg/berakna-foderkostnad-for-hons',
     ]);
-    expect(documentTitleForPath('/honsraser/wyandotte', 'Wyandotte – fallback | Hönsgården'))
-      .toBe('Wyandotte – fallback | Hönsgården');
+    expect(documentTitleForPath('/honsraser/welsumer', 'Welsumer – fallback | Hönsgården'))
+      .toBe('Welsumer – fallback | Hönsgården');
   });
 });

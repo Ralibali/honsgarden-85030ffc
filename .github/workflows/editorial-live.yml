@@ -1,38 +1,55 @@
 name: Editorial live verification
 
-# Verifies the latest editorial release (content/editorial/live-release.json) or,
-# when run by hand with update_slugs, content updates from content/editorial/updates.
-# Order: database row → optional production build → raw HTML → browser.
-# The HTML is prerendered at build time, so after the SQL has run a new production
-# build is needed before the HTML can pass.
+# PRs check reviewed sources and local regressions only. A push selects only
+# changed original article sources. The manual path still accepts update_slugs
+# and the existing live-release.json, including its redirect expectations.
 on:
   workflow_dispatch:
     inputs:
+      slugs:
+        description: Kommaseparerade granskade originalartiklar i content/editorial/articles
+        type: string
+        required: false
+        default: ''
       update_slugs:
-        description: Kommaseparerade slugs i content/editorial/updates att verifiera i stället för live-release.json. Kör efter SQL:en.
+        description: Kommaseparerade manuella uppdateringar i content/editorial/updates, efter SQL. Utelämna slugs.
+        type: string
         required: false
         default: ''
       trigger_rebuild:
-        description: Starta ett produktionsbygge via hemligheten VERCEL_DEPLOY_HOOK_URL när databasen har den granskade texten
+        description: Starta befintligt produktionsbygge via VERCEL_DEPLOY_HOOK_URL efter godkänd databaskontroll
         type: boolean
         required: false
         default: false
   pull_request:
     paths:
+      - 'content/editorial/articles/**'
+      - 'content/editorial/updates/**'
+      - 'content/editorial/config.json'
+      - 'content/editorial/live-release.json'
+      - 'scripts/editorial-*'
+      - 'scripts/sql/editorial-control*'
       - 'scripts/verify-editorial-live.mjs'
       - '.github/workflows/editorial-live.yml'
+      - 'package.json'
   push:
     branches: [main]
     paths:
+      - 'content/editorial/articles/**'
+      - 'content/editorial/updates/**'
+      - 'content/editorial/config.json'
       - 'content/editorial/live-release.json'
+      - 'scripts/editorial-*'
+      - 'scripts/sql/editorial-control*'
       - 'scripts/verify-editorial-live.mjs'
       - '.github/workflows/editorial-live.yml'
+      - 'package.json'
 
 permissions:
   contents: read
 
 concurrency:
-  group: editorial-live
+  group: editorial-live-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -45,47 +62,84 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpa2J5bXRyYmhyb2Z5c2drcXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NjQ0MjAsImV4cCI6MjA4ODI0MDQyMH0.SlgJoYwkD5GWeZ2mK-GihDvEWpt8noKWE8xulzSOqaU
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Choose the release to verify
+      - name: Validate reviewed sources, queue gates and verification regressions
+        run: npm run editorial:check
+      - name: Choose this publication's release
         id: release
+        if: github.event_name != 'pull_request'
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_COMMIT: ${{ github.event.before }}
+          ARTICLE_SLUGS: ${{ inputs.slugs }}
           UPDATE_SLUGS: ${{ inputs.update_slugs }}
         run: |
-          if [ -n "$UPDATE_SLUGS" ]; then
-            mkdir -p artifacts/editorial-live
-            node scripts/editorial-update.mjs release $(printf '%s' "$UPDATE_SLUGS" | tr ',' ' ') > artifacts/editorial-live/update-release.json
-            echo "path=artifacts/editorial-live/update-release.json" >> "$GITHUB_OUTPUT"
-          else
-            echo "path=content/editorial/live-release.json" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Check that the database holds the reviewed text
-        run: node scripts/verify-editorial-live.mjs --release="${{ steps.release.outputs.path }}" --database-only
-      - name: Start a production build after the database update
-        if: ${{ inputs.trigger_rebuild }}
+          node --input-type=module <<'JS'
+          import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          import { parseSlugs } from './scripts/editorial-release.mjs';
+          const { EVENT_NAME, BEFORE_COMMIT, ARTICLE_SLUGS, UPDATE_SLUGS } = process.env;
+          const manual = EVENT_NAME === 'workflow_dispatch';
+          if (manual && ARTICLE_SLUGS && UPDATE_SLUGS) throw new Error('Choose original slugs or manual update_slugs, not both');
+          let json;
+          if (manual && UPDATE_SLUGS) json = execFileSync(process.execPath, ['scripts/editorial-update.mjs', 'release', ...parseSlugs(UPDATE_SLUGS)], { encoding: 'utf8' });
+          else if (manual && ARTICLE_SLUGS) json = execFileSync(process.execPath, ['scripts/editorial-release.mjs', '--slugs=' + ARTICLE_SLUGS], { encoding: 'utf8' });
+          else if (manual) json = readFileSync('content/editorial/live-release.json', 'utf8');
+          else json = execFileSync(process.execPath, ['scripts/editorial-release.mjs', '--base=' + BEFORE_COMMIT], { encoding: 'utf8' });
+          const release = JSON.parse(json);
+          const selected = release.status !== 'skipped';
+          mkdirSync('artifacts/editorial-live', { recursive: true });
+          writeFileSync('artifacts/editorial-live/release.json', json);
+          appendFileSync(process.env.GITHUB_OUTPUT, `selected=${selected}\n`);
+          if (!selected) appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'No reviewed original article sources changed. Live verification was skipped; this run is not publication evidence. Manual update_slugs and legacy releases remain available through workflow_dispatch.\n');
+          JS
+      - name: Check that the database holds the reviewed version
+        if: steps.release.outputs.selected == 'true'
+        run: node scripts/verify-editorial-live.mjs --release=artifacts/editorial-live/release.json --database-only
+      - name: Start the existing production build after the database check
+        if: steps.release.outputs.selected == 'true' && inputs.trigger_rebuild
         env:
           DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
           if [ -z "$DEPLOY_HOOK" ]; then
-            echo "::error::VERCEL_DEPLOY_HOOK_URL saknas. Starta om produktionsbygget i Vercel och kör igen utan trigger_rebuild."
+            echo "::error::VERCEL_DEPLOY_HOOK_URL saknas. Starta produktionsbygget via befintlig drift och kör igen utan trigger_rebuild."
             exit 1
           fi
           curl -fsS -X POST "$DEPLOY_HOOK" > /dev/null
           echo "Produktionsbygget är startat."
       - name: Install isolated browser tooling
+        if: steps.release.outputs.selected == 'true'
         run: npm install --prefix "$RUNNER_TEMP/editorial-browser" --no-save --package-lock=false playwright@1.56.1
-      - run: '"$RUNNER_TEMP/editorial-browser/node_modules/.bin/playwright" install --with-deps chromium'
+      - name: Install Chromium
+        if: steps.release.outputs.selected == 'true'
+        run: '"$RUNNER_TEMP/editorial-browser/node_modules/.bin/playwright" install --with-deps chromium'
       - name: Wait for deployment and verify the real domain
+        if: steps.release.outputs.selected == 'true'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/editorial-browser/node_modules/playwright/index.mjs
-        run: node scripts/verify-editorial-live.mjs --release="${{ steps.release.outputs.path }}" --wait=900 --browser
-      - name: Preserve live report and screenshots
-        if: always()
+        run: node scripts/verify-editorial-live.mjs --release=artifacts/editorial-live/release.json --wait=900 --browser
+      - name: Write verification status
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+          const path = 'artifacts/editorial-live/report.json';
+          if (existsSync(path)) {
+            const report = JSON.parse(readFileSync(path, 'utf8'));
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Editorial verification\n\nStatus: **${report.status}**\n\nRelease: \`${report.release_id}\`\n\nSource commit: \`${report.source_commit || 'legacy manual manifest'}\`\n\n${report.errors.map(error => '- ' + error).join('\n')}\n`);
+          }
+          JS
+      - name: Preserve the exact release, live report and screenshots
+        if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: editorial-live-verification
           path: artifacts/editorial-live/
           if-no-files-found: warn
+          retention-days: 30

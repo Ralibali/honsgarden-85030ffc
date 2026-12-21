@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { clearPendingAuthDestination, rememberAuthDestination } from '@/lib/authDestination';
 
 const mocks = vi.hoisted(() => ({
   native: vi.fn(),
@@ -29,6 +30,8 @@ describe('Apple sign-in recovery', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.native.mockReturnValue(true);
+    sessionStorage.clear();
+    window.history.replaceState(null, '', '/login');
   });
 
   it('lets users cancel and try again without opening another login flow', async () => {
@@ -69,5 +72,17 @@ describe('Apple sign-in recovery', () => {
     expect(container).toBeEmptyDOMElement();
     expect(mocks.oauth).not.toHaveBeenCalled();
     expect(mocks.apple).not.toHaveBeenCalled();
+  });
+
+  it('keeps the original destination even when the auth listener consumes it before Apple returns', async () => {
+    rememberAuthDestination('/app/hens?create=hen');
+    mocks.apple.mockResolvedValue({ idToken: 'test-identity' });
+    mocks.exchange.mockImplementation(async () => {
+      clearPendingAuthDestination();
+      return { error: null };
+    });
+    render(<AppleAuthButton />);
+    fireEvent.click(screen.getByRole('button', { name: 'Fortsätt med Apple' }));
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/hens?create=hen'));
   });
 });

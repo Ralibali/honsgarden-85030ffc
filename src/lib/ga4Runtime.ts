@@ -1,3 +1,5 @@
+import { isShopPath } from './shop/privacy';
+import { isNativeIos } from './nativePlatform';
 import { parsePrivacyConsent } from './privacyConsent';
 /** GA4 transport. No Google requests or event buffering before statistics consent.
  * Enhanced measurement must be disabled in the stream: this owns SPA pageviews.
@@ -93,7 +95,7 @@ function campaignParameters(): Record<string, string> {
 }
 
 function canSend(): boolean {
-  return typeof window !== 'undefined' && !!config && allowed && config.hosts.includes(window.location.hostname) && /^G-[A-Z0-9]+$/.test(config.measurementId);
+  return typeof window !== 'undefined' && !isShopPath() && !!config && allowed && config.hosts.includes(window.location.hostname) && /^G-[A-Z0-9]+$/.test(config.measurementId);
 }
 
 export function sendAnalyticsEvent(name: string, options: EventOptions = {}): void {
@@ -173,7 +175,7 @@ export function setAnalyticsConsent(granted: boolean): void {
 }
 
 export function initGa4(next: Config): void {
-  if (typeof window === 'undefined' || config) return;
+  if (typeof window === 'undefined' || config || isNativeIos()) return;
   config = next;
   (window as AnalyticsWindow).analyticsEvent = sendAnalyticsEvent;
   command('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });

@@ -60,6 +60,13 @@ describe('public egg sale first-byte profiles', () => {
     expect(document.querySelector('#root form')).toBeNull();
   });
 
+  it('retains the full pickup location for longer names and generic descriptions', () => {
+    const [page] = pagesFor([listing({ title: 'Ägg från frigående höns', location: 'Strömsnäs, Högsby', description: 'Hämtning efter överenskommelse.' })]);
+    const document = parse(page.html);
+    expect(document.title).toBe('Ägg från frigående höns i Strömsnäs, Högsby | Hönsgården');
+    expect(content(document, 'meta[name="description"]')).toBe('Hämta ägg i Strömsnäs, Högsby. Hämtning efter överenskommelse.');
+  });
+
   it('escapes HTML, JSON script terminators, URL attributes and replacement-string dollar tokens', () => {
     const name = `Gården </title><script id="injected">alert(1)</script> $& $' $\``;
     const about = `Text </script><img src=x onerror="alert(2)"> $& $' $\``;
@@ -77,7 +84,7 @@ describe('public egg sale first-byte profiles', () => {
     expect(document.querySelector('#root img')?.getAttribute('src')).toBe(normalizedImage);
     const schema = JSON.parse(document.querySelector('#json-ld-prerendered')!.textContent!);
     expect(schema.name).toBe(name);
-    expect(schema.description).toBe(about);
+    expect(schema.description).toContain(about);
     expect(schema.primaryImageOfPage.url).toBe(normalizedImage);
     expect(document.querySelector('#json-ld-prerendered')?.textContent).not.toContain('</script>');
   });

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { api } from '@/lib/api';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { resetSignupTrackingForTests } from '@/lib/analytics';
 
@@ -22,7 +24,7 @@ vi.mock('@/lib/api', () => ({ api: { updateCoopSettings: vi.fn() } }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     rpc: vi.fn(),
-    auth: { resetPasswordForEmail: vi.fn() },
+    auth: { resetPasswordForEmail: vi.fn(), resend: vi.fn() },
   },
 }));
 vi.mock('@/components/GoogleAuthButton', () => ({
@@ -55,9 +57,17 @@ function renderLogin(path: string) {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/app" element={<p>Din hönsgård</p>} />
+        <Route path="/app/hens" element={<p>Flockdialogen</p>} />
+        <Route path="/app/dagbok" element={<p>Din dagbok</p>} />
       </Routes>
+      <LeaveLogin />
     </MemoryRouter>,
   );
+}
+
+function LeaveLogin() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate('/app/dagbok')}>Öppna annan vy</button>;
 }
 
 function signupCalls(plausible: ReturnType<typeof vi.fn>) {
@@ -70,6 +80,7 @@ describe('Login – Signup fires only when an account is created', () => {
   beforeEach(() => {
     resetSignupTrackingForTests();
     localStorage.clear();
+    sessionStorage.clear();
     login.mockReset();
     register.mockReset();
     plausible.mockReset();
@@ -77,6 +88,9 @@ describe('Login – Signup fires only when an account is created', () => {
     window.analyticsEvent = plausible;
     login.mockResolvedValue(undefined);
     register.mockResolvedValue({ user: newEmailUser(), session: null });
+    vi.mocked(supabase.auth.resetPasswordForEmail).mockReset().mockResolvedValue({ data: {}, error: null });
+    vi.mocked(supabase.auth.resend).mockReset().mockResolvedValue({ data: { user: null, session: null }, error: null });
+    vi.mocked(api.updateCoopSettings).mockReset();
   });
 
   afterEach(() => {
@@ -190,5 +204,53 @@ describe('Login – Signup fires only when an account is created', () => {
       expect(register).toHaveBeenCalledTimes(2);
     });
     expect(signupCalls(plausible)).toHaveLength(0);
+  });
+
+  it('returns an email login to its requested app page', async () => {
+    renderLogin('/login?mode=login&returnTo=%2Fapp%2Fhens%3Fcreate%3Dhen');
+    fireEvent.change(screen.getByLabelText('E-post'), { target: { value: 'ada@example.se' } });
+    fireEvent.change(screen.getByLabelText('Lösenord'), { target: { value: 'hemligt12' } });
+    fireEvent.click(screen.getByRole('button', { name: /Logga in/i }));
+    expect(await screen.findByText('Flockdialogen')).toBeInTheDocument();
+  });
+
+  it('does not navigate again when a legacy profile update finishes after leaving Login', async () => {
+    let complete!: () => void;
+    vi.mocked(api.updateCoopSettings).mockImplementation(() => new Promise(resolve => { complete = () => resolve({} as never); }));
+    localStorage.setItem('pending_postal_code', '12345');
+    renderLogin('/login?mode=login&returnTo=/app/hens');
+    fireEvent.change(screen.getByLabelText('E-post'), { target: { value: 'ada@example.se' } });
+    fireEvent.change(screen.getByLabelText('Lösenord'), { target: { value: 'hemligt12' } });
+    fireEvent.click(screen.getByRole('button', { name: /Logga in/i }));
+    await waitFor(() => expect(api.updateCoopSettings).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Öppna annan vy' }));
+    complete();
+    await waitFor(() => expect(localStorage.getItem('pending_postal_code')).toBeNull());
+    expect(screen.getByText('Din dagbok')).toBeInTheDocument();
+  });
+
+  it('keeps a failed password-link request visible and lets the form retry', async () => {
+    vi.mocked(supabase.auth.resetPasswordForEmail).mockResolvedValueOnce({ data: null, error: { message: 'Rejected' } } as never);
+    renderLogin('/login?mode=forgot');
+    const input = screen.getByLabelText('E-post');
+    fireEvent.change(input, { target: { value: 'ada@example.se' } });
+    expect(input).toHaveAttribute('required');
+    fireEvent.submit(input.closest('form')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Länken kunde inte skickas');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(input).toHaveValue('ada@example.se');
+    fireEvent.submit(input.closest('form')!);
+    expect(await screen.findByRole('status')).toHaveTextContent('Om adressen hör till ett konto');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it('only resends confirmation after an explicit form submission', async () => {
+    renderLogin('/login?mode=confirm');
+    expect(supabase.auth.resend).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('E-post'), { target: { value: 'ada@example.se' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Skicka bekräftelselänk' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Om adressen behöver bekräftas');
+    expect(supabase.auth.resend).toHaveBeenCalledWith({ type: 'signup', email: 'ada@example.se', options: { emailRedirectTo: 'https://honsgarden.se/auth/confirm' } });
   });
 });

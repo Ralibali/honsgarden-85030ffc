@@ -21,6 +21,7 @@ import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/lib/api';
 import PageHeader from '@/components/PageHeader';
+import QueryNotice from '@/components/QueryNotice';
 
 type ReminderType = 'vaccination' | 'deworming' | 'vet' | 'feed' | 'cleaning' | 'other';
 type ReminderStatus = 'upcoming' | 'overdue' | 'done' | 'archived';
@@ -82,10 +83,10 @@ export default function Reminders() {
   const [newFlockId, setNewFlockId] = useState<string>('none');
   const [newNotes, setNewNotes] = useState('');
 
-  const { data: hens = [] } = useQuery({ queryKey: ['hens'], queryFn: () => api.getHens(), staleTime: 60_000 });
-  const { data: flocks = [] } = useQuery({ queryKey: ['flocks'], queryFn: () => api.getFlocks(), staleTime: 60_000 });
+  const { data: hens = [], isLoading: hensLoading, isError: hensError, refetch: reloadHens } = useQuery({ queryKey: ['hens'], queryFn: () => api.getHens(), staleTime: 60_000 });
+  const { data: flocks = [], isLoading: flocksLoading, isError: flocksError, refetch: reloadFlocks } = useQuery({ queryKey: ['flocks'], queryFn: () => api.getFlocks(), staleTime: 60_000 });
 
-  const { data: reminders = [], isLoading } = useQuery<ReminderRow[]>({
+  const { data: reminders = [], isLoading, isError, refetch } = useQuery<ReminderRow[]>({
     queryKey: REMINDERS_QUERY_KEY,
     queryFn: () => fetchReminders<ReminderRow>(),
   });
@@ -220,7 +221,9 @@ export default function Reminders() {
     );
   };
 
-  if (isLoading) {
+  if (isError || hensError || flocksError) return <QueryNotice title="Kunde inte läsa dina påminnelser" onRetry={() => { void refetch(); void reloadHens(); void reloadFlocks(); }} />;
+
+  if (isLoading || hensLoading || flocksLoading) {
     return (
       <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6 animate-fade-in">
         <Skeleton className="h-10 w-52" />

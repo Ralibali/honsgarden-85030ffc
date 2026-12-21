@@ -16,13 +16,15 @@ export type AuroraStepKey = 'flock' | 'hens' | 'egg' | 'feed' | 'insights';
 export interface AuroraActivateInput {
   flocksCount: number;
   hensCount: number;
-  eggsCount: number;
+  /** Unika, giltiga kalenderdagar med en registrering, även uttryckliga nollor. */
+  loggedDaysCount: number;
   feedRecordsCount: number;
 }
 
 export interface AuroraStepStatus {
   key: AuroraStepKey;
   done: boolean;
+  optional?: boolean;
 }
 
 export interface AuroraActivateState {
@@ -39,20 +41,21 @@ export function computeAuroraActivateState(input: AuroraActivateInput): AuroraAc
   const steps: AuroraStepStatus[] = [
     { key: 'flock', done: input.flocksCount > 0 },
     { key: 'hens', done: input.hensCount > 0 },
-    { key: 'egg', done: input.eggsCount > 0 },
-    { key: 'feed', done: input.feedRecordsCount > 0 },
-    // "Insikter" kräver en veckas faktiska äggloggar — inget klick räknas.
-    { key: 'insights', done: input.eggsCount >= 7 },
+    { key: 'egg', done: input.loggedDaysCount > 0 },
+    // Sju rader samma dag är fortfarande bara en loggad dag.
+    { key: 'insights', done: input.loggedDaysCount >= 7 },
+    { key: 'feed', done: input.feedRecordsCount > 0, optional: true },
   ];
-  const doneCount = steps.filter((s) => s.done).length;
-  const totalSteps = steps.length;
+  const required = steps.filter((s) => !s.optional);
+  const doneCount = required.filter((s) => s.done).length;
+  const totalSteps = required.length;
   return {
     steps,
     doneCount,
     totalSteps,
     progress: Math.round((doneCount / totalSteps) * 100),
     allDone: doneCount === totalSteps,
-    nextStepKey: steps.find((s) => !s.done)?.key ?? null,
+    nextStepKey: required.find((s) => !s.done)?.key ?? null,
   };
 }
 

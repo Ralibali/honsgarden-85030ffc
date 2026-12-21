@@ -14,7 +14,7 @@ export function useSmartAffiliateCatalog(): SmartAffiliateProduct[] {
     queryFn: async () => {
       const { data: rows, error } = await supabase
         .from('affiliate_products')
-        .select('id, external_id, name, price, price_original, image_url, image_urls, product_url, affiliate_url, category, in_stock, is_active, description, short_description, specs, affiliate_advertisers(slug, name)')
+        .select('id, external_id, name, price, price_original, image_url, image_urls, product_url, affiliate_url, category, in_stock, is_active, last_scraped_at, description, short_description, specs, affiliate_advertisers(slug, name)')
         .eq('is_active', true)
         .eq('in_stock', true)
         .limit(1000);

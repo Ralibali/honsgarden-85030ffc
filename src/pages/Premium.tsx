@@ -272,9 +272,13 @@ export default function Premium() {
 
   const handleRestorePurchases = async () => {
     if (!nativeBilling) return;
+    if (nativeIos && !user?.id) {
+      toast({ title: t('toasts.login_required_title'), description: t('toasts.login_required_desc'), variant: 'destructive' });
+      return;
+    }
     setRestoring(true);
     try {
-      const jwsList = await (nativeIos ? restoreStoreKitTransactions() : restoreGooglePlayTransactions());
+      const jwsList = await (nativeIos ? restoreStoreKitTransactions(user?.id ?? '') : restoreGooglePlayTransactions());
       if (jwsList.length === 0) {
         await refreshSubscription();
         toast({

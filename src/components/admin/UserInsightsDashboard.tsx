@@ -12,6 +12,7 @@ import {
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import QueryNotice from '@/components/QueryNotice';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   BarChart, Bar, Cell, PieChart, Pie
@@ -34,93 +35,108 @@ export default function UserInsightsDashboard() {
   const [healthCheckResult, setHealthCheckResult] = useState<any>(null);
 
   // Fetch all users with profiles
-  const { data: profiles = [], isLoading: profilesLoading } = useQuery({
+  const profilesQuery = useQuery({
     queryKey: ['insights-profiles'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .select('user_id, display_name, email, created_at, subscription_status, premium_expires_at, is_lifetime_premium');
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
   // Fetch egg logs (all users - admin RLS)
-  const { data: eggLogs = [], isLoading: eggsLoading } = useQuery({
+  const eggsQuery = useQuery({
     queryKey: ['insights-eggs'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('egg_logs')
         .select('user_id, date, count, created_at')
         .order('date', { ascending: false })
         .limit(1000);
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
   // Fetch hens (all users)
-  const { data: hens = [] } = useQuery({
+  const hensQuery = useQuery({
     queryKey: ['insights-hens'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('hens')
         .select('user_id, created_at, is_active');
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
   // Fetch chore completions
-  const { data: choreCompletions = [] } = useQuery({
+  const choresQuery = useQuery({
     queryKey: ['insights-chores'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('chore_completions')
         .select('user_id, completed_date')
         .order('completed_date', { ascending: false })
         .limit(1000);
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
   // Fetch page views for usage patterns
-  const { data: pageViews = [] } = useQuery({
+  const pageViewsQuery = useQuery({
     queryKey: ['insights-pageviews'],
     queryFn: async () => {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('page_views')
         .select('path, user_id, created_at, session_id')
         .gte('created_at', thirtyDaysAgo.toISOString())
         .order('created_at', { ascending: true });
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
   // Fetch transactions
-  const { data: transactions = [] } = useQuery({
+  const transactionsQuery = useQuery({
     queryKey: ['insights-transactions'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('transactions')
         .select('user_id, date, type')
         .limit(1000);
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
   // Fetch feed records
-  const { data: feedRecords = [] } = useQuery({
+  const feedQuery = useQuery({
     queryKey: ['insights-feed'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('feed_records')
         .select('user_id, date')
         .limit(1000);
+      if (error) throw error;
       return (data || []) as any[];
     },
   });
 
-  const isLoading = profilesLoading || eggsLoading;
+  const { data: profiles = [] } = profilesQuery;
+  const { data: eggLogs = [] } = eggsQuery;
+  const { data: hens = [] } = hensQuery;
+  const { data: choreCompletions = [] } = choresQuery;
+  const { data: pageViews = [] } = pageViewsQuery;
+  const { data: transactions = [] } = transactionsQuery;
+  const { data: feedRecords = [] } = feedQuery;
+  const queries = [profilesQuery, eggsQuery, hensQuery, choresQuery, pageViewsQuery, transactionsQuery, feedQuery];
+  const isLoading = queries.some(query => query.isLoading);
 
   // ==================== COMPUTED INSIGHTS ====================
 
@@ -329,6 +345,7 @@ export default function UserInsightsDashboard() {
     onSuccess: (tips) => setAiTips(tips),
   });
 
+  if (queries.some(query => query.isError)) return <QueryNotice title="Kunde inte läsa användarinsikterna" onRetry={() => { queries.forEach(query => { void query.refetch(); }); }} />;
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -340,7 +357,7 @@ export default function UserInsightsDashboard() {
     );
   }
 
-  if (!insights) return null;
+  if (!insights) return <p role="status" className="text-sm text-muted-foreground text-center py-8">Inga användare att visa ännu.</p>;
 
   const statusColors = {
     active: 'bg-green-500',

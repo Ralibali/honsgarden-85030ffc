@@ -113,9 +113,9 @@ describe('vercel.json sync', () => {
     expect(vercel.redirects).toEqual(buildVercelRedirects());
   });
 
-  it('rewrites only ever target /index.html', () => {
+  it('routes the pricing page to its own document and the remaining routes to the app shell', () => {
     for (const rewrite of vercel.rewrites) {
-      expect(rewrite.destination).toBe('/index.html');
+      expect(rewrite.destination).toBe(rewrite.source === '/priser' ? '/priser/index.html' : '/index.html');
     }
   });
 

@@ -70,7 +70,7 @@ export function PremiumGate({ children, feature, featureKey, blur = true, soft =
     <div className="relative">
       {/* Blurred preview */}
       {blur && (
-        <div className="pointer-events-none select-none" aria-hidden="true">
+        <div className="pointer-events-none select-none" aria-hidden="true" {...({ inert: '' } as any)}>
           <div className="blur-[6px] opacity-50 saturate-50">
             {children}
           </div>

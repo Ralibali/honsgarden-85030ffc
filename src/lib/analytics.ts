@@ -22,9 +22,11 @@ export type AnalyticsSource =
   | 'quick_log_card'
   | 'signup_form'
   | 'landing_hero'
+  | 'landing_preview'
   | 'landing_navbar'
   | 'landing_final_cta'
   | 'demo_banner'
+  | 'month_recap_share'
   | 'onboarding'
   | 'hens_page'
   | 'blog_header'
@@ -50,6 +52,7 @@ export type AnalyticsAuthMode = 'login' | 'register';
 export type AnalyticsDemoFeature =
   | 'diary'
   | 'egg_log'
+  | 'egg_sales'
   | 'hens'
   | 'calendar'
   | 'marketplace'
@@ -70,6 +73,7 @@ export type AnalyticsOnboardingStep =
   | 'flock_created'
   | 'first_hen'
   | 'first_egg'
+  | 'first_log_day'
   | 'feed_recorded'
   | 'insights_ready'
   | 'reminder_offered'
@@ -159,9 +163,11 @@ export type AnalyticsEventMap = {
   };
   'Demo Feature Used': {
     feature?: AnalyticsDemoFeature;
+    source?: AnalyticsSource;
   };
   'Demo To Signup': {
     feature?: AnalyticsDemoFeature;
+    source?: AnalyticsSource;
   };
   'First Hen Added': {
     source?: AnalyticsSource;
@@ -198,6 +204,9 @@ export type AnalyticsEventMap = {
   };
   'Referral Link Shared': Record<string, never>;
   'Referral Signup': Record<string, never>;
+  'Recap Share Opened': { example: 'yes' | 'no' };
+  'Recap Exported': { method: 'native_image' | 'native_text' | 'download'; example: 'yes' | 'no' };
+  'Recap Link Copied': { example: 'yes' | 'no' };
   'Marketplace Listing Created': Record<string, never>;
   'Marketplace Contact Clicked': Record<string, never>;
   'Egg Sale Shared': { method: 'native' | 'link' | 'text' | 'qr' };
@@ -435,9 +444,11 @@ export const ANALYTICS_SOURCES = [
   'quick_log_card',
   'signup_form',
   'landing_hero',
+  'landing_preview',
   'landing_navbar',
   'landing_final_cta',
   'demo_banner',
+  'month_recap_share',
   'onboarding',
   'hens_page',
   'blog_header',

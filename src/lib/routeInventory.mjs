@@ -99,6 +99,7 @@ export const STATIC_PUBLIC_ROUTES = [
   '/butik/tack',
   '/butik/villkor',
   '/butik/angra',
+  '/butik/integritet',
 ];
 
 /**
@@ -124,6 +125,7 @@ export const DYNAMIC_PUBLIC_ROUTES = [
   { pattern: '/blogg/:slug', example: '/blogg/bast-honsras-sverige', note: 'prerendered when published; bogus slug → client 404' },
   { pattern: '/marknad/k/:kategori', example: '/marknad/k/agg', note: 'marketplace category' },
   { pattern: '/marknad/:slug', example: '/marknad/agg-fran-hogsby', note: 'listing detail' },
+  { pattern: '/butik/vara/:sku', example: '/butik/vara/EXEMPEL-1', note: 'shop variant' },
   { pattern: '/butik/:slug', example: '/butik/honsnat-25m', note: 'shop product' },
 ];
 
@@ -193,7 +195,8 @@ export function buildVercelRewrites() {
   const rewrites = [];
   for (const route of STATIC_PUBLIC_ROUTES) {
     if (route === '/') continue; // served from dist/index.html by the filesystem
-    rewrites.push({ source: route, destination: '/index.html' });
+    const destination = route === '/priser' ? '/priser/index.html' : '/index.html';
+    rewrites.push({ source: route, destination });
   }
   for (const route of DYNAMIC_PUBLIC_ROUTES) {
     // Retired paths fall through to the host's real filesystem 404.

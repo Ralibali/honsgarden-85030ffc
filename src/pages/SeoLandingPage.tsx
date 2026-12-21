@@ -25,8 +25,10 @@ interface LandingPageData {
   intro: string;
   primaryCta: string;
   secondaryCta: string;
+  signupNote?: string;
   heroBullets: string[];
   sections: { title: string; body: string; bullets?: string[] }[];
+  editorialHtml?: string;
   practicalTips: string[];
   faq: { q: string; a: string }[];
 }
@@ -97,6 +99,9 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
                   <a href={page.secondaryCta.includes('foder') ? '/foderkostnad-hons' : page.secondaryCta.includes('ägg') || page.secondaryCta.includes('äggloggen') ? '/agglogg' : page.secondaryCta.includes('hönskalender') ? '/honskalender' : '/app-for-honsagare'}>{page.secondaryCta}</a>
                 </Button>
               </div>
+              {page.signupNote && <p className="mb-5 text-sm text-muted-foreground">
+                {page.signupNote} <a className="underline" href="/priser">Se vad Plus kostar</a>.
+              </p>}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {page.heroBullets.map((bullet) => (
                   <div key={bullet} className="flex items-start gap-2 rounded-xl bg-background/70 border border-border/50 p-3 text-sm text-foreground">
@@ -130,8 +135,11 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
         </div>
       </section>
       {pageKey === 'foderkostnad-hons' && <FeedCostCalculator />}
+      {page.editorialHtml && (
+        <article className="container max-w-3xl mx-auto px-5 sm:px-6 py-10 sm:py-14 space-y-5 leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: page.editorialHtml }} />
+      )}
 
-      <section className="py-14 sm:py-20 bg-background">
+      {page.sections.length > 0 && <section className="py-14 sm:py-20 bg-background">
         <div className="container max-w-5xl mx-auto px-5 sm:px-6 space-y-5">
           {page.sections.map((section, index) => (
             <motion.article key={section.title} {...fadeUp(index * 0.06)} className="rounded-3xl border border-border bg-card p-5 sm:p-7 shadow-sm">
@@ -147,7 +155,7 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
             </motion.article>
           ))}
         </div>
-      </section>
+      </section>}
 
       <section className="py-14 sm:py-20" style={{ background: 'linear-gradient(180deg, hsl(var(--secondary)/0.25), hsl(var(--background)))' }}>
         <div className="container max-w-5xl mx-auto px-5 sm:px-6">

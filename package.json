@@ -34,7 +34,9 @@
     "audit:urls": "node scripts/audit-urls.mjs",
     "audit:urls:check": "node scripts/audit-urls.mjs --check",
     "audit:perf:check": "node scripts/perf-budget.mjs --check",
-    "editorial:check": "node scripts/editorial-publisher.mjs check && node --test scripts/editorial-publisher.test.mjs && node scripts/editorial-update.mjs check && node --test scripts/editorial-update.test.mjs"
+    "editorial:check": "node scripts/editorial-publisher.mjs check && node scripts/editorial-update.mjs check && node --test scripts/editorial-publisher.test.mjs scripts/editorial-update.test.mjs scripts/editorial-release.test.mjs scripts/editorial-live-checks.test.mjs scripts/editorial-control.test.mjs scripts/sql/editorial-control.test.mjs",
+    "editorial:release": "node scripts/editorial-release.mjs",
+    "editorial:verify": "node scripts/verify-editorial-live.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.3",
@@ -129,6 +131,8 @@
     "@capacitor/cli": "^8.4.3",
     "@electric-sql/pglite": "0.5.8",
     "@eslint/js": "^9.32.0",
+    "@lovable.dev/vite-plugin-dev-server-bridge": "^1.0.2",
+    "@lovable.dev/vite-plugin-hmr-gate": "^1.8.3",
     "@tailwindcss/typography": "^0.5.16",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.0.0",

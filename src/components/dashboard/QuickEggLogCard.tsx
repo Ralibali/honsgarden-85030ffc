@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { getUserId } from '@/lib/farmScope';
 import { Plus, Minus, Loader2, Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -11,6 +11,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { saveEggLog } from '@/lib/saveEggLog';
 import { eggLogReceipt } from '@/lib/eggLogReceipt';
 import { invalidateEggQueries } from '@/lib/eggQueryCache';
+import { ShellEgg } from '@/components/eggs/ShellEgg';
+import { DashboardEggCarton } from './DashboardEggCarton';
 import './quick-egg-log.css';
 
 export interface FlockHen {
@@ -18,13 +20,17 @@ export interface FlockHen {
   name: string;
   image_url?: string | null;
   hen_type?: string | null;
+  shell_color?: string | null;
 }
 
 interface Props {
   todayEggs: number;
   /** Egna positiva registreringar, senast först. Lokala rader får ha pending-id. */
   todayEggRowIds: string[];
+  todayEggEntries: EggLog[];
   loggedToday?: boolean;
+  loggedDaysCount?: number;
+  demo?: boolean;
   allowZeroDay?: boolean;
   hens?: FlockHen[];
   todayByHen?: Record<string, number>;
@@ -38,23 +44,30 @@ interface LocalEgg {
   henId?: string;
   /** Satt efter varaktig lagring. Props kan då identifiera och ta över exakt denna rad. */
   rowId?: string;
+  shellColor?: string;
+  savedEntry?: EggLog;
 }
 
 type SaveNotice = 'saved' | 'offline' | 'error' | null;
-const CARTON_ROW = 6;
 const REFRESH_DELAY_MS = 1200;
 const NO_HEN_COUNTS: Record<string, number> = {};
 
 export default function QuickEggLogCard({
   todayEggs,
   todayEggRowIds,
+  todayEggEntries,
   loggedToday = todayEggs > 0,
+  loggedDaysCount = 0,
+  demo = false,
   allowZeroDay = false,
   hens = [],
   todayByHen = NO_HEN_COUNTS,
   yesterdayEggs,
 }: Props) {
   const queryClient = useQueryClient();
+  const location = useLocation();
+  const demoDiaryLink = new URLSearchParams(location.search).get('source') === 'month_recap_share'
+    ? '/demo?view=diary&source=month_recap_share' : '/demo?view=diary';
   const { user } = useAuth();
   const ownerId = user?.id;
   const activeOwner = useRef(ownerId);
@@ -112,8 +125,13 @@ export default function QuickEggLogCard({
     }, REFRESH_DELAY_MS);
   };
 
-  async function persist(countToSave: number, entryDate: string, henId?: string) {
-    const entry = { date: entryDate, count: countToSave, analytics_source: 'quick_log_card' as const, ...(henId ? { hen_id: henId } : {}) };
+  async function persist(countToSave: number, entryDate: string, henId?: string, shellColor?: string) {
+    // Capture the hen's color now, so an offline retry keeps the original shade.
+    const entry = {
+      date: entryDate, count: countToSave, analytics_source: 'quick_log_card' as const,
+      ...(henId ? { hen_id: henId } : {}),
+      ...(shellColor && countToSave > 0 ? { shell_colors: { [shellColor]: countToSave } } : {}),
+    };
     const result = await saveEggLog(ownerId, entry, api.createEggRecord);
     const offline = '__offline' in result;
     const row: EggLog & { pending?: boolean } = offline ? {
@@ -130,10 +148,10 @@ export default function QuickEggLogCard({
     } : result;
     if (!row?.id) throw new Error('Registreringen kunde inte bekräftas. Ladda om och kontrollera antalet.');
     let rowId = row.id;
-    if (activeOwner.current !== ownerId) return { rowId, offline, ownerId, date: entryDate };
+    if (activeOwner.current !== ownerId) return { rowId, row, offline, ownerId, date: entryDate };
     await queryClient.cancelQueries({ queryKey: ['eggs'] });
     const sessionOwner = mounted.current || ownerId === 'demo-user' ? activeOwner.current : await getUserId().catch(() => undefined);
-    if (sessionOwner !== ownerId || activeOwner.current !== ownerId) return { rowId, offline, ownerId, date: entryDate };
+    if (sessionOwner !== ownerId || activeOwner.current !== ownerId) return { rowId, row, offline, ownerId, date: entryDate };
     queryClient.setQueryData<EggLog[]>(['eggs'], old => {
       const existing = old?.find(egg => egg.id === row.id || (row.client_id && egg.client_id === row.client_id));
       if (existing) {
@@ -144,18 +162,19 @@ export default function QuickEggLogCard({
       return [row, ...(old ?? [])];
     });
     if (!offline) scheduleRefresh();
-    return { rowId, offline, ownerId, date: entryDate };
+    return { rowId, row, offline, ownerId, date: entryDate };
   }
 
   const logEgg = (henId?: string) => {
     hapticTap();
     const operationId = ++nextOperation.current;
     const entryDate = todayLocal();
-    setLocalEggs(current => [...current, { operationId, date: entryDate, henId }]);
+    const shellColor = henId ? (hens.find(hen => hen.id === henId)?.shell_color || 'unknown') : undefined;
+    setLocalEggs(current => [...current, { operationId, date: entryDate, henId, shellColor }]);
     setSaveNotice(null);
-    void persist(1, entryDate, henId).then(({ rowId, offline }) => {
+    void persist(1, entryDate, henId, shellColor).then(({ rowId, row, offline }) => {
       if (activeOwner.current !== ownerId) return;
-      setLocalEggs(current => current.map(egg => egg.operationId === operationId ? { ...egg, rowId } : egg));
+      setLocalEggs(current => current.map(egg => egg.operationId === operationId ? { ...egg, rowId, savedEntry: row } : egg));
       if (entryDate === todayLocal()) setSaveNotice(offline ? 'offline' : 'saved');
     }).catch((error: Error) => {
       if (activeOwner.current !== ownerId) return;
@@ -203,8 +222,15 @@ export default function QuickEggLogCard({
   const busy = logZero.isPending || removeOne.isPending;
   const disableMinus = busy || unreceived.length > 0 || todayEggs === 0 || !todayEggRowIds.some(id => !/^(pending|temp)-/.test(id));
   const recorded = loggedToday || zeroRecorded === date;
-  const slots = count <= CARTON_ROW ? CARTON_ROW : CARTON_ROW * 2;
-  const overflow = Math.max(0, count - slots);
+  const cartonEntries: EggLog[] = [
+    ...unreceived.map(egg => egg.savedEntry ?? {
+      id: `temp-${egg.operationId}`, user_id: ownerId ?? '', client_id: null,
+      date: egg.date, count: 1, hen_id: egg.henId ?? null,
+      shell_colors: egg.shellColor ? { [egg.shellColor]: 1 } : null,
+      flock_id: null, notes: null, weather: null, created_at: '',
+    }),
+    ...todayEggEntries.filter(egg => egg.date === date),
+  ];
   const layingHens = hens.filter(hen => hen.hen_type !== 'rooster');
   let status = yesterdayEggs === undefined ? '' : `${yesterdayEggs} ägg i går`;
   if (recorded && count === 0) status = 'Äggfri dag registrerad';
@@ -216,6 +242,10 @@ export default function QuickEggLogCard({
   if (saveNotice === 'error') status = 'Sparandet misslyckades';
   if (pending > 0 || logZero.isPending) status = 'Sparar …';
   if (removeOne.isPending) status = 'Uppdaterar antalet …';
+  const savedHere = pending === 0 && !busy && (saveNotice === 'saved' || saveNotice === 'offline');
+  // Props tar över den nya dagen när cacheuppdateringen kommer. Flera snabba
+  // registreringar samma dag får aldrig ge flera framstegsdagar.
+  const progressDays = Math.max(1, loggedDaysCount + (savedHere && !loggedToday ? 1 : 0));
 
   return (
     <section className="quick-egg-log" aria-labelledby="quick-eggs-heading">
@@ -240,14 +270,7 @@ export default function QuickEggLogCard({
           <Plus aria-hidden="true" /><span>Logga ägg</span>
         </button>
       </div>
-      <div className="quick-egg-log__carton" data-testid="egg-carton" aria-hidden="true">
-        <div className="quick-egg-log__tray">
-          {Array.from({ length: slots }, (_, index) => (
-            <span key={`${index}-${index < count}`} className={`quick-egg-log__slot ${index < count ? 'is-filled' : ''}`} />
-          ))}
-        </div>
-        {overflow > 0 && <span className="quick-egg-log__more">+{overflow}</span>}
-      </div>
+      <DashboardEggCarton key={`${ownerId}-${date}`} entries={cartonEntries} hens={hens} ownerId={ownerId} date={date} busy={busy} />
       {layingHens.length > 0 && (
         <ul className="quick-egg-log__hens" aria-label="Logga ägg per höna">
           {layingHens.map(hen => {
@@ -259,6 +282,7 @@ export default function QuickEggLogCard({
                     {hen.image_url ? <img src={hen.image_url} alt="" loading="lazy" /> : hen.name.trim().charAt(0).toLocaleUpperCase('sv-SE')}
                   </span>
                   <span>{hen.name}</span>
+                  {hen.shell_color && <ShellEgg shade={hen.shell_color} size={19} />}
                   <span className="quick-egg-log__hen-count" aria-hidden="true">{laid > 0 ? laid : '+'}</span>
                 </button>
               </li>
@@ -269,6 +293,18 @@ export default function QuickEggLogCard({
       <p className="quick-egg-log__status" role="status" aria-atomic="true" data-testid="egg-save-status">
         {pending === 0 && saveNotice && saveNotice !== 'error' && <Check size={15} aria-hidden="true" />}{status}
       </p>
+      {savedHere && (
+        <div className="mb-3 border-t pt-3 text-[13px] leading-relaxed" data-testid="egg-next-step">
+          <p className="m-0 text-muted-foreground">{demo
+            ? 'Det här är exempeldata. Din egen flock får en egen historik.'
+            : progressDays === 1
+              ? 'Din första dag är registrerad. Fortsätt här nästa gång du kontrollerar flocken.'
+              : `${progressDays} dagar har en registrering. Även dagar med 0 ägg räknas.`}</p>
+          <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to={demo ? demoDiaryLink : '/app/dagbok'}>
+            {demo ? 'Prova dagboken' : 'Skriv en rad i dagboken'}
+          </Link>
+        </div>
+      )}
       <footer className="quick-egg-log__footer">
         {allowZeroDay && count === 0 && !recorded && (
           <button type="button" disabled={busy} onClick={() => {

@@ -2,7 +2,7 @@ import React from 'react';
 import { useAffiliateProducts } from '@/hooks/useAffiliateProducts';
 import type { AffiliateProduct } from '@/data/affiliateProducts';
 import { AFFILIATE_ENABLED } from '@/lib/featureFlags';
-import { trackAffiliateClick } from '@/lib/affiliateTracking';
+import AffiliateLink from '@/components/AffiliateLink';
 import { trackClick } from '@/hooks/useTracking';
 import { useCommerceTipsEnabled } from '@/hooks/useCommerceTipsEnabled';
 import { useShowAds } from '@/hooks/useShowAds';
@@ -18,6 +18,9 @@ interface Props {
 const ADVERTISER_LABEL: Record<string, string> = {
   'p-lindberg': 'P. Lindberg',
   bonden: 'Bonden.se',
+  vetapotek: 'VetApotek',
+  firstvet: 'FirstVet',
+  outl1: 'Outl1',
 };
 
 export default function AffiliateProductStrip({ category, title, limit = 3 }: Props) {
@@ -39,12 +42,6 @@ export default function AffiliateProductStrip({ category, title, limit = 3 }: Pr
 
   const handleClick = (p: AffiliateProduct) => {
     try {
-      trackAffiliateClick({
-        product_id: p.id,
-        advertiser: p.advertiser,
-        source: 'app_widget',
-        href: p.trackingUrl,
-      });
       trackClick('affiliate_click', {
         elementId: p.id,
         elementText: p.name,
@@ -70,9 +67,12 @@ export default function AffiliateProductStrip({ category, title, limit = 3 }: Pr
             !Number.isNaN(p.priceOriginal) &&
             p.priceOriginal > 0;
           return (
-            <a
+            <AffiliateLink
               key={p.id}
               href={p.trackingUrl}
+              productId={p.id}
+              advertiser={p.advertiser}
+              source="app_widget"
               target="_blank"
               rel="sponsored noopener"
               onClick={() => handleClick(p)}
@@ -91,7 +91,7 @@ export default function AffiliateProductStrip({ category, title, limit = 3 }: Pr
                   {p.name}
                 </p>
                 <div className="mt-auto flex items-baseline gap-1.5">
-                  <span className="stat-number text-sm text-primary">{p.price}</span>
+                  <span className="stat-number text-sm text-primary">{p.price || 'Se aktuellt pris'}</span>
                   {onSale && (
                     <span className="text-[10px] line-through text-muted-foreground">
                       {p.priceOriginal} kr
@@ -102,7 +102,7 @@ export default function AffiliateProductStrip({ category, title, limit = 3 }: Pr
                   {ADVERTISER_LABEL[p.advertiser] ?? p.advertiser}
                 </p>
               </div>
-            </a>
+            </AffiliateLink>
           );
         })}
       </div>

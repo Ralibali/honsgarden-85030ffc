@@ -14,8 +14,8 @@ export const PERF_BUDGETS = {
   vendorJsGzipKb: 130,
   /** UI-chunk (gzip, KB). Nuläge ~71. */
   uiChunkGzipKb: 85,
-  /** CSS totalt (gzip, KB). Nuläge ~50. */
-  cssGzipKb: 60,
+  /** Mobilstartsida 2026-12-10: 63 KB. Beslut/mätning: docs/JUICE_MOBILE_HOME_REVIEW_2026-12-10.md. */
+  cssGzipKb: 63,
   /** Största enskilda chunk, rå (KB) — fångar att lazy-gränser brister. */
   largestChunkRawKb: 700,
   /** Initial laddning: entry + vendor + ui + css (gzip, KB). Nuläge ~405. */

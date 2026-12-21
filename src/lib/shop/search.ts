@@ -1,5 +1,7 @@
 /** Local relevance for the small shop catalog; no query logging or remote index. */
 export interface SearchProduct {
+  sku?: string;
+  variant?: string;
   name: string;
   category: string | null;
   description: string;
@@ -41,7 +43,8 @@ function matchQuality(field: string, token: string): number {
 export function shopRelevance(product: SearchProduct, query: string): number {
   const normalized = normalizeShopText(query);
   if (!normalized) return 0;
-  const fields = [product.name, product.category ?? '', product.description].map(normalizeShopText);
+  if (product.sku && normalizeShopText(product.sku) === normalized) return 4000;
+  const fields = [[product.name, product.variant, product.sku].filter(Boolean).join(" "), product.category ?? '', product.description].map(normalizeShopText);
   let weakestField = 3;
   let quality = 0;
   for (const token of new Set(normalized.split(' '))) {
@@ -50,7 +53,7 @@ export function shopRelevance(product: SearchProduct, query: string): number {
     weakestField = Math.max(weakestField === 3 ? fieldIndex : weakestField, fieldIndex);
     quality += matchQuality(fields[fieldIndex], token);
   }
-  const exactName = fields[0] === normalized;
+  const exactName = normalizeShopText(product.name) === normalized;
   return (3 - weakestField) * 1000 + (exactName ? 500 : 0) + Math.min(quality, 99);
 }
 

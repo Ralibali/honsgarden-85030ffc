@@ -19,10 +19,23 @@ const required = [
   "dist/honsraser-lista/index.html",
   "dist/salja-agg/index.html",
   "dist/demo/index.html",
+  "dist/integritet/index.html",
+  "dist/terms/index.html",
 ];
 
 for (const file of required) {
   if (!existsSync(file)) throw new Error(`SEO-build saknar ${file}`);
+}
+
+// Both URLs are used by App Store Connect and must work before the SPA boots.
+for (const [route, heading] of [['integritet', 'Integritetspolicy'], ['terms', 'Användarvillkor']]) {
+  const html = readFileSync(`dist/${route}/index.html`, 'utf8');
+  const body = extractRootInnerHtml(html);
+  if (extractH1Texts(body)[0] !== heading || !body.includes('Personuppgiftsansvarig') ||
+      !body.includes('mailto:info@auroramedia.se') || !html.includes('name="robots" content="noindex') ||
+      !html.includes(`rel="canonical" href="https://honsgarden.se/${route}"`)) {
+    throw new Error(`Fel innehåll eller metadata för /${route} utan JavaScript`);
+  }
 }
 
 const sitemap = readFileSync("dist/sitemap.xml", "utf8");
@@ -121,6 +134,15 @@ function attr(html, pattern, label) {
 
 const saljaAggSeo = parseSaljaAggUseSeo();
 const saljaAggHtml = readFileSync("dist/salja-agg/index.html", "utf8");
+const saljaAggBody = extractRootInnerHtml(saljaAggHtml);
+const saljaAggHeadings = extractH1Texts(saljaAggBody);
+if (saljaAggHeadings.length !== 1 || !saljaAggHeadings[0].includes("Sälj ägg") ||
+    !saljaAggBody.includes("Dela länken till säljsidan") ||
+    !saljaAggBody.includes("Köparen bokar förpackningar på säljsidan") ||
+    !saljaAggBody.includes("Kontrollera i din bank eller Swish") ||
+    !saljaAggBody.includes('href="/login?mode=register"')) {
+  throw new Error("/salja-agg saknar synlig bokningsguide, betalningskontroll eller registreringslänk före JavaScript");
+}
 const saljaAggTitle = attr(saljaAggHtml, /<title>([\s\S]*?)<\/title>/i, "title");
 const saljaAggDescription = attr(saljaAggHtml, /<meta name="description" content="([^"]*)"/i, "meta description");
 const saljaAggOgTitle = attr(saljaAggHtml, /<meta property="og:title" content="([^"]*)"/i, "og:title");
@@ -186,11 +208,36 @@ for (const page of Object.values(SEO_LANDING_PAGES)) {
   if (extractH1Texts(html).length !== 1) throw new Error(`Dubbla H1 för ${page.path}`);
   if ((html.match(/<main\b/gi) || []).length !== 1) throw new Error(`Fel antal main för ${page.path}`);
   if (!html.includes(`rel="canonical" href="https://honsgarden.se${page.path}"`)) throw new Error(`Fel canonical för ${page.path}`);
-  if (!html.includes(escapeHtml(page.sections[0].body))) throw new Error(`Sakinnehåll saknas för ${page.path}`);
+  if (page.path === '/foderkostnad-hons') {
+    // The full approved article and the existing calculator must both ship in initial HTML.
+    if (!page.editorialHtml || !html.includes(page.editorialHtml)
+      || !html.includes('Antal värphönor') || !html.includes('Säckens vikt')
+      || !html.includes('1,73 kronor per ägg') || !html.includes('Börja med nästa säck och nästa äggkorg')
+      || !html.includes('href="/agglogg"') || !html.includes('<table')) {
+      throw new Error(`Guide eller kalkylator saknas för ${page.path}`);
+    }
+  } else if (!html.includes(escapeHtml(page.sections[0].body))) {
+    throw new Error(`Sakinnehåll saknas för ${page.path}`);
+  }
 }
 // These pages must be useful on the first response, including with JavaScript disabled.
 const readPage = (path) => readFileSync('dist' + path + '/index.html', 'utf8');
 const hasCanonical = (html, path) => html.includes('rel="canonical" href="https://honsgarden.se' + path + '"');
+const breedHub = readPage('/honsraser-lista');
+const directory = breedHub.match(/<h2[^>]*id="rasguider-a-o"[\s\S]*?<\/section>/i)?.[0] ?? '';
+const breedRoutes = readdirSync('dist/honsraser', { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && existsSync('dist/honsraser/' + entry.name + '/index.html'))
+  .map(entry => '/honsraser/' + entry.name);
+const directoryPaths = [...directory.matchAll(/href="(\/honsraser\/[^"#?]+)"/g)].map(match => match[1]);
+if (!hasCanonical(breedHub, '/honsraser-lista') || extractH1Texts(breedHub).length !== 1
+  || !extractTitle(breedHub).startsWith('Hönsraser A–Ö – lista')
+  || !breedHub.includes('name="robots" content="index, follow')
+  || !directory.includes('id="rasgrupp-A"') || !directory.includes('id="rasgrupp-Ö"')
+  || directoryPaths.length !== new Set(directoryPaths).size
+  || JSON.stringify([...directoryPaths].sort()) !== JSON.stringify(breedRoutes.sort())
+  || !directoryPaths.every(path => sitemap.includes('<loc>https://honsgarden.se' + path + '</loc>'))) {
+  throw new Error('A–Ö-registret saknar länkbara eller indexerbara rassidor i första HTML-svaret');
+}
 for (const slug of ['orpington', 'sussex', 'skansk-blommehona', 'hedemorahona', 'araucana', 'maran', 'brahma']) {
   const path = '/honsraser/' + slug;
   const html = readPage(path);

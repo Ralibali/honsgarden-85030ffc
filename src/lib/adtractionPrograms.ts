@@ -25,10 +25,10 @@ export const FIRSTVET_AD_ID = '1615741779';
 export const OUTL1_AD_ID = '1728546059';
 
 /**
- * Bonden deeplink / product-feed `a=` already used in-repo with `url=`
- * (`affiliateProducts.ts`). Banner-only IDs (1960530789 / 0731 / 0630) have no `url=`.
+ * Bonden text/deep-link material verified with Adtraction on 2026-12-10.
+ * Product feeds legitimately use a different material id (1960530621).
  */
-export const BONDEN_AD_ID = '1960530621';
+export const BONDEN_AD_ID = '1960530620';
 
 export const PLINDBERG_REWRITE_SLUGS = [
   'bygga-honshus',
@@ -105,6 +105,8 @@ export type ShopMerchant = 'p-lindberg' | 'vetapotek' | 'wexthuset' | 'firstvet'
 
 export type ShopProgram = {
   merchant: ShopMerchant;
+  approved?: boolean;
+  isShopPath?: (pathname: string) => boolean;
   slugs: readonly string[];
   /** Wrap naked links to this shop on every non-reviewed article, not only `slugs`. */
   sitewide: boolean;
@@ -137,6 +139,7 @@ export const SHOP_PROGRAMS: readonly ShopProgram[] = [
   },
   {
     merchant: 'wexthuset',
+    approved: false, // No approved cooperation in Adtraction on 2026-12-10.
     slugs: WEXTHUSET_REWRITE_SLUGS,
     sitewide: true,
     trackingHost: 'go.wexthuset.com',
@@ -147,6 +150,7 @@ export const SHOP_PROGRAMS: readonly ShopProgram[] = [
   },
   {
     merchant: 'firstvet',
+    isShopPath: (pathname: string) => pathname === '/sv/butik' || pathname.startsWith('/sv/butik/'),
     slugs: FIRSTVET_REWRITE_SLUGS,
     sitewide: false,
     trackingHost: 'do.shop.firstvet.com',

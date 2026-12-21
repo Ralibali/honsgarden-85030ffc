@@ -1,7 +1,6 @@
 import { APPLE_IAP_PRODUCT_IDS, APPLE_IAP_PRODUCTS, type AppleIapPlan } from '@/lib/appleIap';
 import { isNativeIos } from '@/lib/nativePlatform';
 import { supabase } from '@/integrations/supabase/client';
-import type { Transaction } from '@capgo/native-purchases';
 
 export type StoreKitProduct = {
   id: string;
@@ -67,15 +66,26 @@ export async function purchaseStoreKitPlan(plan: AppleIapPlan, userId: string): 
   return jws;
 }
 
-export async function restoreStoreKitTransactions(): Promise<string[]> {
+export async function restoreStoreKitTransactions(userId: string): Promise<string[]> {
+  if (!userId || !isNativeIos()) return [];
+  // The iOS plugin compares UUID.uuidString case-sensitively.
+  const appAccountToken = userId.toUpperCase();
   const { NativePurchases, PURCHASE_TYPE } = await loadPlugin();
   await NativePurchases.restorePurchases();
   const { purchases } = await NativePurchases.getPurchases({
     productType: PURCHASE_TYPE.SUBS,
+    // History includes every renewal. The verifier accepts up to 20 signed transactions.
+    onlyCurrentEntitlements: true,
+    appAccountToken,
   });
-  return (purchases ?? [])
-    .map((purchase: Transaction) => purchase.jwsRepresentation)
-    .filter((jws): jws is string => typeof jws === 'string' && jws.length > 0);
+  const signed = new Set<string>();
+  for (const purchase of purchases ?? []) {
+    if (!productPlan(purchase.productIdentifier)) continue;
+    if (purchase.appAccountToken?.toUpperCase() !== appAccountToken) continue;
+    const jws = purchase.jwsRepresentation;
+    if (typeof jws === 'string' && jws.trim()) signed.add(jws);
+  }
+  return [...signed];
 }
 
 export async function openAppStoreSubscriptions(): Promise<void> {

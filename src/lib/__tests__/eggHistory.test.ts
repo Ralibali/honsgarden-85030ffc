@@ -24,6 +24,7 @@ describe('historical egg persistence', () => {
     expect(await updateEggRecord(original, { date: original.date, count: 4 })).toEqual(saved);
     expect(query.update).toHaveBeenCalledWith({ date: original.date, count: 4 });
     expect(query.eq.mock.calls).toEqual([['id', original.id], ['date', original.date], ['count', 8]]);
+    expect(query.is).toHaveBeenCalledWith('shell_colors', null);
     expect(query.is).toHaveBeenCalledWith('shell_traits', null);
   });
 
@@ -31,8 +32,30 @@ describe('historical egg persistence', () => {
     const entry = { ...original, shell_colors: { blue: 8 }, shell_traits: { blue: { both: 2 } } };
     query.maybeSingle.mockResolvedValue({ data: null, error: null });
     await expect(updateEggRecord(entry, { ...original, shell_traits: null })).rejects.toThrow('ändrats');
+    expect(query.filter).toHaveBeenCalledWith('shell_colors', 'eq', JSON.stringify(entry.shell_colors));
     expect(query.filter).toHaveBeenCalledWith('shell_traits', 'eq', JSON.stringify(entry.shell_traits));
     expect(query.update).toHaveBeenCalledWith({ date: original.date, count: 8, shell_traits: null });
+  });
+
+  it('rejects a dashboard correction when the signed-in account has changed', async () => {
+    db.getSession.mockResolvedValue({ data: { session: { user: { id: 'another-account' } } } });
+    await expect(updateEggRecord(original, original, 'editor')).rejects.toThrow('Kontot har ändrats');
+    expect(db.from).not.toHaveBeenCalled();
+  });
+
+  it('allows the expected farm editor to correct a record owned by another member', async () => {
+    const saved = { ...original, user_id: 'another-farm-member', shell_colors: { blue: 8 }, shell_traits: { blue: { speckled: 1 } } };
+    query.maybeSingle.mockResolvedValue({ data: saved, error: null });
+    expect(await updateEggRecord(original, saved, 'editor')).toEqual(saved);
+    expect(query.update).toHaveBeenCalledWith({ date: original.date, count: 8, shell_colors: saved.shell_colors, shell_traits: saved.shell_traits });
+    expect(query.eq).not.toHaveBeenCalledWith('user_id', 'editor');
+  });
+
+  it.each([undefined, null])('guards a previously uncolored record (%s) against a concurrent color edit', async (shell_colors) => {
+    query.maybeSingle.mockResolvedValue({ data: null, error: null });
+    await expect(updateEggRecord({ ...original, shell_colors }, { ...original, shell_colors: { blue: 8 }, shell_traits: { blue: { bloom: 1 } } }, 'editor')).rejects.toThrow('ändrats');
+    expect(query.is).toHaveBeenCalledWith('shell_colors', null);
+    expect(query.is).toHaveBeenCalledWith('shell_traits', null);
   });
 
   it('clears stale weather when moving the registration to another date', async () => {

@@ -2,6 +2,7 @@ export type FeedRow = Record<string, string>;
 
 /** CSV/TSV parser with quoted delimiters and line breaks. */
 export function parseDelimited(text: string, delimiter: string, quote = '"'): FeedRow[] {
+  text = text.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -16,16 +17,23 @@ export function parseDelimited(text: string, delimiter: string, quote = '"'): Fe
       } else field += char;
       continue;
     }
-    if (char === quote) quoted = true;
+    // Quotes start a field only at its boundary. Real Adtraction descriptions
+    // contain literal apostrophes after the closing quote; reopening there can
+    // consume thousands of following product rows as one field.
+    if (char === quote && field.length === 0) quoted = true;
     else if (char === delimiter) { row.push(field); field = ''; }
     else if (char === '\n') { row.push(field.replace(/\r$/, '')); rows.push(row); row = []; field = ''; }
     else field += char;
   }
+  if (quoted) throw new Error('Unclosed quoted feed field; previous catalog retained.');
   if (field || row.length) { row.push(field.replace(/\r$/, '')); rows.push(row); }
 
   const headers = (rows.shift() ?? []).map((value) => value.replace(/^\uFEFF/, '').trim());
-  return rows
-    .filter((values) => values.some((value) => value.trim()))
+  const dataRows = rows.filter((values) => values.some((value) => value.trim()));
+  if (dataRows.some((values) => values.length !== headers.length)) {
+    throw new Error('Unexpected feed row column count; previous catalog retained.');
+  }
+  return dataRows
     .map((values) => Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ''])));
 }
 

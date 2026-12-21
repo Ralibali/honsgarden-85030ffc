@@ -75,4 +75,15 @@ describe('Hens – onboarding-vald flock följer med första hönan', () => {
     renderHens('/app/hens?create=flock');
     expect(await screen.findByPlaceholderText(/Stora hönsgården/i)).toBeInTheDocument();
   });
+
+  it.each(['hens', 'flocks'])('shows a retry instead of an empty farm when %s cannot be read', async (table) => {
+    const fetch = table === 'hens' ? mockGetHens : mockGetFlocks;
+    fetch.mockRejectedValueOnce(new Error('Offline'));
+    renderHens();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kunde inte läsa dina hönor och flockar');
+    expect(screen.queryByRole('button', { name: 'Lägg till' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Försök igen' }));
+    expect((await screen.findAllByRole('button', { name: 'Lägg till' })).length).toBeGreaterThan(0);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
 });

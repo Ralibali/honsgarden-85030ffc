@@ -1,4 +1,5 @@
 import { decodeFeedText, formatSek, normalizeFeedText, parseFeedMoney, slugifyFeedText, type FeedRow } from './csv.ts';
+import { isSuitableAutomaticAffiliateProduct } from '../_shared/affiliateProductEligibility.ts';
 
 export type FeedAdvertiser = { id: string; slug: string; product_feed_url: string };
 
@@ -26,6 +27,7 @@ function category(row: FeedRow): string {
 }
 
 export function isRelevantAddRevenue(row: FeedRow, advertiser: string): boolean {
+  if (!isSuitableAutomaticAffiliateProduct(row.title, row.product_type, row.description)) return false;
   const text = normalizeFeedText(`${row.title ?? ''} ${row.product_type ?? ''} ${row.description ?? ''}`);
   if (/(jul|christmas|doft|fragrance|vinlada|kamado|grill|pizza|burgar|beer can chicken)/.test(text)) return false;
   if (advertiser === 'by-benson') return /(garden|tradgard|watering|slang|vattn|spade|sekat|sax|kratta|rafsa|grep|ogras|planter|korg|handsk|skottkarra|borste|kultiv|hacka)/.test(text);

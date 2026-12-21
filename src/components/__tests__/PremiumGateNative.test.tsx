@@ -41,4 +41,12 @@ describe('Native Plus invitations', () => {
     expect(screen.getByRole('button', { name: /Prova Premium gratis/ })).toBeInTheDocument();
     expect(screen.getByText(/Prova sju dagar gratis – sedan 39 kr/)).toBeInTheDocument();
   });
+
+  it.each([{ blur: true }, { preview: true }])('makes locked content inert for keyboard as well as pointer input (%j)', (props) => {
+    render(<MemoryRouter><PremiumGate {...props}><button>Skyddad åtgärd</button></PremiumGate></MemoryRouter>);
+    const action = screen.getByText('Skyddad åtgärd');
+    expect(action.closest('[inert]')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: 'Skyddad åtgärd' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Utforska Hönsgården Plus/ })).toBeVisible();
+  });
 });

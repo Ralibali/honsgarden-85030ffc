@@ -34,6 +34,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import QueryNotice from '@/components/QueryNotice';
+import PageHeader from '@/components/PageHeader';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel,
   AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
@@ -49,24 +51,24 @@ export default function Admin() {
   const [replyTexts, setReplyTexts] = useState<Record<string, string>>({});
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [brevoSyncing, setBrevoSyncing] = useState(false);
-  const { data: adminCheck, isLoading: checkLoading, isError: checkError } = useQuery({
+  const { data: adminCheck, isLoading: checkLoading, isError: checkError, refetch: reloadCheck } = useQuery({
     queryKey: ['admin-check'],
     queryFn: () => api.adminCheck(),
   });
 
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading, isError: statsError, refetch: reloadStats } = useQuery({
     queryKey: ['admin-stats'],
     queryFn: () => api.adminStats(),
     enabled: !!adminCheck?.is_admin,
   });
 
-  const { data: users = [], isLoading: usersLoading } = useQuery({
+  const { data: users = [], isLoading: usersLoading, isError: usersError, refetch: reloadUsers } = useQuery({
     queryKey: ['admin-users'],
     queryFn: () => api.adminUsers(),
     enabled: !!adminCheck?.is_admin && ['users', 'subscriptions'].includes(activeTab),
   });
 
-  const { data: feedback = [], isLoading: feedbackLoading } = useQuery({
+  const { data: feedback = [], isLoading: feedbackLoading, isError: feedbackError, refetch: reloadFeedback } = useQuery({
     queryKey: ['admin-feedback'],
     queryFn: () => api.adminFeedback(),
     enabled: !!adminCheck?.is_admin && activeTab === 'feedback',
@@ -89,6 +91,7 @@ export default function Admin() {
       queryClient.invalidateQueries({ queryKey: ['admin-feedback'] });
       toast({ title: 'Feedback uppdaterad' });
     },
+    onError: () => toast({ title: 'Kunde inte uppdatera feedback', description: 'Kontrollera anslutningen och försök igen.', variant: 'destructive' }),
   });
 
   const replyFeedbackMutation = useMutation({
@@ -115,15 +118,10 @@ export default function Admin() {
     onError: (err: any) => toast({ title: 'Fel', description: err.message, variant: 'destructive' }),
   });
 
-  if (checkLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
-    );
-  }
+  if (checkLoading) return <QueryNotice loading title="Kontrollerar administratörsåtkomst…" />;
+  if (checkError) return <QueryNotice title="Kunde inte kontrollera din behörighet" onRetry={() => { void reloadCheck(); }} />;
 
-  if (checkError || !adminCheck?.is_admin) {
+  if (!adminCheck?.is_admin) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
         <Shield className="h-12 w-12 text-destructive/50" />
@@ -143,17 +141,7 @@ export default function Admin() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 animate-fade-in">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-          <Shield className="h-5 w-5 text-destructive" />
-        </div>
-        <div className="flex-1">
-          <h1 className="text-2xl font-serif text-foreground">Admin</h1>
-          <p className="text-xs text-muted-foreground">
-            Hantera användare, prenumerationer och feedback
-            <span className="ml-2 opacity-60">· v{__BUILD_TIME__.slice(0, 16).replace('T', ' ')}</span>
-          </p>
-        </div>
+      <PageHeader title="Admin" emoji="🔒" subtitle={`Version ${__BUILD_TIME__.slice(0, 16).replace('T', ' ')}`} actions={<>
         <Button
           size="sm"
           variant="outline"
@@ -200,11 +188,11 @@ export default function Admin() {
           {brevoSyncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
           Synka Brevo
         </Button>
-      </div>
+      </>} />
 
       {/* Stats */}
-      {statsLoading ? (
-        <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+      {statsError ? <QueryNotice title="Kunde inte läsa statistiken" onRetry={() => { void reloadStats(); }} /> : statsLoading ? (
+        <QueryNotice loading title="Hämtar statistik…" />
       ) : stats && (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 stagger-children">
           {[
@@ -254,7 +242,7 @@ export default function Admin() {
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="text-[11px] sm:text-sm gap-1.5 rounded-lg px-2.5 py-1.5 whitespace-nowrap"
+              className="shrink-0 min-h-11 text-[11px] sm:text-sm gap-1.5 rounded-lg px-2.5 py-1.5 whitespace-nowrap"
             >
               <tab.icon className="h-3.5 w-3.5 shrink-0" />
               {tab.label}
@@ -287,6 +275,7 @@ export default function Admin() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
+              aria-label="Sök användare"
               placeholder="Sök användare..."
               value={userSearch}
               onChange={(e) => setUserSearch(e.target.value)}
@@ -294,8 +283,8 @@ export default function Admin() {
             />
           </div>
 
-          {usersLoading ? (
-            <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          {usersError ? <QueryNotice title="Kunde inte läsa användarna" onRetry={() => { void reloadUsers(); }} /> : usersLoading ? (
+            <QueryNotice loading title="Hämtar användare…" />
           ) : !filteredUsers.length ? (
             <p className="text-sm text-muted-foreground text-center py-8">Inga användare hittades.</p>
           ) : (
@@ -329,7 +318,7 @@ export default function Admin() {
                         </Button>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive/50 hover:text-destructive">
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive/50 hover:text-destructive" aria-label={`Radera ${user.display_name || user.email || 'användare'}`}>
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           </AlertDialogTrigger>
@@ -427,9 +416,9 @@ export default function Admin() {
 
         {/* Subscriptions tab - uses same users data */}
         <TabsContent value="subscriptions" className="space-y-3">
-          {usersLoading ? (
-            <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
-          ) : (
+          {usersError ? <QueryNotice title="Kunde inte läsa prenumerationerna" onRetry={() => { void reloadUsers(); }} /> : usersLoading ? (
+            <QueryNotice loading title="Hämtar prenumerationer…" />
+          ) : users.length === 0 ? <p className="text-sm text-muted-foreground text-center py-8">Inga användare ännu.</p> : (
             <div className="space-y-2">
               {(users as any[]).map((user: any) => (
                 <Card key={user.id} className="border-border/50">
@@ -528,8 +517,8 @@ export default function Admin() {
 
         {/* Feedback tab */}
         <TabsContent value="feedback" className="space-y-3">
-          {feedbackLoading ? (
-            <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+          {feedbackError ? <QueryNotice title="Kunde inte läsa feedback" onRetry={() => { void reloadFeedback(); }} /> : feedbackLoading ? (
+            <QueryNotice loading title="Hämtar feedback…" />
           ) : !(feedback as any[]).length ? (
             <p className="text-sm text-muted-foreground text-center py-8">Ingen feedback ännu.</p>
           ) : (
