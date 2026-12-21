@@ -4,6 +4,7 @@ import { DEMO_USER_PROFILE } from '@/lib/demoData';
 import { resolvePremiumType, type PremiumType } from '@/lib/premiumStatus';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { isNativePlatform } from '@/lib/nativePlatform';
+import { clearCalculationDraft } from '@/lib/eggCalculation';
 import { clearPendingAuthDestination } from '@/lib/authDestination';
 
 interface UserProfile {
@@ -303,6 +304,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!isMounted) return;
       const eventVersion = ++authEventVersion;
       if (event === 'SIGNED_OUT') {
+        clearCalculationDraft();
         clearPendingAuthDestination();
         const previousId = currentUserRef.current?.id;
         setPremiumResolvedFor(null);
@@ -381,6 +383,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    clearCalculationDraft();
     clearPendingAuthDestination();
     stopPeriodicSync();
     if (isNativePlatform() && user?.id) {
@@ -422,6 +425,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
+}
+
+// Public tools are also rendered offline without an auth provider at build time.
+export function usePublicAuth() {
+  const ctx = useContext(AuthContext);
+  return { user: ctx?.user ?? null, loading: ctx?.loading ?? true };
 }
 
 export function useAuth() {

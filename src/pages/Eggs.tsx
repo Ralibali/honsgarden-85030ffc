@@ -1,5 +1,5 @@
 import { colorSummary, type EggShellDetails } from '@/lib/eggColors';
-import { isIsoDay } from '@/lib/isoDay';
+import { addDaysIso, isIsoDay } from '@/lib/isoDay';
 import { invalidateEggQueries } from '@/lib/eggQueryCache';
 import { eggLogReceipt } from '@/lib/eggLogReceipt';
 import QueryNotice from '@/components/QueryNotice';
@@ -20,6 +20,8 @@ type PendingEggLog = EggLog & { pending?: boolean; client_id?: string };
 
 import { toast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { SavedCalculation } from '@/lib/eggCalculation';
+import { EggCalculationPanel } from '@/components/eggs/EggCalculationPanel';
 import { EggForm } from '@/components/eggs/EggForm';
 import { EggEditDialog } from '@/components/eggs/EggEditDialog';
 import { Input } from '@/components/ui/input';
@@ -53,7 +55,11 @@ export default function Eggs() {
     return isIsoDay(requested) && requested <= todayLocal() ? requested : todayLocal();
   });
   const [formVersion, setFormVersion] = useState(0);
-  const openComposer = (date = todayLocal()) => {
+  const [formFlockId, setFormFlockId] = useState<string>();
+  const openComposer = (date = todayLocal(), flockId?: string) => {
+    const saved = queryClient.getQueryData<SavedCalculation>(['egg-calculation', user?.id]);
+    const inReviewWeek = saved && date >= saved.started_on && date < addDaysIso(saved.started_on, 7)!;
+    setFormFlockId(flockId ?? (inReviewWeek ? saved.flock_id ?? undefined : undefined));
     setFormDate(date);
     setFormVersion((version) => version + 1);
     setShowForm(true);
@@ -77,7 +83,7 @@ export default function Eggs() {
     refetchOnMount: () => navigator.onLine ? 'always' : false,
   });
 
-  const { data: flocks = [] } = useQuery({
+  const { data: flocks = [], isSuccess: flocksReady } = useQuery({
     queryKey: ['flocks'],
     queryFn: () => api.getFlocks(),
     staleTime: 60_000,
@@ -277,6 +283,11 @@ export default function Eggs() {
         </Button>
       </header>
 
+      {user?.id && !showForm && (
+        <EggCalculationPanel key={user.id} accountId={user.id} today={todayStr} eggs={eggs}
+          flocks={flocks} flocksReady={flocksReady} openComposer={openComposer} />
+      )}
+
       {showForm && (
         <div className="eggbook-v10__composer">
           <EggForm
@@ -284,6 +295,7 @@ export default function Eggs() {
             flocks={flocks}
             key={formVersion}
             initialDate={formDate}
+            initialFlockId={formFlockId}
             isPending={createMutation.isPending}
             onSubmit={(data) => createMutation.mutate(data)}
             onCancel={() => setShowForm(false)}

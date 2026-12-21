@@ -21,13 +21,14 @@ interface EggFormProps {
   onSubmit: (data: EggShellDetails & { date: string; count: number; hen_id?: string; flock_id?: string }) => void;
   onCancel: () => void;
   initialDate?: string;
+  initialFlockId?: string;
 }
 
 const QUICK_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10] as const;
 
-export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, initialDate }: EggFormProps) {
+export function EggForm({ activeHens, flocks, isPending, onSubmit, onCancel, initialDate, initialFlockId }: EggFormProps) {
   const [date, setDate] = useState(initialDate ?? todayLocal());
-  const [selectedHenId, setSelectedHenId] = useState<string>('all');
+  const [selectedHenId, setSelectedHenId] = useState<string>(() => initialFlockId && flocks.some(f => f.id === initialFlockId) ? `flock:${initialFlockId}` : 'all');
   const defaultShade = activeHens.find(hen => hen.id === selectedHenId)?.shell_color;
   const shell = useEggShellDetails(undefined, defaultShade);
   const { colors, count, setPlainCount: setCount } = shell;

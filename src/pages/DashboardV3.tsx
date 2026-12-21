@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { localCalendarDate } from '@/lib/datetime';
 import { buildDashboardWeek, ownTodayEggIds } from '@/lib/dashboardSummary';
 import { useAuth } from '@/hooks/useAuth';
+import { CalculationFollowUp } from '@/components/eggs/EggCalculationPanel';
 import { usePageTitle } from '@/hooks/usePageTitle';
 import QuickEggLogCard from '@/components/dashboard/QuickEggLogCard';
 import HenRaceCard from '@/components/dashboard/HenRaceCard';
@@ -255,6 +256,10 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
 
       {!demo && (
         <OnboardingChecklistCard hensCount={hens.length} loggedDaysCount={loggedDaysCount} feedRecordsCount={feedRecords.length} />
+      )}
+
+      {!demo && user?.id && (
+        <CalculationFollowUp key={user.id} accountId={user.id} eggs={eggs} today={todayKey} />
       )}
 
       <div className="today-v3__workspace">

@@ -1,12 +1,14 @@
 import LandingNavbar from '@/components/LandingNavbar';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useSeo } from '@/hooks/useSeo';
-import { Link } from 'react-router-dom';
+import { usePublicAuth } from '@/hooks/useAuth';
+import { trackEvent } from '@/lib/analytics';
+import { calculationError, CALCULATION_DESTINATION, storeCalculation } from '@/lib/eggCalculation';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Egg, ArrowRight, Calculator, TrendingUp, Coins } from 'lucide-react';
-import VisitorWelcomePopup from '@/components/VisitorWelcomePopup';
+import { Egg, Calculator, TrendingUp, Coins } from 'lucide-react';
 import NewsletterSignup from '@/components/NewsletterSignup';
 
 export default function EggCalculator() {
@@ -15,6 +17,31 @@ export default function EggCalculator() {
   const [feedCostMonth, setFeedCostMonth] = useState(300);
   const [otherCostMonth, setOtherCostMonth] = useState(100);
   const [eggPricePer, setEggPricePer] = useState(5);
+
+  const navigate = useNavigate();
+  const { user, loading } = usePublicAuth();
+  const [storageError, setStorageError] = useState(false);
+  const inputs = {
+    hen_count: henCount, eggs_per_hen_week: eggsPerHenWeek,
+    feed_cost_month: feedCostMonth, other_cost_month: otherCostMonth, egg_price: eggPricePer,
+  };
+  const error = calculationError(inputs);
+  const tracked = useRef(false);
+  useEffect(() => {
+    if (error || tracked.current || (henCount === 5 && eggsPerHenWeek === 5 && feedCostMonth === 300 && otherCostMonth === 100 && eggPricePer === 5)) return;
+    tracked.current = true;
+    trackEvent('Public Tool Used', { tool: 'aggkalkylator' });
+  }, [error, henCount, eggsPerHenWeek, feedCostMonth, otherCostMonth, eggPricePer]);
+
+  function continueToFlock() {
+    if (error || loading) return;
+    if (!storeCalculation(inputs, user?.id ?? null)) {
+      setStorageError(true);
+      return;
+    }
+    const params = new URLSearchParams({ mode: 'register', source: 'tool', returnTo: CALCULATION_DESTINATION });
+    navigate(user ? CALCULATION_DESTINATION : `/login?${params}`);
+  }
 
   const results = useMemo(() => {
     const eggsPerWeek = henCount * eggsPerHenWeek;
@@ -87,8 +114,6 @@ export default function EggCalculator() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <VisitorWelcomePopup />
-
       {/* Header */}
       <LandingNavbar /><div className="h-16" />
 
@@ -167,7 +192,7 @@ export default function EggCalculator() {
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-2 border-b border-border/50">
                   <span className="text-sm text-muted-foreground">Kostnad per ägg</span>
-                  <span className="text-lg font-bold text-foreground">{results.costPerEgg} kr</span>
+                  <span className="text-lg font-bold text-foreground">{eggsPerHenWeek > 0 && henCount > 0 ? `${results.costPerEgg} kr` : '–'}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-border/50">
                   <span className="text-sm text-muted-foreground">Total kostnad/mån</span>
@@ -194,14 +219,17 @@ export default function EggCalculator() {
 
             {/* CTA inline */}
             <div className="bg-gradient-to-br from-primary/5 via-card to-accent/5 rounded-2xl p-5 border border-border/30 text-center">
-              <p className="text-sm text-muted-foreground mb-3">
-                Vill du logga ägg och kostnader automatiskt?
+              <h2 className="font-serif text-xl mb-2">Hur stämmer prognosen med din flock?</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                Agda jämför med dina loggade ägg efter sju dagar.
+                {!user && ' Skapa konto eller logga in och bekräfta kalkylen i samma flik inom 15 minuter.'}
               </p>
-              <Link to="/login?mode=register">
-                <Button className="rounded-xl gap-2">
-                  <Egg className="h-4 w-4" /> Testa Hönsgården gratis
-                </Button>
-              </Link>
+              <Button onClick={continueToFlock} disabled={loading || !!error} className="min-h-11 rounded-xl gap-2">
+                <Egg className="h-4 w-4" aria-hidden="true" /> Spara till min flock
+              </Button>
+              {(error || storageError) && <p role="alert" className="mt-3 text-sm text-destructive">
+                {error ?? 'Webbläsaren kan inte spara utkastet. Tillåt lagring och försök igen.'}
+              </p>}
             </div>
           </div>
         </div>
