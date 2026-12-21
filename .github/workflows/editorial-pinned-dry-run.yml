@@ -15,27 +15,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: 'cf402c5a485f3a43d43c4e6af463b570df1c46a4'
+          ref: '3e26c3fee1d7fcd0b41b5d6acfeb3b34ce2b2764'
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
       - run: npm ci
       - run: npm run editorial:check
-      - name: Probe actual production host (read only)
+      - name: Generate exact create-only SQL and release (no writes)
         run: |
-          getent ahosts honsgarden.se
-          curl -sSI --max-time 30 https://honsgarden.se/blogg/sandbad-till-hons | grep -Ei '^(HTTP/|server:|via:|location:|x-vercel-|x-lovable-|cf-ray:|x-powered-by:)'
-      - run: mkdir -p artifacts/editorial-live && node scripts/editorial-release.mjs --slugs=sandbad-till-hons > artifacts/editorial-live/release.json
-      - run: npm install --prefix "$RUNNER_TEMP/editorial-browser" --no-save --package-lock=false playwright@1.56.1
-      - run: '"$RUNNER_TEMP/editorial-browser/node_modules/.bin/playwright" install --with-deps chromium'
-      - name: Verify the previous release on the real domain (read only)
-        env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/editorial-browser/node_modules/playwright/index.mjs
-        run: node scripts/verify-editorial-live.mjs --release=artifacts/editorial-live/release.json --wait=60 --browser
-      - name: Print live verification report
-        if: always()
-        run: |
-          if test -f artifacts/editorial-live/report.json; then
-            node -e 'console.log("EDITORIAL_PINNED_LIVE_RESULT "+JSON.stringify(require("./artifacts/editorial-live/report.json")))'
-          fi
+          mkdir -p artifacts/editorial-live
+          node scripts/editorial-publisher.mjs sql content/editorial/articles/stro-till-hons.json > artifacts/editorial-live/publish.sql
+          node scripts/editorial-release.mjs --slugs=stro-till-hons > artifacts/editorial-live/release.json
+          node -e 'const fs=require("fs");console.log("EDITORIAL_FROZEN_RELEASE "+JSON.stringify(JSON.parse(fs.readFileSync("artifacts/editorial-live/release.json","utf8"))));console.log("EDITORIAL_FROZEN_SQL "+JSON.stringify(fs.readFileSync("artifacts/editorial-live/publish.sql","utf8")))'
