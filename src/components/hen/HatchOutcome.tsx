@@ -306,7 +306,8 @@ export default function HatchOutcome({
       )}
       {!invalid && (
         <p className="text-sm text-muted-foreground">
-          När du sparar avslutas ruvningen och äggkartan låses.{" "}
+          När du sparar avslutas ruvningen och äggkartan låses. Resultatet går
+          att ändra efteråt.{" "}
           {addBirds && Number(count) > 0
             ? "Antal nya profiler som skapas: " + count + "."
             : "Inga nya profiler skapas."}

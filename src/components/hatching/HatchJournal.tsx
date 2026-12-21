@@ -42,7 +42,7 @@ export default function HatchJournal({ batch, readOnly = false }: { batch: Batch
       </div>
       <div id={panelId} hidden={!expanded}>
         {expanded === 'eggs' && (
-          <EggMap key={batch.id} batch={batch} today={today} readOnly={readOnly || closed} />
+          <EggMap key={batch.id} batch={batch} today={today} readOnly={readOnly} closed={closed} />
         )}
         {expanded === 'box' && week > 0 && (
           <Brooder key={batch.id} batch={batch} week={week} readOnly={readOnly} />

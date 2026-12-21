@@ -52,7 +52,7 @@ type JournalDb = {
       hatch_weeks: Table<Week, WeekInput, Partial<WeekInput>>;
     };
     Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Functions: { remove_hatch_photo: { Args: { p_observation: string }; Returns: string | null } };
   };
 };
 const db = supabase as unknown as SupabaseClient<JournalDb>;
@@ -157,6 +157,34 @@ export async function recordEgg(
         .catch(() => undefined);
     throw new Error('Kunde inte spara. Kontrollera anslutningen och att kullen fortfarande är öppen.');
   }
+}
+
+// One statement: a lost connection never leaves half a candling behind. With the
+// same ids a retry after a lost response adds nothing.
+export async function recordEggs(entries: Omit<Observation, 'photo_path' | 'created_at' | 'note'>[]) {
+  const { error } = await db.from('hatch_observations').upsert(
+    entries.map((entry) => ({ ...entry, note: null, photo_path: null })),
+    { onConflict: 'id', ignoreDuplicates: true }
+  );
+  if (error)
+    throw new Error('Kunde inte spara. Kontrollera anslutningen och att kullen fortfarande är öppen.');
+}
+
+// Storage keeps every file the journal refers to, so the database lets go first. It returns
+// the path for as long as the file exists, which also confirms that the file really is gone.
+export async function removePhoto(observation: string) {
+  const detach = async () => {
+    const { data, error } = await db.rpc('remove_hatch_photo', { p_observation: observation });
+    if (error)
+      throw new Error(error.code === '42501' ? error.message : 'Fotot kunde inte tas bort. Försök igen.');
+    return data;
+  };
+  const path = await detach();
+  if (!path) return;
+  await photos()
+    .remove([path])
+    .catch(() => undefined);
+  if (await detach()) throw new Error('Filen kunde inte raderas. Försök igen.');
 }
 
 export function currentWeek(day: string, today: string) {

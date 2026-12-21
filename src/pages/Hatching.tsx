@@ -3,7 +3,7 @@ import { removeHatchPhotos } from '@/lib/hatchPhotos';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Egg, Plus, Trash2 } from 'lucide-react';
+import { Egg, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
@@ -17,8 +17,9 @@ import AffiliateProductStrip from '@/components/affiliate/AffiliateProductStrip'
 import HatchOutcome from '@/components/hen/HatchOutcome';
 import HatchJournal from '@/components/hatching/HatchJournal';
 import BatchReport from '@/components/hatching/BatchReport';
+import CorrectOutcome from '@/components/hatching/CorrectOutcome';
 import { Field, controlClass } from '@/components/farm/Fields';
-import { hatchSpecies, speciesKeys, type Species } from '@/lib/hatchSpecies';
+import { hatchSpecies, isSpecies, speciesKeys, type Species } from '@/lib/hatchSpecies';
 import { hatchSummary, hatchTimeline } from '@/lib/hatchTimeline';
 import { discardToolDraft, readToolDraft, type ToolDraft } from '@/lib/tools/resultDraft';
 import { formatSvDate } from '@/lib/tools/hatchCalculator';
@@ -27,76 +28,100 @@ import { todayInTz } from '@/lib/datetime';
 type Batch = Tables<'hatchings'>;
 type Draft = Extract<ToolDraft, { kind: 'hatching' }>;
 
-function StartBatch({
+const natural = 'Naturlig ruvning';
+const machine = 'Kläckmaskin';
+
+function BatchForm({
   owner,
   plus,
   draft,
+  batch,
   close,
 }: {
   owner: string;
   plus: boolean;
   draft?: Draft;
+  batch?: Batch;
   close: () => void;
 }) {
   const client = useQueryClient();
-  const [species, setSpecies] = useState<Species>(draft?.species ?? 'chicken');
-  const [date, setDate] = useState(draft?.startDate ?? todayInTz('Europe/Stockholm'));
-  const [pair, setPair] = useState('');
-  const [method, setMethod] = useState('machine');
-  const preview = hatchTimeline({ start_date: date, species }, todayInTz('Europe/Stockholm'));
+  // The version the editor saw. A refetch behind the form must not hide someone else's change.
+  const [original] = useState(batch);
+  const [species, setSpecies] = useState<Species>(
+    isSpecies(original?.species) ? original.species : draft?.species ?? 'chicken'
+  );
+  const [date, setDate] = useState(original?.start_date ?? draft?.startDate ?? todayInTz('Europe/Stockholm'));
+  const [pair, setPair] = useState(original?.breeding_pair_id ?? '');
+  const [method, setMethod] = useState(
+    original?.incubator_type === natural ? 'natural' : original && !original.incubator_type ? '' : 'machine'
+  );
+  const sameDates = original?.start_date === date && original.species === species;
+  const preview = hatchTimeline(
+    { start_date: date, species, expected_hatch_date: sameDates ? original.expected_hatch_date : null },
+    todayInTz('Europe/Stockholm')
+  );
   const pairs = useQuery({
     queryKey: ['breeding_pairs', 'for-hatch', owner],
     enabled: plus,
     queryFn: () => getPairsForHatch(owner),
   });
-  const create = useMutation({
+  const save = useMutation({
     mutationFn: async (form: FormData) => {
       const field = (key: string) => String(form.get(key) ?? '').trim();
       const count = Number(field('count'));
       if (!preview || !Number.isInteger(count) || count < 1 || count > 1000)
         throw new Error('Kontrollera startdatum och antal ägg.');
-      return api.createHatching({
+      const values = {
         start_date: date,
-        status: 'incubating',
-        expected_hatch_date: preview.first,
         species,
         egg_count: count,
         breed: field('breed') || null,
         notes: field('name') || null,
-        incubator_type: method === 'natural' ? 'Naturlig ruvning' : field('machine') || 'Kläckmaskin',
-        breeding_pair_id: plus && pair ? pair : null,
-      });
+        incubator_type:
+          method === 'natural' ? natural : method === 'machine' ? field('machine') || machine : null,
+        breeding_pair_id: pair || null,
+      };
+      if (original) await api.updateHatching(original, values);
+      else await api.createHatching({ ...values, status: 'incubating', expected_hatch_date: preview.first });
     },
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ['hatchings'] });
       void client.invalidateQueries({ queryKey: ['hatch-access'] });
-      toast({ title: 'Kullen är sparad' });
+      toast({ title: original ? 'Kullen är ändrad' : 'Kullen är sparad' });
       close();
     },
+    // Also after a refusal: someone else may have changed the batch.
+    onSettled: () => void client.invalidateQueries({ queryKey: ['hatchings'] }),
   });
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !create.isPending) close();
+        if (!open && !save.isPending) close();
       }}
     >
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Ny kull</DialogTitle>
+          <DialogTitle>{original ? 'Ändra kull' : 'Ny kull'}</DialogTitle>
           <DialogDescription>
-            Startdagen är dag 0. Du kan följa din första kull även när provperioden är slut.
+            Startdagen är dag 0.
+            {!original && ' Du kan följa din första kull även när provperioden är slut.'}
           </DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!create.isPending) create.mutate(new FormData(event.currentTarget));
+            if (!save.isPending) save.mutate(new FormData(event.currentTarget));
           }}
         >
           <Field title="Kullens namn">
-            <input className={controlClass} name="name" maxLength={80} placeholder="T.ex. Vårkullen" />
+            <input
+              className={controlClass}
+              name="name"
+              maxLength={Math.max(80, original?.notes?.length ?? 0)}
+              defaultValue={original?.notes ?? ''}
+              placeholder="T.ex. Vårkullen"
+            />
           </Field>
           <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-3">
             <Field title="Art">
@@ -122,6 +147,7 @@ function StartBatch({
                 type="number"
                 min={1}
                 max={1000}
+                defaultValue={original?.egg_count}
                 required
                 inputMode="numeric"
               />
@@ -145,22 +171,40 @@ function StartBatch({
           )}
           <Field title="Ruvning">
             <select className={controlClass} value={method} onChange={(e) => setMethod(e.target.value)}>
-              <option value="machine">Kläckmaskin</option>
-              <option value="natural">Naturlig ruvning</option>
+              {original && !original.incubator_type && <option value="">Inte angivet</option>}
+              <option value="machine">{machine}</option>
+              <option value="natural">{natural}</option>
             </select>
           </Field>
           {method === 'machine' && (
             <Field title="Maskinens namn eller modell (valfritt)">
-              <input className={controlClass} name="machine" maxLength={80} />
+              <input
+                className={controlClass}
+                name="machine"
+                maxLength={80}
+                defaultValue={
+                  [natural, machine].includes(original?.incubator_type ?? '')
+                    ? ''
+                    : original?.incubator_type ?? ''
+                }
+              />
             </Field>
           )}
           <Field title="Ras (valfritt)">
-            <input className={controlClass} name="breed" maxLength={80} />
+            <input
+              className={controlClass}
+              name="breed"
+              maxLength={80}
+              defaultValue={original?.breed ?? ''}
+            />
           </Field>
           {plus && (
             <Field title="Avelspar (valfritt)">
               <select className={controlClass} value={pair} onChange={(e) => setPair(e.target.value)}>
                 <option value="">Inget valt</option>
+                {pair && !pairs.data?.some((p) => p.id === pair) && (
+                  <option value={pair}>{pairs.isPending ? 'Hämtar…' : 'Samma som tidigare'}</option>
+                )}
                 {pairs.data
                   ?.filter((p) => p.species.every((s) => s === species))
                   .map((p) => (
@@ -172,13 +216,13 @@ function StartBatch({
             </Field>
           )}
           {pairs.isError && <p role="alert">Det gick inte att läsa avelsparen.</p>}
-          {create.isError && (
+          {save.isError && (
             <p role="alert" className="text-sm text-destructive">
-              Kunde inte spara kullen. {create.error.message}
+              Kunde inte spara kullen. {save.error.message}
             </p>
           )}
-          <Button className="min-h-11" disabled={create.isPending || !preview}>
-            {create.isPending ? 'Sparar…' : 'Spara kull'}
+          <Button className="min-h-11" disabled={save.isPending || !preview}>
+            {save.isPending ? 'Sparar…' : 'Spara kull'}
           </Button>
         </form>
       </DialogContent>
@@ -186,8 +230,9 @@ function StartBatch({
   );
 }
 
-function BatchCard({ batch, account }: { batch: Batch; account: string }) {
+function BatchCard({ batch, account, plus }: { batch: Batch; account: string; plus: boolean }) {
   const client = useQueryClient();
+  const [editing, setEditing] = useState(false);
   const access = useQuery({
     queryKey: ['hatch-editor', account, batch.user_id],
     enabled: account !== batch.user_id,
@@ -225,36 +270,52 @@ function BatchCard({ batch, account }: { batch: Batch; account: string }) {
   const next = plan.milestones.find((m) => m.day >= plan.elapsed);
   return (
     <article className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 sm:p-6">
-      <header className="flex items-start justify-between gap-2">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
         <div className="min-w-0">
           <div className="text-xs font-medium text-muted-foreground break-words">
             {[plan.descriptor.label, batch.breed, batch.incubator_type].filter(Boolean).join(' · ')}
           </div>
           <h2 className="font-serif text-2xl break-words">{title}</h2>
-          <p className="text-sm">
-            {batch.egg_count} ägg · Start {batch.start_date}
-          </p>
         </div>
-        {!done && account === batch.user_id && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="shrink-0"
-            disabled={remove.isPending}
-            aria-label={'Ta bort ' + title}
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Ta bort kullen och dess journal? Det går inte att ångra. En använd gratiskull förnyas inte.'
-                )
-              )
-                remove.mutate();
-            }}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+        {!done && writable && (
+          <div className="flex">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              aria-label={'Ändra ' + title}
+              onClick={() => setEditing(true)}
+            >
+              <Pencil className="size-4" />
+            </Button>
+            {account === batch.user_id && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                disabled={remove.isPending}
+                aria-label={'Ta bort ' + title}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Ta bort kullen och dess journal? Det går inte att ångra. En använd gratiskull förnyas inte.'
+                    )
+                  )
+                    remove.mutate();
+                }}
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            )}
+          </div>
         )}
+        <p className="col-span-2 text-sm">
+          {batch.egg_count} ägg · Start {batch.start_date}
+        </p>
       </header>
+      {editing && (
+        <BatchForm owner={batch.user_id} plus={plus} batch={batch} close={() => setEditing(false)} />
+      )}
       {remove.isError && <p role="alert">Kullen gick inte att ta bort.</p>}
       {access.isError && <p role="alert">Kunde inte bekräfta redigeringsrätt. Journalen visas i läsläge.</p>}
       {done ? (
@@ -291,13 +352,13 @@ function BatchCard({ batch, account }: { batch: Batch; account: string }) {
         </section>
       )}
       <HatchJournal batch={batch} readOnly={!writable} />
-      {done && <Offspring batch={batch} />}
+      {done && <Offspring batch={batch} writable={writable} />}
       {!done && writable && plan.elapsed >= 0 && <HatchOutcome batch={batch} />}
     </article>
   );
 }
 
-function Offspring({ batch }: { batch: Batch }) {
+function Offspring({ batch, writable }: { batch: Batch; writable: boolean }) {
   const [show, setShow] = useState(false);
   const birds = useQuery({ queryKey: ['hens'], queryFn: api.getHens, enabled: show });
   const chicks = birds.data?.filter(
@@ -312,6 +373,7 @@ function Offspring({ batch }: { batch: Batch }) {
           </Button>
         )}
         <BatchReport batch={batch} />
+        {writable && batch.outcome_date && batch.hatched_count != null && <CorrectOutcome batch={batch} />}
       </div>
       {show &&
         (birds.isError ? (
@@ -408,7 +470,7 @@ export default function Hatching() {
       )}
       {draftId && !draft && <p role="alert">Utkastet har gått ut. Ange startdatum och art igen.</p>}
       {access.data && (newBatch || draft?.kind === 'hatching') && (
-        <StartBatch
+        <BatchForm
           owner={user.id}
           plus={plus}
           draft={draft?.kind === 'hatching' ? draft : undefined}
@@ -425,11 +487,11 @@ export default function Hatching() {
         </div>
       )}
       {upcoming.map((b) => (
-        <BatchCard key={b.id} batch={b} account={user.id} />
+        <BatchCard key={b.id} batch={b} account={user.id} plus={plus} />
       ))}
       {completed.length > 0 && <h2 className="pt-3 font-serif text-xl">Kläckresultat och kycklingboxar</h2>}
       {completed.map((b) => (
-        <BatchCard key={b.id} batch={b} account={user.id} />
+        <BatchCard key={b.id} batch={b} account={user.id} plus={plus} />
       ))}
       <AffiliateProductStrip category="klackning" title="Kläckningsutrustning" />
     </div>

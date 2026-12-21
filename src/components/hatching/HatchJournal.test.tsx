@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import HatchJournal from './HatchJournal';
 import { currentWeek, getPhoto, validPhoto, type Observation, type Batch, type Week } from './journal';
@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   observations: [] as Observation[],
   weeks: [] as Week[],
   insert: vi.fn(),
+  upsert: vi.fn(),
+  rpc: vi.fn(),
   createWeek: vi.fn(),
   updateWeek: vi.fn(),
   read: vi.fn(),
@@ -19,7 +21,9 @@ const api = vi.hoisted(() => ({
 vi.mock('@/lib/datetime', () => ({ todayInTz: () => '2026-03-30' }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
+    rpc: api.rpc,
     from: (table: string) => ({
+      upsert: api.upsert,
       insert: table === 'hatch_weeks' ? api.createWeek : api.insert,
       update: api.updateWeek,
       select() {
@@ -115,6 +119,11 @@ beforeEach(() => {
     api.observations.unshift({ ...row, created_at: '2026-03-30T12:00:00Z' });
     return { error: null };
   });
+  api.upsert.mockImplementation((rows: Observation[]) => {
+    const added = rows.filter((row) => !api.observations.some((old) => old.id === row.id));
+    api.observations.unshift(...added.map((row) => ({ ...row, created_at: '2026-03-30T12:00:00Z' })));
+    return { error: null };
+  });
   api.createWeek.mockImplementation((row) => weekWrite(row, true));
   api.updateWeek.mockImplementation((row) => weekWrite(row, false));
 });
@@ -172,6 +181,7 @@ describe('Äggkarta', () => {
     async (row, viewer) => {
       setup(row, viewer);
       await showMap();
+      expect(screen.queryByRole('button', { name: 'Markera flera ägg' })).not.toBeInTheDocument();
       click('Ägg 5, Osäkert');
       expect(screen.queryByLabelText('Anteckning')).not.toBeInTheDocument();
       expect(screen.getByText('Svårt att se')).toBeVisible();
@@ -244,6 +254,161 @@ describe('Äggkarta', () => {
     expect(api.upload.mock.calls[0][1]).toBe(encoded);
     expect(api.remove).toHaveBeenCalledWith([path]);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:example');
+  });
+});
+
+describe('Markera flera ägg', () => {
+  const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+
+  it('sparar olika statusar för hela kullen i ett anrop', async () => {
+    api.observations = [egg, { ...egg, id: 'gone', egg_no: 7, status: 'removed' }];
+    setup();
+    await showMap();
+    click('Markera flera ägg');
+    expect(screen.getByRole('radio', { name: 'Utvecklas' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Spara 0 ägg' })).toBeDisabled();
+    pick('Ser klart ut');
+    click('Ägg 2, Ej kontrollerat');
+    click('Ägg 3, Ej kontrollerat');
+    click('Ägg 3, Ser klart ut');
+    expect(screen.getByRole('button', { name: 'Ägg 2, Ser klart ut' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    pick('Utvecklas');
+    // Ägg 7 är borttaget och följer inte med.
+    screen.getByRole('button', { name: 'Markera övriga (5)' }).focus();
+    click('Markera övriga (5)');
+    const none = screen.getByRole('button', { name: 'Markera övriga (0)' });
+    expect(none).toHaveFocus();
+    expect(none).toHaveAttribute('aria-disabled', 'true');
+    expect(none).toBeEnabled();
+    fireEvent.click(none);
+    fireEvent.change(screen.getByLabelText('Datum'), { target: { value: '2026-03-29' } });
+    expect(api.upsert).not.toHaveBeenCalled();
+    click('Spara 6 ägg');
+    expect(await screen.findByText('6 ägg sparade.')).toBeVisible();
+    expect(api.upsert).toHaveBeenCalledTimes(1);
+    const [rows, options] = api.upsert.mock.calls[0];
+    expect(options).toEqual({ onConflict: 'id', ignoreDuplicates: true });
+    expect(rows.map((row: Observation) => [row.egg_no, row.status])).toEqual([
+      [2, 'clear'],
+      [1, 'developing'],
+      [3, 'developing'],
+      [4, 'developing'],
+      [5, 'developing'],
+      [6, 'developing'],
+    ]);
+    expect(
+      rows.every((row: Observation) => row.hatch_id === 'kull' && row.observed_on === '2026-03-29')
+    ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Ägg 1, Utvecklas' })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog'
+    );
+    expect(screen.getByRole('button', { name: 'Markera flera ägg' })).toHaveFocus();
+  });
+
+  it('behåller markeringen när svaret uteblir och sparar inget dubbelt vid nytt försök', async () => {
+    api.upsert.mockImplementationOnce((rows: Observation[]) => {
+      api.observations.unshift(...rows);
+      return { error: { message: 'Failed to fetch' } };
+    });
+    setup();
+    await showMap();
+    click('Markera flera ägg');
+    click('Ägg 1, Ej kontrollerat');
+    click('Spara 1 ägg');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kunde inte spara');
+    click('Spara 1 ägg');
+    expect(await screen.findByText('1 ägg sparat.')).toBeVisible();
+    expect(api.upsert.mock.calls[1][0]).toEqual(api.upsert.mock.calls[0][0]);
+    expect(api.observations.filter((row) => row.egg_no === 1)).toHaveLength(1);
+  });
+
+  it('tar med ägg som lämnat maskinen först när de filtrerats fram, och sparar inget vid avbrott', async () => {
+    api.observations = [egg, { ...egg, id: 'gone', egg_no: 7, status: 'removed' }];
+    setup();
+    await showMap();
+    fireEvent.change(screen.getByLabelText('Filtrera ägg'), { target: { value: 'removed' } });
+    click('Markera flera ägg');
+    click('Markera övriga (1)');
+    expect(screen.getByRole('button', { name: 'Ägg 7, Utvecklas' })).toBeVisible();
+    click('Avbryt');
+    expect(screen.getByRole('button', { name: 'Ägg 7, Borttaget' })).toBeVisible();
+    expect(api.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('Ta bort foto', () => {
+  // Avmontera medan URL fortfarande är utbytt.
+  afterEach(cleanup);
+  const path = 'owner/kull/' + '0'.repeat(8) + '-0000-4000-8000-000000000001.jpg';
+  const open = async (row = batch, viewer = false) => {
+    vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:example'), revokeObjectURL: vi.fn() });
+    api.observations = [{ ...egg, photo_path: path }];
+    api.download.mockResolvedValue({ data: new Blob(['jpeg']), error: null });
+    api.remove.mockResolvedValue({ data: [{}], error: null });
+    setup(row, viewer);
+    await showMap();
+    click('Ägg 5, Osäkert');
+    await screen.findByAltText('Ägg 5, 2026-03-13');
+  };
+  const detach = (stored: () => boolean) =>
+    api.rpc.mockImplementation(async () => {
+      api.observations = [egg];
+      return { data: stored() ? path : null, error: null };
+    });
+
+  it('frågar först, raderar filen även i en avslutad kull och behåller anteckningen', async () => {
+    let stored = true;
+    detach(() => stored);
+    await open(hatched);
+    api.remove.mockImplementation(async () => {
+      stored = false;
+      return { data: [{}], error: null };
+    });
+    click('Ta bort fotot från 2026-03-13');
+    click('Behåll');
+    expect(api.rpc).not.toHaveBeenCalled();
+    click('Ta bort fotot från 2026-03-13');
+    click('Ta bort');
+    await waitFor(() => expect(screen.queryByAltText('Ägg 5, 2026-03-13')).not.toBeInTheDocument());
+    expect(api.rpc).toHaveBeenCalledWith('remove_hatch_photo', { p_observation: 'first' });
+    expect(api.remove).toHaveBeenCalledWith([path]);
+    expect(screen.getByText('Svårt att se')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Ta bort' })).not.toBeInTheDocument();
+  });
+
+  it('säger till och låter dig försöka igen när filen ligger kvar', async () => {
+    let stored = true;
+    detach(() => stored);
+    await open();
+    click('Ta bort fotot från 2026-03-13');
+    click('Ta bort');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Filen kunde inte raderas');
+    stored = false;
+    click('Ta bort');
+    await waitFor(() => expect(screen.queryByAltText('Ägg 5, 2026-03-13')).not.toBeInTheDocument());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('visar databasens besked när någon annan har lagt till fotot', async () => {
+    api.rpc.mockResolvedValue({
+      data: null,
+      error: { code: '42501', message: 'Bara gårdens ägare eller den som lade till fotot kan ta bort det.' },
+    });
+    await open();
+    click('Ta bort fotot från 2026-03-13');
+    click('Ta bort');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bara gårdens ägare');
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(screen.getByAltText('Ägg 5, 2026-03-13')).toBeVisible();
+  });
+
+  it('erbjuds inte läsare', async () => {
+    await open(batch, true);
+    expect(screen.queryByRole('button', { name: /Ta bort fotot/ })).not.toBeInTheDocument();
   });
 });
 

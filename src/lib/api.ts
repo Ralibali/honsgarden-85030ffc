@@ -32,7 +32,7 @@ type FeedRecordInsert = Omit<TablesInsert<'feed_records'>, 'user_id' | 'id' | 'c
 
 type Hatching = Tables<'hatchings'>;
 type HatchingInsert = Omit<TablesInsert<'hatchings'>, 'user_id' | 'id' | 'created_at' | 'updated_at'>;
-type HatchingUpdate = Omit<TablesUpdate<'hatchings'>, 'user_id' | 'id' | 'created_at' | 'updated_at'>;
+type HatchingUpdate = Pick<Hatching, 'notes' | 'species' | 'egg_count' | 'start_date' | 'breed' | 'incubator_type' | 'breeding_pair_id'>;
 
 export type Transaction = Tables<'transactions'>;
 type TransactionInsert = Omit<TablesInsert<'transactions'>, 'user_id' | 'id' | 'created_at'>;
@@ -361,10 +361,14 @@ export async function createHatching(record: HatchingInsert): Promise<Hatching> 
   return data;
 }
 
-export async function updateHatching(id: string, record: HatchingUpdate): Promise<Hatching> {
-  const { data, error } = await supabase.from('hatchings').update(record).eq('id', id).select().single();
+/** Ändrar en pågående kull. `original` är raden som visades, så att någon annans ändring inte skrivs över. */
+export async function updateHatching(original: Pick<Hatching, 'id' | 'updated_at'>, record: HatchingUpdate): Promise<void> {
+  const { error } = await supabase.rpc('update_hatch', {
+    p_id: original.id, p_version: original.updated_at, p_name: record.notes, p_species: record.species,
+    p_eggs: record.egg_count, p_start: record.start_date, p_breed: record.breed,
+    p_incubator: record.incubator_type, p_pair: record.breeding_pair_id,
+  });
   if (error) throw new Error(error.message);
-  return data;
 }
 
 export async function deleteHatching(id: string): Promise<void> {
