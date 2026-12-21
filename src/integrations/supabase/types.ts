@@ -5771,6 +5771,36 @@ export type Database = {
     }
     Functions: {
       can_start_hatch: { Args: never; Returns: boolean }
+      update_hatch: {
+        Args: {
+          p_id: string
+          p_version: string
+          p_name: string | null
+          p_species: string
+          p_eggs: number
+          p_start: string
+          p_breed: string | null
+          p_incubator: string | null
+          p_pair: string | null
+        }
+        Returns: undefined
+      }
+      correct_hatch_outcome: {
+        Args: {
+          p_id: string
+          p_count: number
+          p_day: string
+          p_add_birds: boolean
+          p_previous_count: number
+          p_previous_day: string
+        }
+        Returns: undefined
+      }
+      reopen_hatch: {
+        Args: { p_id: string; p_previous_count: number; p_previous_day: string }
+        Returns: undefined
+      }
+      remove_hatch_photo: { Args: { p_observation: string }; Returns: string | null }
       save_hen_weight: {
         Args: { p_hen: string; p_day: string; p_grams: number; p_previous: number | null }
         Returns: number
