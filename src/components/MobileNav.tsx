@@ -65,7 +65,7 @@ const moreGroups = [
   {
     label: 'Sälja & hålla ordning',
     items: [
-      { title: 'Äggboden', url: '/app/egg-sales', icon: ReceiptText, premium: true },
+      { title: 'Äggboden', url: '/app/egg-sales', icon: ReceiptText },
       { title: 'Ekonomi', url: '/app/finance', icon: Coins, premium: true },
       { title: 'Lager', url: '/app/lager', icon: Boxes, premium: true },
       { title: 'Marknad', url: '/app/marknad/mina', icon: Tag },

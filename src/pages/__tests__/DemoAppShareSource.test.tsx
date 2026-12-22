@@ -14,18 +14,18 @@ vi.mock('@/pages/Diary', () => ({ default: () => <div>Provdagboken</div> }));
 
 beforeEach(() => { track.mockClear(); localStorage.clear(); });
 
-describe('Månadsbild → provflock → registrering', () => {
-  it('behåller den tillåtna källan genom navigation och konto-CTA', async () => {
-    render(<MemoryRouter initialEntries={['/demo?source=month_recap_share']}><DemoApp /></MemoryRouter>);
-    await waitFor(() => expect(track).toHaveBeenCalledWith('Demo Opened', { source: 'month_recap_share' }));
+describe('Delad bild → provflock → registrering', () => {
+  it.each(['month_recap_share', 'year_recap_share'])('behåller källan %s genom navigation och konto-CTA', async (source) => {
+    render(<MemoryRouter initialEntries={[`/demo?source=${source}`]}><DemoApp /></MemoryRouter>);
+    await waitFor(() => expect(track).toHaveBeenCalledWith('Demo Opened', { source }));
     fireEvent.click(screen.getByRole('link', { name: 'Dagbok' }));
     expect(screen.getByText('Provdagboken')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Idag' })).toHaveAttribute('href', '/demo?source=month_recap_share');
+    expect(screen.getByRole('link', { name: 'Idag' })).toHaveAttribute('href', `/demo?source=${source}`);
     const join = screen.getByRole('link', { name: 'Skapa konto gratis' });
-    expect(join).toHaveAttribute('href', '/login?mode=register&source=month_recap_share');
+    expect(join).toHaveAttribute('href', `/login?mode=register&source=${source}`);
     join.addEventListener('click', event => event.preventDefault());
     fireEvent.click(join);
-    await waitFor(() => expect(track).toHaveBeenCalledWith('Demo To Signup', { source: 'month_recap_share' }));
+    await waitFor(() => expect(track).toHaveBeenCalledWith('Demo To Signup', { source }));
   });
 
   it('för inte vidare godtyckliga sökparametrar eller personuppgifter', async () => {

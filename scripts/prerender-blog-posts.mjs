@@ -3,7 +3,7 @@ import { publicEggSaleTitle, publicEggSaleDescription } from '../src/lib/publicE
 import { BRAND_DESCRIPTION } from '../src/data/brandDescription.mjs';
 import { SEO_LANDING_PAGES } from '../src/data/seoLandingPages.mjs';
 import { renderSeoLandingBody } from '../src/lib/prerenderSeoLanding.mjs';
-import { DIGITAL_GUIDE_COVER_PATH, DIGITAL_GUIDE_SAMPLE_PATH, digitalGuideAudienceForArticle, renderDigitalGuidePlacement } from '../src/lib/digitalGuidePlacements.mjs';
+import { DIGITAL_GUIDE_SAMPLE_PATH, DIGITAL_GUIDE_SOCIAL_IMAGE_PATH, digitalGuideAudienceForArticle, renderDigitalGuidePlacement } from '../src/lib/digitalGuidePlacements.mjs';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -343,7 +343,7 @@ async function fetchPublishedPostsForSitemap() {
 }
 
 const PRODUCT_PAGES = [
-  { slug: 'mina-forsta-hons', name: 'Mina första höns', description: 'Svenskt startpaket med checklistor, budget och arbetsblad för nya hönsägare. 24 sidor, 199 kr inklusive moms.', cover: DIGITAL_GUIDE_COVER_PATH, sample: DIGITAL_GUIDE_SAMPLE_PATH },
+  { slug: 'mina-forsta-hons', name: 'Mina första höns', description: 'Svenskt startpaket med checklistor, budget och arbetsblad för nya hönsägare. 24 sidor, 199 kr inklusive moms.', cover: DIGITAL_GUIDE_SOCIAL_IMAGE_PATH, sample: DIGITAL_GUIDE_SAMPLE_PATH },
   { slug: 'vinterklar-honsgard', name: 'Vinterklar hönsgård', description: 'En praktisk vinterhandbok för vuxna hobbyhöns med kontrollrundor, reservlösningar och ifyllbara arbetsblad. 18 sidor, 129 kr inklusive moms.' },
   { slug: 'aggbodens-saljpaket', name: 'Äggbodens säljpaket', description: 'Ifyllbara skyltar, kundkort och planeringsblad för din egen äggförsäljning. 21 sidor, 149 kr inklusive moms.' },
   { slug: 'klackdagboken', name: 'Kläckdagboken', description: 'Ifyllbar planeringsjournal för hönsägg. Samla förberedelser, observationer och resultat. 16 sidor, 99 kr inklusive moms.' },

@@ -22,6 +22,7 @@ describe('sitemapPolicy', () => {
       '/reset-password',
       '/inbjudan',
       '/karta/bekrafta',
+      '/karta/agglarm',
       '/karta/hantera',
     ]);
   });
