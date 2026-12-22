@@ -63,11 +63,9 @@
 
 /* Juice generation gen_PVHUBR4WSxRxsRlWjmeA9wsP: scoped carton and inline editor. */
 .dashboard-egg-editor__toggles button[aria-pressed='true'] { --egg-soft-bg: #e0e7d9; --egg-control-border: #193d2d; }
-.quick-egg-log__hens { display: flex; gap: 7px; overflow-x: auto; margin: 14px -3px 0; padding: 3px 3px 7px; list-style: none; scrollbar-width: thin; }
-.quick-egg-log__hens li { flex: none; }
-.quick-egg-log__hens button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 4px 9px 4px 5px; border: 1px solid var(--egg-line); border-radius: 9px; font-size: .8125rem; }
-.quick-egg-log__avatar { display: grid; flex: none; place-items: center; height: 30px; width: 30px; border-radius: 6px; background: #e7e9db; color: var(--egg-ink); font-family: Georgia, serif; font-size: 1rem; }
-.quick-egg-log__avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.quick-egg-log__hens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.quick-egg-log__hens button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 8px; border: 1px solid var(--egg-line); border-radius: 10px; font-size: .8125rem; }
+.quick-egg-log__hens button:hover { background: var(--egg-soft-bg, #e0e7d9); }
 .quick-egg-log__hen-count { font-variant-numeric: tabular-nums; min-width: 13px; font-weight: 600; }
 .quick-egg-log__status { gap: 6px; min-height: 31px; margin: 2px 0; color: var(--egg-muted); font-size: .8125rem; line-height: 1.4; }
 .quick-egg-log__footer { flex-wrap: wrap; gap: 2px 20px; border-top: 1px solid var(--egg-line); }
@@ -76,7 +74,7 @@
 .dark .quick-egg-log__slot { border-color: var(--egg-line); }
 .dark .quick-egg-log__slot.is-selected { border-color: #c1d5b6; box-shadow: 0 0 0 2px rgb(193 213 182 / .25); }
 .dark .dashboard-egg-editor__toggles button[aria-pressed='true'] { --egg-soft-bg: #394d35; --egg-control-border: #c1d5b6; }
-.dark .quick-egg-log__avatar { background: #394332; }
+.dark .quick-egg-log__hens { --egg-soft-bg: #353c2e; }
 .dark .quick-egg-log__add { background: #c1d5b6; color: #213925; }
 .dark .quick-egg-log__add:hover { background: #d2e0c9; }
 

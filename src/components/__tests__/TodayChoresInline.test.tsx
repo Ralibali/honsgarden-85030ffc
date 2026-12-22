@@ -158,11 +158,65 @@ describe('TodayChoresInline', () => {
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Kunde inte ångra' }));
   });
 
-  it('visar högst fem rader och en riktig länk till alla sysslor', () => {
-    renderChores(Array.from({ length: 7 }, (_, index) => ({ id: String(index), title: `Syssla ${index + 1}`, completed: false })));
+  it('visar antalet dolda ogjorda sysslor och öppnar dem direkt på startsidan', () => {
+    renderChores(Array.from({ length: 7 }, (_, index) => ({ id: String(index), title: `Syssla ${index + 1}`, completed: index < 5 })));
     expect(screen.getAllByRole('checkbox')).toHaveLength(5);
-    expect(screen.getByText('0 av 7 klara')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Visa alla 7 sysslor' })).toHaveAttribute('href', '/app/tasks');
+    expect(screen.getByText('2 kvar')).toBeInTheDocument();
+    expect(screen.getByText('5 av 7 klara')).toBeInTheDocument();
+    const expand = screen.getByRole('button', { name: 'Visa fler sysslor (2 kvar)' });
+    expect(expand).toHaveAttribute('aria-expanded', 'false');
+    expect(expand).toHaveAttribute('aria-controls', screen.getByRole('list', { name: 'Dagens sysslor' }).id);
+    fireEvent.click(expand);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+    expect(screen.getByRole('checkbox', { name: 'Bocka av Syssla 6' })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'Bocka av Syssla 7' })).toBeVisible();
+    const collapse = screen.getByRole('button', { name: 'Visa färre sysslor' });
+    expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(collapse);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+    expect(screen.getByRole('link', { name: 'Hantera sysslor' })).toHaveAttribute('href', '/app/tasks');
+    expect(mocks.complete).not.toHaveBeenCalled();
+  });
+
+  it('behåller en expanderad sysslas plats och fokus under sparning och ångra', async () => {
+    const save = deferred();
+    const view = renderChores(Array.from({ length: 7 }, (_, index) => ({
+      id: String(index), title: `Syssla ${index + 1}`, completed: index < 5, completionId: index < 5 ? `completion-${index}` : undefined,
+    })));
+    mocks.complete.mockImplementation(async (id: string) => { await save.promise; view.save(id, true); });
+    mocks.uncomplete.mockImplementation(async (id: string) => view.save(id, false));
+    fireEvent.click(screen.getByRole('button', { name: 'Visa fler sysslor (2 kvar)' }));
+    const order = screen.getAllByRole('checkbox');
+    const sixth = screen.getByRole('checkbox', { name: 'Bocka av Syssla 6' });
+    sixth.focus();
+    fireEvent.click(sixth);
+    await waitFor(() => expect(mocks.complete).toHaveBeenCalledWith('5'));
+    expect(screen.getAllByRole('checkbox')).toEqual(order);
+    expect(sixth).toHaveFocus();
+    expect(sixth).toHaveAttribute('aria-disabled', 'true');
+
+    await act(async () => save.resolve());
+    await waitFor(() => expect(sixth).not.toHaveAttribute('aria-disabled'));
+    expect(screen.getAllByRole('checkbox')).toEqual(order);
+    expect(sixth).toHaveFocus();
+    expect(screen.getByText('1 kvar')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Visa färre sysslor' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ångra Syssla 6' }));
+    await waitFor(() => expect(mocks.uncomplete).toHaveBeenCalledWith('5', 'completion-5'));
+    await waitFor(() => expect(sixth).not.toHaveAttribute('aria-disabled'));
+    expect(sixth).not.toBeChecked();
+    expect(sixth).toHaveFocus();
+    expect(screen.getAllByRole('checkbox')).toEqual(order);
+    fireEvent.click(screen.getByRole('button', { name: 'Visa färre sysslor' }));
+    expect(screen.getByRole('button', { name: 'Visa fler sysslor (2 kvar)' })).toBeVisible();
+  });
+
+  it('erbjuder även dolda klara sysslor utan att påstå att något återstår', () => {
+    renderChores(Array.from({ length: 6 }, (_, index) => ({ id: String(index), title: `Syssla ${index + 1}`, completed: true, completionId: `done-${index}` })));
+    expect(screen.getByText('Alla klara')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Visa alla 6 sysslor' }));
+    expect(screen.getByRole('checkbox', { name: 'Ångra Syssla 6' })).toBeVisible();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(6);
   });
 
   it('ger ett offlinebesked och återställer raden utan att lämna en pausad mutation', async () => {
