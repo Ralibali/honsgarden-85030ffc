@@ -10,6 +10,7 @@ import { todayLocal } from '@/lib/datetime';
 import { useAuth } from '@/hooks/useAuth';
 import { saveEggLog } from '@/lib/saveEggLog';
 import { eggLogReceipt } from '@/lib/eggLogReceipt';
+import { parseShareSource } from '@/lib/recapShare';
 import { invalidateEggQueries } from '@/lib/eggQueryCache';
 import { ShellEgg } from '@/components/eggs/ShellEgg';
 import { DashboardEggCarton } from './DashboardEggCarton';
@@ -66,8 +67,8 @@ export default function QuickEggLogCard({
 }: Props) {
   const queryClient = useQueryClient();
   const location = useLocation();
-  const demoDiaryLink = new URLSearchParams(location.search).get('source') === 'month_recap_share'
-    ? '/demo?view=diary&source=month_recap_share' : '/demo?view=diary';
+  const shareSource = parseShareSource(new URLSearchParams(location.search).get('source'));
+  const demoDiaryLink = `/demo?view=diary${shareSource ? `&source=${shareSource}` : ''}`;
   const { user } = useAuth();
   const ownerId = user?.id;
   const activeOwner = useRef(ownerId);
