@@ -6,7 +6,9 @@ import { isStandalonePwa, recoverStalePwaShell } from '@/lib/pwaUpdate';
 export function lazyWithRetry<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
 ) {
-  return React.lazy(async () => {
+  let preloaded: { default: T } | undefined;
+
+  const load = async (): Promise<{ default: T }> => {
     try {
       return await factory();
     } catch (err: unknown) {
@@ -39,6 +41,18 @@ export function lazyWithRetry<T extends React.ComponentType<any>>(
       }
       throw err;
     }
+  };
 
+  const Page = React.lazy(() => {
+    const ready = preloaded;
+    if (!ready) return load();
+    // React.lazy väntar inte på en "thenable" som svarar direkt. En sida som redan
+    // är hämtad ritas därför utan att laddningsrutan visas emellan.
+    return { then: (resolve: (page: { default: T }) => void) => resolve(ready) } as unknown as Promise<{ default: T }>;
+  });
+
+  return Object.assign(Page, {
+    /** Hämta sidans kod i förväg. Fel kastas vidare; sidan laddas då som vanligt när den visas. */
+    preload: async () => { preloaded = await factory(); },
   });
 }
