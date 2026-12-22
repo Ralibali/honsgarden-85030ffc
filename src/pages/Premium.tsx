@@ -18,19 +18,16 @@ import { logClientError } from '@/lib/errorLogger';
 import { PremiumCheckoutError, startPremiumCheckout } from '@/lib/premiumCheckout';
 import { isNativeIos, isNativeAndroid } from '@/lib/nativePlatform';
 import {
-  isIosBillingAvailable,
-  loadStoreKitProducts,
   openAppStoreSubscriptions,
   purchaseStoreKitPlan,
   restoreStoreKitTransactions,
   syncAppleTransactions,
-  type StoreKitProduct,
 } from '@/lib/appleIapClient';
-import { isGoogleBillingAvailable, loadGooglePlayProducts, openGooglePlaySubscriptions, purchaseGooglePlayPlan, restoreGooglePlayTransactions, syncGooglePlayTransactions, GooglePurchasePending } from '@/lib/googlePlayClient';
+import { useNativeStoreProducts } from '@/hooks/useNativeStoreProducts';
+import { openGooglePlaySubscriptions, purchaseGooglePlayPlan, restoreGooglePlayTransactions, syncGooglePlayTransactions, GooglePurchasePending } from '@/lib/googlePlayClient';
 import PremiumValueStats from '@/components/premium/PremiumValueStats';
 
 type BillingPlan = 'monthly' | 'yearly';
-const NATIVE_PRODUCTS_TIMEOUT_MS = 20_000;
 
 // Ikoner för Plus-funktionerna (i samma ordning som i locale-filerna)
 const FEATURE_ICONS = [Bot, FileText, Coins, BellRing, CalendarDays, BarChart3];
@@ -43,12 +40,11 @@ export default function Premium() {
   const [loadingPortal, setLoadingPortal] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [restoring, setRestoring] = useState(false);
-  const [storeProducts, setStoreProducts] = useState<StoreKitProduct[]>([]);
-  const [storeProductsReady, setStoreProductsReady] = useState(!(isNativeIos() || isNativeAndroid()));
-  const [storeProductsAttempt, setStoreProductsAttempt] = useState(0);
   const nativeIos = isNativeIos();
   const nativeBilling = nativeIos || isNativeAndroid();
   const storeCopy = nativeIos ? 'ios' : 'android';
+  const { products: storeProducts, loading: loadingPrices, incomplete, retry } =
+    useNativeStoreProducts(nativeBilling ? storeCopy : null);
   const [searchParams] = useSearchParams();
   const entrySource = parseAnalyticsSource(searchParams.get('source'), 'premium_page');
   const premiumType = user?.premium_type;
@@ -100,6 +96,10 @@ export default function Premium() {
     },
   ];
 
+  const visiblePlans = nativeBilling
+    ? plans.filter(plan => storeProducts.some(product => product.plan === plan.id))
+    : plans;
+
   const premiumJsonLd = useMemo(() => {
     const currency = lang === 'en' ? 'USD' : 'SEK';
     const monthlyPrice = lang === 'en' ? '3.99' : '39';
@@ -145,41 +145,6 @@ export default function Premium() {
     trackClick('premium_page_view');
     trackEvent('Premium Viewed', { source: entrySource });
   }, [entrySource]);
-
-  useEffect(() => {
-    if (!nativeBilling) return;
-    let cancelled = false;
-    setStoreProductsReady(false);
-    setStoreProducts([]);
-    // A stalled native request must not leave the customer waiting indefinitely.
-    const timeout = window.setTimeout(() => {
-      cancelled = true;
-      setStoreProductsReady(true);
-      console.warn('[Premium] Native store product request timed out');
-    }, NATIVE_PRODUCTS_TIMEOUT_MS);
-    (async () => {
-      try {
-        const supported = await (nativeIos ? isIosBillingAvailable() : isGoogleBillingAvailable());
-        if (cancelled) return;
-        const products = supported ? await (nativeIos ? loadStoreKitProducts() : loadGooglePlayProducts()) : [];
-        if (!cancelled) {
-          const pricedProducts = products.filter((product) => product.priceString?.trim());
-          setStoreProducts(pricedProducts);
-          if (pricedProducts.length < 2) console.warn('[Premium] Native store did not return all Plus prices');
-        }
-      } catch (err) {
-        console.warn('[Premium] Native store products unavailable', err);
-        if (!cancelled) setStoreProducts([]);
-      } finally {
-        window.clearTimeout(timeout);
-        if (!cancelled) setStoreProductsReady(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeout);
-    };
-  }, [nativeBilling, nativeIos, storeProductsAttempt]);
 
   useEffect(() => {
     if (searchParams.get('success') !== 'true') return;
@@ -305,6 +270,7 @@ export default function Premium() {
   };
 
   const handleNativePurchase = async (plan: BillingPlan) => {
+    if (!allowPaidCheckout || loadingPlan || restoring || !storeProducts.some(p => p.plan === plan && p.priceString?.trim())) return;
     if (!user) {
       toast({
         title: t('toasts.login_required_title'),
@@ -438,19 +404,24 @@ export default function Premium() {
         </p>
       )}
 
-      {nativeBilling && storeProductsReady && plans.some((plan) => !storeProducts.some((product) => product.plan === plan.id)) && (
+      {incomplete && allowPaidCheckout && (
         <div className="rounded-2xl border border-border bg-muted/40 p-4 text-center space-y-3">
-          <p role="status" className="text-sm text-muted-foreground">{t(`${storeCopy}.products_unavailable`)}</p>
-          <Button variant="outline" onClick={() => setStoreProductsAttempt((attempt) => attempt + 1)} disabled={loadingPlan !== null}>
-            <RefreshCcw className="mr-2 h-4 w-4" />
-            {t(`${storeCopy}.retry_prices`)}
-          </Button>
+          <p role="status" className="text-sm text-muted-foreground">
+            {loadingPrices && <Loader2 aria-hidden="true" className="mr-2 inline h-4 w-4 animate-spin" />}
+            {t(`${storeCopy}.${loadingPrices ? 'loading_price' : storeProducts.length ? 'products_unavailable' : 'no_prices'}`)}
+          </p>
+          {!loadingPrices && (
+            <Button variant="outline" onClick={retry} disabled={loadingPlan !== null || restoring}>
+              <RefreshCcw aria-hidden="true" className="mr-2 h-4 w-4" />
+              {t(`${storeCopy}.retry_prices`)}
+            </Button>
+          )}
         </div>
       )}
 
-      {searchParams.get('plan') && <p className="mb-4 text-sm text-muted-foreground">Du valde {searchParams.get('plan') === 'plus_annual' ? 'Plus – År' : 'Plus – Månad'}. Kontrollera pris och villkor nedan innan du väljer att betala.</p>}
-      <section className="premium-plans grid sm:grid-cols-2 gap-4 items-stretch">
-        {plans.map((plan, i) => {
+      {visiblePlans.length > 0 && searchParams.get('plan') && <p className="mb-4 text-sm text-muted-foreground">Du valde {searchParams.get('plan') === 'plus_annual' ? 'Plus – År' : 'Plus – Månad'}. Kontrollera pris och villkor nedan innan du väljer att betala.</p>}
+      {visiblePlans.length > 0 && <section className={`premium-plans grid gap-4 items-stretch ${visiblePlans.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+        {visiblePlans.map((plan, i) => {
           const price = nativeBilling ? storeProducts.find((product) => product.plan === plan.id)?.priceString : plan.price;
           return (
           <motion.div
@@ -467,7 +438,7 @@ export default function Premium() {
                 : 'border-border'
             }`}
           >
-            {plan.badge && (
+            {plan.badge && !nativeBilling && (
               <div className="premium-plan__badge">
                 {plan.badge}
               </div>
@@ -481,14 +452,9 @@ export default function Premium() {
               </div>
 
               <div>
-                <div className="flex min-h-11 items-end gap-1" aria-live="polite" aria-busy={nativeBilling && !storeProductsReady}>
-                  {price ? <>
-                    <span className="text-4xl font-bold text-foreground">{price}</span>
-                    <span className="pb-1 text-muted-foreground">{plan.period}</span>
-                  </> : <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                    {!storeProductsReady && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
-                    {t(`${storeCopy}.${storeProductsReady ? 'price_unavailable' : 'loading_price'}`)}
-                  </span>}
+                <div className="flex min-h-11 flex-wrap items-end gap-1" aria-live="polite">
+                  <span className="text-4xl font-bold text-foreground">{price}</span>
+                  <span className="pb-1 text-muted-foreground">{plan.period}</span>
                 </div>
                 {plan.subPrice && !nativeBilling && (
                   <p className="text-xs text-muted-foreground mt-1">{plan.subPrice}</p>
@@ -501,7 +467,7 @@ export default function Premium() {
                 className="w-full rounded-xl"
                 variant={plan.highlighted ? 'default' : 'outline'}
                 onClick={() => handleCheckout(plan.id)}
-                disabled={loadingPlan !== null || !allowPaidCheckout || !price}
+                disabled={loadingPlan !== null || restoring || !allowPaidCheckout || !price}
               >
                 {loadingPlan === plan.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 {!allowPaidCheckout ? t('plans.active_label') : (plan.id === 'monthly' ? t('plans.monthly.cta') : t('plans.yearly.cta'))}
@@ -511,21 +477,21 @@ export default function Premium() {
           </motion.div>
           );
         })}
-      </section>
+      </section>}
 
       <div className="premium-account-actions flex flex-wrap justify-center gap-2">
         <Button variant="ghost" size="sm" className="gap-2" onClick={handleSyncPremium} disabled={syncing}>
           {syncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />}
           {t('hero.sync_status')}
         </Button>
-        {nativeBilling && <Button variant="ghost" size="sm" className="gap-2" onClick={handleRestorePurchases} disabled={restoring}>
+        {nativeBilling && <Button variant="ghost" size="sm" className="gap-2" onClick={handleRestorePurchases} disabled={restoring || loadingPlan !== null}>
           {restoring ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCcw className="h-4 w-4" />}
           {t(`${storeCopy}.restore`)}
         </Button>}
       </div>
 
       {/* Förtroenderad – tar bort sista riskkänslan före köp */}
-      {showFreeTrialCta && (
+      {showFreeTrialCta && visiblePlans.length > 0 && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -594,7 +560,7 @@ export default function Premium() {
         <StickyMobileUpgradeCTA
           label={nativeBilling ? `${t('plans.yearly.cta')} · ${storeProducts.find((p) => p.plan === 'yearly')?.priceString ?? ''} ${t('plans.yearly.period')}` : t('sticky_cta')}
           onClick={() => handleCheckout('yearly')}
-          loading={loadingPlan !== null}
+          loading={loadingPlan !== null || restoring}
         />
       )}
     </div>
