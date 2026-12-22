@@ -15,6 +15,7 @@ import { toast } from "@/hooks/use-toast";
 import AIWeeklySummary from "@/components/AIWeeklySummary";
 import ReferralCard from "@/components/ReferralCard";
 import { useWeeklyCoverage } from "@/hooks/useWeeklyCoverage";
+import { isNativePlatform } from "@/lib/nativePlatform";
 import { coverageSummary } from "@/lib/weeklyCoverage";
 
 function drawReportCard(
@@ -193,6 +194,7 @@ export default function WeeklyReport() {
   const { coverage: c, ready } = report;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [copied, setCopied] = useState(false);
+  const native = isNativePlatform();
   const weekLabel = `${c.start}–${c.end}`;
   const shareText = `${c.total} ägg registrerade i min hönsgård ${weekLabel}.\n${coverageSummary(c)}\n${c.averagePerRecordedDay === null ? "Snitt saknas." : `Snitt ${c.averagePerRecordedDay.toFixed(1)} per registrerad dag.`}\n\nhonsgarden.se`;
   const cardData = JSON.stringify({
@@ -224,7 +226,7 @@ export default function WeeklyReport() {
     } catch {
       toast({
         title: "Kunde inte kopiera",
-        description: "Prova att ladda ner bilden i stället.",
+        description: native ? undefined : "Prova att ladda ner bilden i stället.",
         variant: "destructive",
       });
     }
@@ -248,7 +250,7 @@ export default function WeeklyReport() {
       if (!(cause instanceof DOMException && cause.name === "AbortError"))
         toast({
           title: "Kunde inte dela",
-          description: "Prova att ladda ner rapporten.",
+          description: native ? "Du kan kopiera texten i stället." : "Prova att ladda ner rapporten.",
           variant: "destructive",
         });
     }
@@ -310,19 +312,21 @@ export default function WeeklyReport() {
                   <Share2 className="mr-2 h-4 w-4" />
                   Dela
                 </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    if (!canvasRef.current) return;
-                    const a = document.createElement("a");
-                    a.download = `veckorapport-${c.end}.png`;
-                    a.href = canvasRef.current.toDataURL("image/png");
-                    a.click();
-                  }}
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  Ladda ner
-                </Button>
+                {!native && (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (!canvasRef.current) return;
+                      const a = document.createElement("a");
+                      a.download = `veckorapport-${c.end}.png`;
+                      a.href = canvasRef.current.toDataURL("image/png");
+                      a.click();
+                    }}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Ladda ner
+                  </Button>
+                )}
                 <Button variant="outline" onClick={() => void copy()}>
                   {copied ? (
                     <Check className="mr-2 h-4 w-4" />
