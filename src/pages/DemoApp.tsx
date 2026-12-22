@@ -8,6 +8,7 @@ import { useSeo } from '@/hooks/useSeo';
 import { DemoAuthProvider } from '@/hooks/useAuth';
 import { installDemoShim, uninstallDemoShim } from '@/lib/demoShim';
 import { trackDemoNavigation } from '@/lib/demoHandoff';
+import { parseShareSource, type ShareSource } from '@/lib/recapShare';
 import {
   DEMO_DESCRIPTION,
   DEMO_DOCUMENT_TITLE,
@@ -19,9 +20,9 @@ import Diary from '@/pages/Diary';
 const DEMO_USER_ID = 'demo-user';
 
 /** Trattmätning: klick på registrerings-CTA i demon = explicit överlämning. */
-function trackDemoCta(sharedRecap = false) {
+function trackDemoCta(shareSource: ShareSource | null) {
   void import('@/lib/analytics').then(({ trackEvent }) => {
-    const source = sharedRecap ? 'month_recap_share' : 'demo_banner';
+    const source = shareSource ?? 'demo_banner';
     trackEvent('CTA Register Clicked', { source });
     trackEvent('Demo To Signup', { source });
   });
@@ -46,7 +47,7 @@ function suppressOneTimeOverlays() {
 export default function DemoApp() {
   const [params] = useSearchParams();
   const diary = params.get('view') === 'diary';
-  const sharedRecap = params.get('source') === 'month_recap_share';
+  const shareSource = parseShareSource(params.get('source'));
   useSeo({
     title: DEMO_DOCUMENT_TITLE,
     description: DEMO_DESCRIPTION,
@@ -87,13 +88,13 @@ export default function DemoApp() {
     let analytics: typeof import('@/lib/analytics') | null = null;
     void import('@/lib/analytics').then((mod) => {
       analytics = mod;
-      mod.trackEvent('Demo Opened', sharedRecap ? { source: 'month_recap_share' } : {});
+      mod.trackEvent('Demo Opened', shareSource ? { source: shareSource } : {});
     });
     return trackDemoNavigation({
       onFeatureUsed: (feature) => analytics?.trackEvent('Demo Feature Used', { feature }),
-      onHandoff: () => analytics?.trackEvent('Demo To Signup', sharedRecap ? { source: 'month_recap_share' } : {}),
+      onHandoff: () => analytics?.trackEvent('Demo To Signup', shareSource ? { source: shareSource } : {}),
     });
-  }, [sharedRecap]);
+  }, [shareSource]);
 
   return (
     <DemoAuthProvider>
@@ -102,12 +103,12 @@ export default function DemoApp() {
           <header className="hg-app-demo__header">
             <a href="/" className="hg-app-demo__brand" aria-label="Hönsgården, till startsidan"><ArrowLeft size={17} aria-hidden="true" />Hönsgården</a>
             <p className="hg-app-demo__label">Lillgården · Exempeldata som återställs</p>
-            <a href={sharedRecap ? '/login?mode=register&source=month_recap_share' : '/login?mode=register'} className="hg-app-demo__join" onClick={() => trackDemoCta(sharedRecap)}>Skapa konto gratis</a>
+            <a href={`/login?mode=register${shareSource ? `&source=${shareSource}` : ''}`} className="hg-app-demo__join" onClick={() => trackDemoCta(shareSource)}>Skapa konto gratis</a>
           </header>
           <main id="main-content" tabIndex={-1} className="hg-app-demo__main">
             <nav aria-label="Prova appen" className="hg-app-demo__nav">
-              <Link to={sharedRecap ? '/demo?source=month_recap_share' : '/demo'} aria-current={!diary ? 'page' : undefined}><House size={16} aria-hidden="true" />Idag</Link>
-              <Link to={sharedRecap ? '/demo?view=diary&source=month_recap_share' : '/demo?view=diary'} aria-current={diary ? 'page' : undefined}><BookOpen size={16} aria-hidden="true" />Dagbok</Link>
+              <Link to={`/demo${shareSource ? `?source=${shareSource}` : ''}`} aria-current={!diary ? 'page' : undefined}><House size={16} aria-hidden="true" />Idag</Link>
+              <Link to={`/demo?view=diary${shareSource ? `&source=${shareSource}` : ''}`} aria-current={diary ? 'page' : undefined}><BookOpen size={16} aria-hidden="true" />Dagbok</Link>
             </nav>
             {diary ? <Diary demo /> : <DashboardV3 demo />}
           </main>

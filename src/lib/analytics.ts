@@ -27,6 +27,7 @@ export type AnalyticsSource =
   | 'landing_final_cta'
   | 'demo_banner'
   | 'month_recap_share'
+  | 'year_recap_share'
   | 'onboarding'
   | 'hens_page'
   | 'blog_header'
@@ -207,6 +208,11 @@ export type AnalyticsEventMap = {
   'Recap Share Opened': { example: 'yes' | 'no' };
   'Recap Exported': { method: 'native_image' | 'native_text' | 'download'; example: 'yes' | 'no' };
   'Recap Link Copied': { example: 'yes' | 'no' };
+  'Year Recap Card Shown': Record<string, never>;
+  'Year Recap Card Clicked': Record<string, never>;
+  'Year Recap Viewed': Record<string, never>;
+  'Year Recap Exported': { method: 'native_image' | 'download' };
+  'Year Recap Link Copied': Record<string, never>;
   'Marketplace Listing Created': Record<string, never>;
   'Marketplace Contact Clicked': Record<string, never>;
   'Egg Sale Shared': { method: 'native' | 'link' | 'text' | 'qr' };
@@ -449,6 +455,7 @@ export const ANALYTICS_SOURCES = [
   'landing_final_cta',
   'demo_banner',
   'month_recap_share',
+  'year_recap_share',
   'onboarding',
   'hens_page',
   'blog_header',

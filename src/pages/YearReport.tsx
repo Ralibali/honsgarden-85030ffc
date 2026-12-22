@@ -1,11 +1,16 @@
 import QueryNotice from '@/components/QueryNotice';
 import { isActiveHen } from '@/lib/farmMetrics';
-import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Download, Share2, Egg, Bird, Flame, Calendar as CalendarIcon } from 'lucide-react';
+import { Copy, Download, Share2, Egg, Bird, Flame, Calendar as CalendarIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { trackEvent } from '@/lib/analytics';
+import { todayLocal } from '@/lib/datetime';
+import { isNativePlatform } from '@/lib/nativePlatform';
+import { canShareRecapFile, downloadRecapFile, shareRecapFile, YEAR_SHARE_URL } from '@/lib/recapShare';
+import { eggsInYear, recapYearFor } from '@/lib/yearRecap';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -140,11 +145,8 @@ function drawYearCard(
 export default function YearReport() {
   const { user } = useAuth();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  const year = new Date().getFullYear();
-  const yearStart = `${year}-01-01`;
-  const yearEnd = `${year}-12-31`;
+  const [image, setImage] = useState<File | null>(null);
+  const native = isNativePlatform();
 
   const { data: eggs = [], isPending: loadingEggs, isError: eggError, refetch: reloadEggs } = useQuery({ queryKey: ['eggs'], queryFn: () => api.getEggs() });
   const { data: hens = [], isPending: loadingHens, isError: henError, refetch: reloadHens } = useQuery({ queryKey: ['hens'], queryFn: () => api.getHens() });
@@ -153,8 +155,10 @@ export default function YearReport() {
     queryFn: () => api.getFeedStatistics().catch(() => null),
   });
 
+  const year = useMemo(() => recapYearFor(eggs, todayLocal()), [eggs]);
+
   const stats = useMemo(() => {
-    const yearEggs = eggs.filter((e) => e.date >= yearStart && e.date <= yearEnd);
+    const yearEggs = eggsInYear(eggs, year);
     const totalEggs = yearEggs.reduce((s, e) => s + (e.count || 0), 0);
 
     const byDate: Record<string, number> = {};
@@ -194,11 +198,17 @@ export default function YearReport() {
       feedCost: feedStats?.total_cost || 0,
       costPerEgg: feedStats?.cost_per_egg || 0,
     };
-  }, [eggs, hens, feedStats, year, yearStart, yearEnd]);
+  }, [eggs, hens, feedStats, year]);
+  const hasData = stats.longestStreak > 0;
 
-  const render = useCallback(() => {
-    if (!canvasRef.current) return;
-    drawYearCard(canvasRef.current, {
+  useEffect(() => {
+    if (hasData) trackEvent('Year Recap Viewed');
+  }, [hasData]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    drawYearCard(canvas, {
       year,
       totalEggs: stats.totalEggs,
       bestMonthLabel: stats.bestMonthLabel,
@@ -209,54 +219,51 @@ export default function YearReport() {
       cakes: stats.cakes,
       userName: user?.name,
     });
-  }, [stats, year, user]);
+    let current = true;
+    canvas.toBlob((blob) => {
+      if (current && blob) setImage(new File([blob], `honsar-${year}.png`, { type: 'image/png' }));
+    }, 'image/png');
+    return () => { current = false; };
+  }, [stats, year, user, loadingEggs, loadingHens]);
 
-  useEffect(() => { render(); }, [render, loadingEggs, loadingHens]);
+  const canShareImage = typeof navigator.share === 'function' && (!image || canShareRecapFile(image));
+  const caption = `Mina höns värpte ${stats.totalEggs.toLocaleString('sv-SE')} ägg under ${year}! 🥚🐔\n${YEAR_SHARE_URL}`;
 
   const handleDownload = () => {
-    if (!canvasRef.current) return;
-    const a = document.createElement('a');
-    a.download = `honsar-${year}.png`;
-    a.href = canvasRef.current.toDataURL('image/png');
-    a.click();
+    if (!image) return;
+    downloadRecapFile(image);
     toast({ title: 'Bilden är nedladdad 📥' });
+    trackEvent('Year Recap Exported', { method: 'download' });
   };
 
   const handleShare = async () => {
-    if (!canvasRef.current) return;
+    if (!image) return;
     try {
-      const blob = await new Promise<Blob>((resolve) =>
-        canvasRef.current!.toBlob((b) => resolve(b!), 'image/png'),
-      );
-      const file = new File([blob], `honsar-${year}.png`, { type: 'image/png' });
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          title: `Mitt hönsår ${year}`,
-          text: `Mina höns värpte ${stats.totalEggs} ägg i år! 🥚🐔`,
-          files: [file],
-        });
-      } else {
-        handleDownload();
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      }
+      const result = await shareRecapFile(image, { period: `Mitt hönsår ${year}`, caption });
+      if (result === 'shared') trackEvent('Year Recap Exported', { method: 'native_image' });
     } catch {
-      /* avbruten delning */
+      toast({ title: 'Delningen kunde inte öppnas', description: 'Du kan kopiera text och länk i stället.', variant: 'destructive' });
+    }
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(caption);
+      toast({ title: 'Text och länk kopierade' });
+      trackEvent('Year Recap Link Copied');
+    } catch {
+      toast({ title: 'Texten kunde inte kopieras', variant: 'destructive' });
     }
   };
 
   if (eggError || henError) return <QueryNotice title="Kunde inte läsa hönsåret" onRetry={() => { void reloadEggs(); void reloadHens(); }} />;
   if (loadingEggs || loadingHens) return <QueryNotice loading title="Hämtar hönsåret…" />;
-  const hasData = stats.longestStreak > 0;
 
   return (
     <div className="max-w-2xl mx-auto space-y-5 animate-fade-in pb-8">
       <div>
         <p className="data-label mb-1">Året i sammandrag</p>
         <h1 className="text-2xl sm:text-3xl font-serif text-foreground">Mitt hönsår {year} 🎉</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          En delbar sammanfattning av dina höns år. Ladda ned bilden eller dela direkt.
-        </p>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -264,7 +271,7 @@ export default function YearReport() {
           <CardContent className="p-3 flex flex-col items-center gap-1">
             <Egg className="h-5 w-5 text-primary" />
             <span className="text-xl font-bold">{stats.totalEggs}</span>
-            <span className="text-[11px] text-muted-foreground"> Ägg i år</span>
+            <span className="text-[11px] text-muted-foreground">Ägg {year}</span>
           </CardContent>
         </Card>
         <Card className="border-border/50 shadow-sm">
@@ -316,18 +323,29 @@ export default function YearReport() {
               style={{ maxHeight: '70vh', objectFit: 'contain' }}
             />
           </div>
-          <div className="flex gap-2">
-            <Button className="flex-1 rounded-xl h-10 gap-2 text-sm" onClick={handleShare}>
-              <Share2 className="h-4 w-4" />{copied ? 'Sparad' : 'Dela'}
-            </Button>
-            <Button
-              variant="outline"
-              className="rounded-xl h-10 gap-2 text-sm"
-              onClick={handleDownload}
-            >
-              <Download className="h-4 w-4" />Ladda ned bild
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {canShareImage && (
+              <Button className="rounded-xl h-10 gap-2 text-sm" onClick={handleShare} disabled={!image}>
+                <Share2 className="h-4 w-4" />Dela bild
+              </Button>
+            )}
+            {!native && (
+              <Button
+                variant={canShareImage ? 'outline' : 'default'}
+                className="rounded-xl h-10 gap-2 text-sm"
+                onClick={handleDownload}
+                disabled={!image}
+              >
+                <Download className="h-4 w-4" />Ladda ned bild
+              </Button>
+            )}
+            <Button variant="outline" className="rounded-xl h-10 gap-2 text-sm" onClick={handleCopy}>
+              <Copy className="h-4 w-4" />Kopiera text och länk
             </Button>
           </div>
+          {native && !canShareImage && (
+            <p className="text-sm text-muted-foreground">Bilden kan sparas när du använder Hönsgården i webbläsaren.</p>
+          )}
         </CardContent>
       </Card>
     </div>
