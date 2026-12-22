@@ -69,6 +69,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/karta/agglarm",
+      "destination": "/index.html"
+    },
+    {
       "source": "/demo",
       "destination": "/index.html"
     },
@@ -376,6 +380,11 @@
     {
       "source": "/borja-med-hons",
       "destination": "/blogg/skaffa-hons-nyborjare",
+      "statusCode": 308
+    },
+    {
+      "source": "/functions/v1/public-egg-alert",
+      "destination": "/karta/agglarm",
       "statusCode": 308
     },
     {
@@ -784,6 +793,23 @@
     },
     {
       "source": "/bestallning/:path*",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/karta/agglarm",
       "headers": [
         {
           "key": "Referrer-Policy",

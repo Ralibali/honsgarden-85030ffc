@@ -10,6 +10,7 @@ Disallow: /login
 Disallow: /reset-password
 Disallow: /inbjudan
 Disallow: /karta/bekrafta
+Disallow: /karta/agglarm
 Disallow: /karta/hantera
 
 Host: https://honsgarden.se

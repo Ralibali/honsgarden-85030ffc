@@ -95,6 +95,7 @@ const Reports = lazyWithRetry(() => import("./pages/Reports"));
 const MarketplaceMap = lazyWithRetry(() => import("./pages/MarketplaceMap"));
 const ConfirmEmail = lazyWithRetry(() => import('./pages/ConfirmEmail'));
 const MapListingConfirm = lazyWithRetry(() => import("./pages/MapListingConfirm"));
+const EggAlertLink = lazyWithRetry(() => import("./pages/EggAlertLink"));
 const MapListingManage = lazyWithRetry(() => import("./pages/MapListingManage"));
 const DemoApp = lazyWithRetry(() => import("./pages/DemoApp"));
 const Marketplace = lazyWithRetry(() => import("./pages/Marketplace"));
@@ -177,6 +178,7 @@ const AppRoutes = () => (
         <Route path="/salja-agg/:ort" element={<SaljaAggOrt />} />
         <Route path="/karta" element={<MarketplaceMap />} />
         <Route path="/karta/bekrafta" element={<MapListingConfirm />} />
+        <Route path="/karta/agglarm" element={<EggAlertLink />} />
         <Route path="/karta/hantera/:token" element={<MapListingManage />} />
         <Route path="/demo" element={<DemoApp />} />
         <Route path="/s/bergs-agg" element={<ExampleEggSale />} />
