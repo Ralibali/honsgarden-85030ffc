@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { Capacitor } from "@capacitor/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  brandName,
   defaultCountryForRegion,
   defaultLanguageForRegion,
   detectBrandRegion,
@@ -51,5 +53,24 @@ describe("detectBrandRegion", () => {
     expect(defaultLanguageForRegion(region)).toBe("sv");
     expect(defaultCountryForRegion(region)).toBe("SE");
     expect(region).not.toBe("intl");
+  });
+});
+
+describe("mobilappen", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("är den svenska Hönsgården fast filerna laddas från localhost", () => {
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+    expect(window.location.hostname).toBe("localhost");
+    expect(detectBrandRegion()).toBe("se");
+    expect(isInternationalDomain()).toBe(false);
+    expect(brandName()).toBe("Hönsgården");
+    expect(defaultLanguageForRegion()).toBe("sv");
+    expect(defaultCountryForRegion()).toBe("SE");
+  });
+
+  it("ändrar inte svaret för en adress som anges", () => {
+    vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+    expect(detectBrandRegion("honsgarden.app")).toBe("intl");
   });
 });

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { api } from '@/lib/api';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -252,5 +253,36 @@ describe('Login – Signup fires only when an account is created', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skicka bekräftelselänk' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Om adressen behöver bekräftas');
     expect(supabase.auth.resend).toHaveBeenCalledWith({ type: 'signup', email: 'ada@example.se', options: { emailRedirectTo: 'https://honsgarden.se/auth/confirm' } });
+  });
+});
+
+describe('Login i mobilappen', () => {
+  beforeEach(() => {
+    register.mockReset();
+    register.mockResolvedValue({ user: newEmailUser(), session: null });
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('skapar kontot med svenska uppgifter utan att fråga om land', async () => {
+    renderLogin('/login?mode=register');
+    expect(screen.queryByTestId('country-select')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Namn'), { target: { value: 'Ada' } });
+    fireEvent.change(screen.getByLabelText('E-post'), { target: { value: 'ada@example.se' } });
+    fireEvent.change(screen.getByLabelText('Lösenord'), { target: { value: 'hemligt12' } });
+    fireEvent.click(screen.getByLabelText(/Jag godkänner/));
+    fireEvent.click(screen.getByRole('button', { name: /Skapa konto/i }));
+
+    await waitFor(() => expect(register).toHaveBeenCalledTimes(1));
+    expect(register.mock.calls[0][3]).toMatchObject({
+      country_code: 'SE',
+      language_code: 'sv',
+      locale: 'sv-SE',
+      currency_code: 'SEK',
+      measurement_system: 'metric',
+      temperature_unit: 'C',
+    });
   });
 });

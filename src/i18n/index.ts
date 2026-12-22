@@ -65,7 +65,7 @@ const resources = {
 const domainDefault = defaultLanguageForRegion();
 const intl = isInternationalDomain();
 
-// På honsgarden.se: tvinga svenska, ingen detektering, ingen cache –
+// På honsgarden.se och i mobilappen: tvinga svenska, ingen detektering, ingen cache –
 // appen ska bete sig exakt som innan internationaliseringen.
 const i18nInit = i18n.use(initReactI18next);
 if (intl) i18nInit.use(LanguageDetector);

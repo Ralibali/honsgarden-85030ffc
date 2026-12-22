@@ -51,6 +51,11 @@ describe('native application identity contract', () => {
     expect(read('ios/App/App/Info.plist')).toContain(`<string>${IOS_APPLICATION_ID}</string>`);
     expect(read('supabase/functions/_shared/appleIap.ts')).toContain('se.honsgarden.plus.monthly');
   });
+  it('tells iOS that the app is in Swedish', () => {
+    const plist = read('ios/App/App/Info.plist');
+    expect(plist).toMatch(/<key>CFBundleDevelopmentRegion<\/key>\s*<string>sv<\/string>/);
+    expect(plist).toMatch(/<key>CFBundleLocalizations<\/key>\s*<array>\s*<string>sv<\/string>\s*<\/array>/);
+  });
   it('resolves every checked-in Android dependency from the current checkout', () => {
     const settings = read('android/capacitor.settings.gradle');
     const paths = [...settings.matchAll(/projectDir = new File\('([^']+)'\)/g)].map((m) => m[1]);
