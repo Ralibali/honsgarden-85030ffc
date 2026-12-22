@@ -138,7 +138,7 @@ Deno.serve(async (req) => {
           { label: "Aktiva hönor", value: String(hens ?? 0) },
           { label: "Aktiva dagar", value: String(eggDays ?? 0) },
         ]) + `<p style="font-size:14px;line-height:1.55;color:hsl(22,12%,30%);margin:0 0 8px;">Med <strong>Plus</strong> behåller du Agda (din AI-rådgivare), veckorapporten och ekonomi&shy;översikten.</p>`,
-        "Fortsätt med Plus — 19 kr/mån",
+        "Fortsätt med Plus — 39 kr/mån",
         `${APP_URL}/app/premium`,
         "Du får detta som en del av din provperiod på Hönsgården."
       );
@@ -149,15 +149,15 @@ Deno.serve(async (req) => {
         `Hej ${firstName}!`,
         "Din gratisperiod tar slut idag. Imorgon låses Agda, veckorapporten och ekonomi&shy;översikten.",
         `<div style="background:#fff;border:1px solid hsl(22,15%,90%);border-radius:14px;padding:18px 20px;margin:0 0 16px;font-size:14px;color:hsl(22,18%,12%);">
-          <div style="margin-bottom:8px;"><strong>19 kr/mån</strong> — månadsvis</div>
-          <div><strong>149 kr/år</strong> — spara 79 kr</div>
+          <div style="margin-bottom:8px;"><strong>39 kr/mån</strong> — månadsvis</div>
+          <div><strong>299 kr/år</strong> — spara 169 kr</div>
         </div>
         <p style="font-size:14px;color:hsl(22,12%,30%);margin:0;">Allt du loggat finns kvar — uppgradera när du vill.</p>`,
         "Uppgradera till Plus",
         `${APP_URL}/app/premium`,
         "Du får detta för att din provperiod löper ut idag."
       );
-      text = `Hej ${firstName}! Din provperiod slutar idag. 19 kr/mån eller 149 kr/år: ${APP_URL}/app/premium`;
+      text = `Hej ${firstName}! Din provperiod slutar idag. 39 kr/mån eller 299 kr/år: ${APP_URL}/app/premium`;
     } else {
       // trial_day10
       subject = "Din hönsdata finns kvar";
