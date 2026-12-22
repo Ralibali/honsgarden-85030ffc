@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ArrowRight, Check, Crown, Sparkles } from 'lucide-react';
 import { getGateCopy } from '@/components/premium/gateCopy';
 import { trackClick } from '@/hooks/useTracking';
+import { isNativeAndroid, isNativeIos } from '@/lib/nativePlatform';
 
 export type PlusFeatureGateProps = {
   title: string;
@@ -28,6 +29,7 @@ export default function PlusFeatureGate({ title, description, featureName = 'Plu
   const { user } = useAuth();
   const navigate = useNavigate();
   const isPlus = user?.subscription_status === 'premium' || user?.is_premium;
+  const nativeStore = isNativeIos() || isNativeAndroid();
   const copy = getGateCopy(featureKey);
   const resolvedTitle = copy?.title ?? title;
   const resolvedDescription = copy?.body ?? description;
@@ -47,7 +49,7 @@ export default function PlusFeatureGate({ title, description, featureName = 'Plu
             </Badge>
             <h1 className="font-serif text-2xl sm:text-3xl text-foreground mb-2">{resolvedTitle}</h1>
             <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-relaxed">{resolvedDescription}</p>
-            <p className="text-xs text-muted-foreground mt-3">Prova sju dagar gratis – sedan 39 kr/mån eller 299 kr/år</p>
+            <p className="text-xs text-muted-foreground mt-3">{nativeStore ? 'Se abonnemang och aktuella priser i Plus.' : '39 kr/mån eller 299 kr/år'}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left max-w-2xl mx-auto">
             {benefits.map((benefit) => (
@@ -59,13 +61,13 @@ export default function PlusFeatureGate({ title, description, featureName = 'Plu
           </div>
           <div className="flex flex-col sm:flex-row justify-center gap-2">
             <Button className="rounded-xl gap-2" onClick={() => { trackClick('paywall_click', { metadata: { featureKey: featureKey || null, featureName, variant: 'plus' } }); navigate('/app/premium'); }}>
-              Prova Plus <ArrowRight className="h-4 w-4" />
+              Utforska Plus <ArrowRight className="h-4 w-4" />
             </Button>
             <Button variant="outline" className="rounded-xl" onClick={() => navigate('/app')}>
               Till dashboard
             </Button>
           </div>
-          <p className="text-[11px] text-muted-foreground">Sju dagars provperiod · Avsluta när du vill · Dina data finns kvar</p>
+          <p className="text-[11px] text-muted-foreground">Avsluta när du vill · Dina data finns kvar</p>
         </CardContent>
       </Card>
     </div>
