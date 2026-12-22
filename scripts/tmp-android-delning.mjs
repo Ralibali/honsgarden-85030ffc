@@ -109,6 +109,28 @@ try {
   check('filen är en hel PNG', png.subarray(1, 4).toString() === 'PNG' && png.subarray(-8, -4).toString() === 'IEND',
     `${name}, ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)}, ${png.length} byte`);
 
+  // Årsbilden är 1080 × 1920 och över 1 MB. Prova en som är minst lika stor.
+  await evaluate(`(async () => {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+    const x = c.getContext('2d'); const d = x.createImageData(1080, 1920);
+    for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 200 + Math.random() * 40; d.data[i + 1] = 190 + Math.random() * 20; d.data[i + 2] = 180; d.data[i + 3] = 255; }
+    x.putImageData(d, 0, 0);
+    const b = await new Promise((r) => c.toBlob(r, 'image/png'));
+    window.__storlek = b.size; window.__delning = 'väntar'; window.__start = performance.now();
+    navigator.share({ files: [new File([b], 'honsar-2026.png', { type: 'image/png' })], title: 'Mitt hönsår 2026', text: 'Mina höns' })
+      .then(() => { window.__delning = 'delad'; }, (e) => { window.__delning = e.name + ' ' + e.message; });
+    return true;
+  })()`);
+  await until('delningsmenyn för stor bild', () => menuOpen(), 30000);
+  await sleep(4000);
+  photo('6-stor-bild');
+  const big = run(['exec-out', 'run-as', PKG, 'cat', 'cache/delning/honsar-2026.png'], 'buffer');
+  const size = await evaluate('window.__storlek');
+  check('stor bild sparas hel', big.length === size && big.subarray(-8, -4).toString() === 'IEND', `${big.length} av ${size} byte`);
+  sh('input keyevent 4');
+  const bigResult = await until('svar för stor bild', () => evaluate(`window.__delning !== 'väntar' && window.__delning`), 10000);
+  check('avbruten stor bild ger AbortError', bigResult.startsWith('AbortError'), bigResult);
+
   // Dela till en app
   await press('Dela bild');
   await until('delningsmenyn igen', () => menuOpen(), 20000);
