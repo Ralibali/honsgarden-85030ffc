@@ -10,6 +10,7 @@ import { matchRoute } from '@/lib/routeInventory';
 const db = vi.hoisted(() => ({ from: vi.fn(), getUser: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { from: db.from, auth: { getUser: db.getUser } } }));
 vi.mock('@/hooks/useSeo', () => ({ useSeo: vi.fn() }));
+vi.mock('@/hooks/useEggFeedCost', () => ({ useEggFeedCost: () => ({ status: 'unavailable', estimate: null, retry: vi.fn() }) }));
 vi.mock('@/components/LandingNavbar', () => ({ default: () => null }));
 vi.mock('@/components/LandingFooter', () => ({ default: () => null }));
 beforeEach(() => vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} }));

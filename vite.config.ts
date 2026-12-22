@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { execFileSync } from "node:child_process";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
@@ -18,6 +18,39 @@ const DEFAULT_SUPABASE_URL = "https://sikbymtrbhrofysgkqsj.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpa2J5bXRyYmhyb2Z5c2drcXNqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2NjQ0MjAsImV4cCI6MjA4ODI0MDQyMH0.SlgJoYwkD5GWeZ2mK-GihDvEWpt8noKWE8xulzSOqaU";
 const DEFAULT_SUPABASE_PROJECT_ID = "sikbymtrbhrofysgkqsj";
+
+/**
+ * Inloggningen ligger i egna filer, så att den som läser en artikel slipper vänta på dem.
+ * På /login hämtas de samtidigt som appen. Från andra publika sidor hämtas de i förväg
+ * när sidan har laddat klart, så att "Skapa konto" öppnas direkt.
+ */
+function preloadLogin(): Plugin {
+  return {
+    name: "preload-login",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, { bundle = {}, chunk: app }) {
+        const filesFor = (fileName: string, seen = new Set<string>()): Set<string> => {
+          const file = bundle[fileName];
+          if (file?.type !== "chunk" || seen.has(fileName)) return seen;
+          seen.add(fileName);
+          file.imports.forEach((name) => filesFor(name, seen));
+          return seen;
+        };
+        const login = Object.values(bundle).find((file) => file.type === "chunk" && file.facadeModuleId?.endsWith("/src/pages/Login.tsx"));
+        if (!login || !app) throw new Error("preload-login: hittar inte filerna för inloggningen");
+        const loaded = filesFor(app.fileName);
+        const files = [...filesFor(login.fileName)].filter((name) => !loaded.has(name)).map((name) => `/${name}`);
+        return [{
+          tag: "script",
+          injectTo: "head",
+          children: `(function(files){var path=location.pathname,add=function(){files.forEach(function(href){var link=document.createElement("link");link.rel="modulepreload";link.href=href;document.head.appendChild(link)})};if(/^\\/login\\/?$/.test(path))add();else if(!/^\\/(app|butik)(\\/|$)/.test(path))addEventListener("load",function(){setTimeout(add,3000)})})(${JSON.stringify(files)})`,
+        }];
+      },
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const fileEnv = loadEnv(mode, process.cwd(), "");
@@ -53,6 +86,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       receiptOcrAssets(),
+      preloadLogin(),
       { name: "owned-editorial-prerender", apply: "build" as const, enforce: "post" as const, closeBundle() {
         execFileSync(process.execPath, ["scripts/prerender-blog-posts.mjs"], { cwd: process.cwd(), stdio: "inherit" });
       } },
@@ -70,7 +104,9 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             "vendor-react": ["react", "react-dom", "react-router-dom"],
-            vendor: ["recharts"],
+            // Utan egen grupp hamnar clsx i diagrambibliotekets fil, och då hämtar varje
+            // besökare 112 kB diagramkod. Recharts delas upp automatiskt till sidorna med diagram.
+            "vendor-utils": ["clsx", "tailwind-merge", "class-variance-authority"],
             ui: ["@radix-ui/react-accordion", "@radix-ui/react-dialog", "@radix-ui/react-tooltip"],
             "vendor-data": ["@supabase/supabase-js"],
             "vendor-query": ["@tanstack/react-query"],

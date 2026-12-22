@@ -23,7 +23,9 @@ import WeekRingCard from '@/components/dashboard/WeekRingCard';
 import MonthRecapCard from '@/components/dashboard/MonthRecapCard';
 import MonthRecapShare from '@/components/dashboard/MonthRecapShare';
 import WeekInsightLine from '@/components/dashboard/WeekInsightLine';
+import YearRecapCard from '@/components/dashboard/YearRecapCard';
 import { computeMonthRecap, isRecapWindow } from '@/lib/monthRecap';
+import { computeYearRecap } from '@/lib/yearRecap';
 import { buildPremiumInsights } from '@/lib/premiumInsights';
 import { hasCapability } from '@/lib/entitlements';
 import { computeLogStreak, computeWeekProgress, loggedDaySet } from '@/lib/logStreak';
@@ -219,6 +221,7 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
     () => computeMonthRecap(eggs, hens, todayKey),
     [eggs, hens, todayKey],
   );
+  const yearRecap = useMemo(() => (demo ? null : computeYearRecap(eggs, todayKey)), [demo, eggs, todayKey]);
   const seasonKey = `${season}-${season === 'winter' && now.getMonth() <= 2 ? now.getFullYear() - 1 : now.getFullYear()}`;
 
   useEffect(() => {
@@ -252,6 +255,8 @@ export default function DashboardV3({ demo = false }: { demo?: boolean }) {
       </header>
 
       <TrialExpiryBanner />
+
+      {yearRecap && <YearRecapCard key={`${user?.id}:${yearRecap.year}`} recap={yearRecap} />}
 
       {!demo && (
         <OnboardingChecklistCard hensCount={hens.length} loggedDaysCount={loggedDaysCount} feedRecordsCount={feedRecords.length} />

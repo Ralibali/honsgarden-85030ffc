@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import FarmPhoto from './FarmPhoto';
 import LandingProductPreview from './LandingProductPreview';
 
 function trackHeroCta() {
@@ -17,15 +18,7 @@ export default function LandingHeroV3() {
   return (
     <>
       <section className="hero-workspace" aria-labelledby="hg-hero-heading">
-        <img
-          className="hero-farm-photo"
-          src="/hero-farm-v2.webp"
-          width="720"
-          height="335"
-          alt="Rött gårdshus med hönsgård i kvällsljus."
-          {...{ fetchpriority: 'high' }}
-          decoding="async"
-        />
+        <FarmPhoto placement="hero" />
         <div className="hero-scrim" aria-hidden="true" />
         <div className="yard-wrap hero-content">
           <div className="hero-intro">

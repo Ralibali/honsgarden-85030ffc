@@ -134,6 +134,15 @@ function attr(html, pattern, label) {
 
 const saljaAggSeo = parseSaljaAggUseSeo();
 const saljaAggHtml = readFileSync("dist/salja-agg/index.html", "utf8");
+const saljaAggBody = extractRootInnerHtml(saljaAggHtml);
+const saljaAggHeadings = extractH1Texts(saljaAggBody);
+if (saljaAggHeadings.length !== 1 || !saljaAggHeadings[0].includes("Sälj ägg") ||
+    !saljaAggBody.includes("Dela länken till säljsidan") ||
+    !saljaAggBody.includes("Köparen bokar förpackningar på säljsidan") ||
+    !saljaAggBody.includes("Kontrollera i din bank eller Swish") ||
+    !saljaAggBody.includes('href="/login?mode=register"')) {
+  throw new Error("/salja-agg saknar synlig bokningsguide, betalningskontroll eller registreringslänk före JavaScript");
+}
 const saljaAggTitle = attr(saljaAggHtml, /<title>([\s\S]*?)<\/title>/i, "title");
 const saljaAggDescription = attr(saljaAggHtml, /<meta name="description" content="([^"]*)"/i, "meta description");
 const saljaAggOgTitle = attr(saljaAggHtml, /<meta property="og:title" content="([^"]*)"/i, "og:title");
@@ -233,6 +242,11 @@ for (const slug of ['vad-kostar-en-hona', 'foder-till-hons-guide', 'bast-honsras
 const food = readPage('/blogg/foder-till-hons-guide');
 if (!food.includes('href="/foderkostnad-hons#kalkylator"') || !food.includes('Kan höns äta banan?')
   || (food.match(/<tr\b/g) || []).length < 21) throw new Error('Missing food guide table or calculator link');
+const dailyFeedSection = 'hur-mycket-ater-en-hona-per-dag';
+if (!food.includes(`id="${dailyFeedSection}"`)
+  || !readPage('/foderkostnad-hons').includes(`href="/blogg/foder-till-hons-guide#${dailyFeedSection}"`)) {
+  throw new Error('Missing link between the feed calculator and the guide section on daily feed');
+}
 if (!readPage('/blogg/bast-honsras-sverige').includes('id="1-hedemora"')) throw new Error('Missing Hedemora jump link');
 if (sitemap.includes('/blogg/tagg/') || sitemap.includes('<loc>https://honsgarden.se/honsraser</loc>')) {
   throw new Error('Sitemap contains noncanonical pages');

@@ -118,10 +118,21 @@ describe('prerendered tool pages and landing menu', () => {
     expect(schemas.filter((value) => value['@type'] === 'WebSite')).toHaveLength(1);
     expect(document.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://honsgarden.se/');
-    expect(html).toContain('src="/hero-farm-v2.webp"');
+    const hero = document.querySelector('.hero-farm-photo');
+    const footer = document.querySelector('.hg-home-footer__image');
+    expect(hero?.getAttribute('fetchpriority')).toBe('high');
+    expect(footer?.getAttribute('loading')).toBe('lazy');
+    for (const photo of [hero, footer]) {
+      expect(photo?.getAttribute('src')).toBe('/hero-farm-v3.webp');
+      const sources = photo?.closest('picture')?.querySelectorAll('source');
+      expect([...(sources ?? [])].map((source) => [source.media, source.srcset])).toEqual([
+        ['(max-width: 600px)', '/hero-farm-portrait-v3.avif'],
+        ['(max-width: 600px)', '/hero-farm-portrait-v3.webp'],
+        ['', '/hero-farm-v3.avif'],
+      ]);
+    }
     expect(html).toContain('Lillgården · Exempeldata');
     expect(html).toContain('Prova en dag i Hönsgården');
-    expect(html).toMatch(/fetchpriority="high"/i);
     expect(html).not.toContain('opacity:0');
     expect(html).toContain('id="main-content" tabindex="-1"');
     expect(request).not.toHaveBeenCalled();

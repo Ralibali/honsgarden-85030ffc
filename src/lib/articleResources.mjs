@@ -29,7 +29,11 @@ export const ARTICLE_RESOURCES = {
   'bygga-honshus': { title: 'Mät för inredningen innan du beställer', products: [nest, door, water], guides: [nestGuide, doorGuide] },
   'honshus-guide': { title: 'Jämför inredning till ditt hönshus', products: [nest, door, sand], guides: [buildGuide, runGuide] },
   'honsgard-guide': { title: 'Jämför delar till inhägnaden', products: [fence, fenceKit, sand], guides: [buildGuide, doorGuide] },
-  'foder-till-hons-guide': { title: 'Jämför foder, utfodring och förvaring', products: [feed, feeder, storage], guides: [feederGuide, storageGuide] },
+  'foder-till-hons-guide': {
+    title: 'Jämför foder, utfodring och förvaring',
+    products: [feed, feeder, storage],
+    guides: [feederGuide, storageGuide, guide('snackskal-och-grit-hons', 'Skillnaden mellan snäckskal och grit')],
+  },
   'vad-ater-hons': { title: 'Kontrollera säcken och hela inköpet', products: [feed, storage], guides: [feedingGuide, storageGuide] },
   'foderautomat-hons-valj-ratt': { title: 'Jämför automaten med rutinen runt den', products: [feeder, storage, water], guides: [feedingGuide, waterGuide] },
   'foderforvaring-hons-jamfor-behallare': { title: 'Jämför behållaren med säcken och påfyllningen', products: [storage, feed, feeder], guides: [feedingGuide, feederGuide] },
