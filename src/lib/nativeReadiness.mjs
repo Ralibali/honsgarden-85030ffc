@@ -76,12 +76,14 @@ export function evaluateNativeReadiness(facts) {
   } else {
     add('push_environment', 'fail', 'Push-miljö (aps-environment)', 'saknas i App.entitlements');
   }
-  const skCount = (ios.storeKitProductIds || []).length;
+  const productIds = ios.storeKitProductIds || [];
+  const expected = ['se.honsgarden.plus.monthly', 'se.honsgarden.plus.yearly'];
+  const complete = productIds.length === expected.length && expected.every(id => productIds.includes(id));
   add(
     'iap_products',
-    skCount > 0 ? 'pass' : 'fail',
-    'IAP-produkter (StoreKit-konfiguration)',
-    skCount > 0 ? `${skCount} produkt(er): ${(ios.storeKitProductIds || []).join(', ')}` : 'Products.storekit saknar produkter',
+    complete ? 'pass' : 'fail',
+    'Plus månadsvis och årsvis i lokal StoreKit-konfiguration',
+    complete ? productIds.join(', ') : 'Kontrollera båda produkt-ID:n och eventuella dubbletter i Products.storekit',
   );
 
   const fails = checks.filter((c) => c.level === 'fail').length;

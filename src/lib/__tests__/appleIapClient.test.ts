@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APPLE_IAP_PRODUCTS } from '../appleIap';
-import { restoreStoreKitTransactions, syncAppleTransactions } from '../appleIapClient';
+import { loadStoreKitProducts, restoreStoreKitTransactions, syncAppleTransactions } from '../appleIapClient';
 
-const store = vi.hoisted(() => ({ restore: vi.fn(), purchases: vi.fn(), invoke: vi.fn() }));
+const store = vi.hoisted(() => ({ products: vi.fn(), restore: vi.fn(), purchases: vi.fn(), invoke: vi.fn() }));
 vi.mock('@/lib/nativePlatform', () => ({ isNativeIos: () => true }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: store.invoke } } }));
 vi.mock('@capgo/native-purchases', () => ({
   PURCHASE_TYPE: { SUBS: 'subs' },
-  NativePurchases: { restorePurchases: store.restore, getPurchases: store.purchases },
+  NativePurchases: { getProducts: store.products, restorePurchases: store.restore, getPurchases: store.purchases },
 }));
 
 const account = 'deafbeef-1234-4156-a345-123456abcdef';
@@ -16,6 +16,29 @@ const active = {
   appAccountToken: account.toUpperCase(),
   jwsRepresentation: 'signed-current',
 };
+
+describe('StoreKit catalogue', () => {
+  it('requests the two subscription IDs, accepting only known products with localized prices', async () => {
+    store.products.mockResolvedValueOnce({ products: [
+      { identifier: APPLE_IAP_PRODUCTS.yearly, priceString: ' ' },
+      { identifier: 'other.yearly', priceString: '$19' },
+      { identifier: APPLE_IAP_PRODUCTS.monthly, priceString: '€4,99' },
+    ] });
+    expect(await loadStoreKitProducts()).toEqual([expect.objectContaining({ priceString: '€4,99', plan: 'monthly' })]);
+    expect(store.products).toHaveBeenCalledWith({
+      productType: 'subs', productIdentifiers: ['se.honsgarden.plus.monthly', 'se.honsgarden.plus.yearly'],
+    });
+  });
+
+  it('only asks for the missing product on the second lookup', async () => {
+    store.products.mockResolvedValueOnce({ products: [
+      { identifier: APPLE_IAP_PRODUCTS.monthly, priceString: '39 kr' },
+      { identifier: APPLE_IAP_PRODUCTS.yearly, priceString: '299 kr' },
+    ] });
+    expect(await loadStoreKitProducts(['yearly'])).toEqual([expect.objectContaining({ plan: 'yearly' })]);
+    expect(store.products).toHaveBeenLastCalledWith({ productType: 'subs', productIdentifiers: [APPLE_IAP_PRODUCTS.yearly] });
+  });
+});
 
 describe('Restore Hönsgården Plus on iOS', () => {
   beforeEach(() => {

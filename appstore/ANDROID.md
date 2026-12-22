@@ -1,3 +1,5 @@
+> Historik från september. Se [aktuell släppkontroll för version 1.0](LAUNCH.md) innan du arbetar i Play Console. Behåll befintlig app och uppladdningsnyckel.
+
 # Android release status — 29 September 2026
 
 This is work in progress. No Android release has been uploaded or published.

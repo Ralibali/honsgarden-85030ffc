@@ -17,7 +17,7 @@ const READY_FACTS: NativeReadinessFacts = {
     apsEnvironment: 'production',
     marketingVersion: '1.0',
     buildNumber: '1',
-    storeKitProductIds: ['se.honsgarden.plus.monthly'],
+    storeKitProductIds: ['se.honsgarden.plus.monthly', 'se.honsgarden.plus.yearly'],
   },
 };
 
@@ -84,6 +84,20 @@ describe('native readiness evaluator', () => {
     expect(bare.checks.find((c) => c.id === 'versions')?.level).toBe('fail');
     expect(bare.checks.find((c) => c.id === 'iap_products')?.level).toBe('fail');
     expect(bare.verdict).toBe('NOT_READY');
+  });
+
+  it('rejects a missing, duplicated or unrelated subscription in both release checks', async () => {
+    const script = await import('../nativeReadiness.mjs');
+    for (const storeKitProductIds of [
+      ['se.honsgarden.plus.monthly'],
+      ['se.honsgarden.plus.yearly', 'se.honsgarden.plus.yearly'],
+      ['se.honsgarden.plus.monthly', 'other.yearly'],
+    ]) {
+      const facts = { ...READY_FACTS, ios: { ...READY_FACTS.ios, storeKitProductIds } };
+      for (const evaluate of [evaluateNativeReadiness, script.evaluateNativeReadiness]) {
+        expect(evaluate(facts).checks.find(c => c.id === 'iap_products')?.level).toBe('fail');
+      }
+    }
   });
 
   it('handles entirely missing facts without crashing', () => {

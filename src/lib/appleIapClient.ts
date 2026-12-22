@@ -1,4 +1,4 @@
-import { APPLE_IAP_PRODUCT_IDS, APPLE_IAP_PRODUCTS, type AppleIapPlan } from '@/lib/appleIap';
+import { APPLE_IAP_PRODUCT_IDS, APPLE_IAP_PRODUCTS, planFromProductId, type AppleIapPlan } from '@/lib/appleIap';
 import { isNativeIos } from '@/lib/nativePlatform';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -9,12 +9,6 @@ export type StoreKitProduct = {
   description: string;
   priceString: string;
 };
-
-function productPlan(id: string): AppleIapPlan | null {
-  if (id === APPLE_IAP_PRODUCTS.monthly) return 'monthly';
-  if (id === APPLE_IAP_PRODUCTS.yearly) return 'yearly';
-  return null;
-}
 
 async function loadPlugin() {
   const mod = await import('@capgo/native-purchases');
@@ -32,17 +26,18 @@ export async function isIosBillingAvailable(): Promise<boolean> {
   }
 }
 
-export async function loadStoreKitProducts(): Promise<StoreKitProduct[]> {
-  if (!isNativeIos()) return [];
+export async function loadStoreKitProducts(plans?: readonly AppleIapPlan[]): Promise<StoreKitProduct[]> {
+  if (!isNativeIos() || plans?.length === 0) return [];
+  const productIdentifiers = plans ? plans.map(plan => APPLE_IAP_PRODUCTS[plan]) : [...APPLE_IAP_PRODUCT_IDS];
   const { NativePurchases, PURCHASE_TYPE } = await loadPlugin();
   const { products } = await NativePurchases.getProducts({
-    productIdentifiers: [...APPLE_IAP_PRODUCT_IDS],
+    productIdentifiers,
     productType: PURCHASE_TYPE.SUBS,
   });
   return (products ?? [])
     .map((product) => {
-      const plan = productPlan(product.identifier);
-      if (!plan) return null;
+      const plan = planFromProductId(product.identifier);
+      if (!plan || !productIdentifiers.some(id => id === product.identifier) || !product.priceString?.trim()) return null;
       return {
         id: product.identifier,
         plan,
@@ -80,7 +75,7 @@ export async function restoreStoreKitTransactions(userId: string): Promise<strin
   });
   const signed = new Set<string>();
   for (const purchase of purchases ?? []) {
-    if (!productPlan(purchase.productIdentifier)) continue;
+    if (!planFromProductId(purchase.productIdentifier)) continue;
     if (purchase.appAccountToken?.toUpperCase() !== appAccountToken) continue;
     const jws = purchase.jwsRepresentation;
     if (typeof jws === 'string' && jws.trim()) signed.add(jws);
