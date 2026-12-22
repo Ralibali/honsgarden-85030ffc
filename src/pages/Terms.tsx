@@ -1,3 +1,4 @@
+import ContractWithdrawal from '@/components/ContractWithdrawal';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSeo } from '@/hooks/useSeo';
@@ -188,6 +189,7 @@ export default function Terms() {
         <ArrowLeft className="h-4 w-4" /> {isEnglish ? 'Back' : t('back', { defaultValue: 'Tillbaka' })}
       </Button>
 
+      <ContractWithdrawal en={isEnglish} />
       <Card className="border-border/50 shadow-sm">
         <CardContent className="p-6 sm:p-8 prose prose-sm max-w-none">
           {isEnglish ? <TermsEn /> : <TermsSv />}

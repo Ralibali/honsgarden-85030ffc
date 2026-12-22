@@ -57,7 +57,8 @@ const columns: { titleKey: string; links: FooterLink[] }[] = [
 ];
 
 export default function LandingFooter() {
-  const { t } = useTranslation('footer');
+  const { t, i18n } = useTranslation('footer');
+  const withdrawal = <a href="/terms#angra-avtal">{i18n?.language?.startsWith('en') ? 'Withdraw from Premium' : 'Ångra Premium'}</a>;
   const { pathname } = useLocation();
   const brand = brandName();
 
@@ -98,6 +99,7 @@ export default function LandingFooter() {
               <a href="/om-oss">{t('links.about')}</a>
               <a href="mailto:info@auroramedia.se">{t('links.contact')}</a>
               <a href="/integritet">{t('links.privacy')}</a>
+              {withdrawal}
               <a href="/terms">{t('links.terms')}</a>
             </nav>
             <p>{t('copyright', { year: new Date().getFullYear(), brand })}</p>
@@ -140,6 +142,7 @@ export default function LandingFooter() {
             <h2 className="mb-3 text-base font-semibold">{t('newsletter')}</h2>
             <NewsletterSignup variant="inline" />
           </div>
+          {withdrawal}
           <p className="text-sm text-[#285248]">{t('copyright', { year: new Date().getFullYear(), brand })}</p>
         </div>
       </div>

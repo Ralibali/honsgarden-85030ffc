@@ -449,6 +449,10 @@ export default function Premium() {
       )}
 
       {searchParams.get('plan') && <p className="mb-4 text-sm text-muted-foreground">Du valde {searchParams.get('plan') === 'plus_annual' ? 'Plus – År' : 'Plus – Månad'}. Kontrollera pris och villkor nedan innan du väljer att betala.</p>}
+      {!nativeBilling && <p className="text-center text-sm">
+        {lang === 'en' ? 'Web purchases have a 14-day withdrawal period. ' : 'För webbköp har du 14 dagars ångerrätt. '}
+        <a className="underline" href="/terms#angra-avtal">{lang === 'en' ? 'Withdraw from contract here' : 'Ångra avtal här'}</a>
+      </p>}
       <section className="premium-plans grid sm:grid-cols-2 gap-4 items-stretch">
         {plans.map((plan, i) => {
           const price = nativeBilling ? storeProducts.find((product) => product.plan === plan.id)?.priceString : plan.price;
