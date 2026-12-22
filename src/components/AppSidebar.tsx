@@ -59,7 +59,7 @@ const groups: NavGroup[] = [
       { titleKey: 'inventory', url: '/app/lager', icon: Boxes, premium: true },
       { titleKey: 'finance', url: '/app/finance', icon: Coins, premium: true },
       { titleKey: 'marketplace', url: '/app/marknad/mina', icon: Tag },
-      { titleKey: 'agda_shop', url: '/app/egg-sales', icon: ReceiptText, premium: true },
+      { titleKey: 'agda_shop', url: '/app/egg-sales', icon: ReceiptText },
     ],
   },
   {
