@@ -1,7 +1,7 @@
 name: Butik · mobil och dator
 on:
   pull_request:
-    paths: ['public/butik-foton/**','src/butik/**','src/lib/shop/search.ts','src/App.tsx','scripts/butik-check.mjs','scripts/butik-contract-check.mjs','.github/workflows/butik-preview.yml']
+    paths: ['public/butik-foton/**','public/blog-images/hens-garden.jpg','public/fonts/**','src/butik/**','src/lib/shop/search.ts','src/App.tsx','scripts/butik-check.mjs','scripts/butik-contract-check.mjs','.github/workflows/butik-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,8 +20,9 @@ jobs:
         run: |
           mkdir -p /tmp/butik/src/lib/shop /tmp/butik/scripts
           cp -R src/butik /tmp/butik/src/
-          mkdir -p /tmp/butik/public
-          cp -R public/butik-foton /tmp/butik/public/
+          mkdir -p /tmp/butik/public/blog-images
+          cp -R public/butik-foton public/fonts /tmp/butik/public/
+          cp public/blog-images/hens-garden.jpg /tmp/butik/public/blog-images/
           cp src/lib/shop/search.ts /tmp/butik/src/lib/shop/
           cp scripts/butik-check.mjs scripts/butik-contract-check.mjs /tmp/butik/scripts/
           cp src/App.tsx /tmp/butik/src/
