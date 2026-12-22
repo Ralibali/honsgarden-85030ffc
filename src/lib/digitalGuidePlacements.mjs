@@ -10,7 +10,9 @@ const BREED_ARTICLES = new Set([
 
 export const DIGITAL_GUIDE_PATH = '/guider/mina-forsta-hons';
 export const DIGITAL_GUIDE_SAMPLE_PATH = '/guider/mina-forsta-hons-smakprov.pdf';
-export const DIGITAL_GUIDE_COVER_PATH = '/guider/mina-forsta-hons-omslag.jpg?v=1.2';
+// Omslaget visas högst 128 px brett. Originalet i full storlek är delningsbild.
+export const DIGITAL_GUIDE_COVER_PATH = '/images/digital-products/mina-forsta-hons-cover.webp?v=1.2';
+export const DIGITAL_GUIDE_SOCIAL_IMAGE_PATH = '/guider/mina-forsta-hons-omslag.jpg?v=1.2';
 
 export const DIGITAL_GUIDE_COPY = {
   beginner: {

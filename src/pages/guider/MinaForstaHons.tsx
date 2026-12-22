@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import LandingNavbar from '@/components/LandingNavbar';
 import ContentSources from '@/components/content/ContentSources';
-import { GUIDE_COVER_PATH, GUIDE_COVER_URL, GUIDE_SAMPLE_URL } from '@/lib/digitalGuide';
+import { GUIDE_COVER_PATH, GUIDE_COVER_URL, GUIDE_SAMPLE_URL, GUIDE_SOCIAL_IMAGE_PATH } from '@/lib/digitalGuide';
 
 const LandingFooter = lazy(() => import('@/components/LandingFooter'));
 
@@ -52,7 +52,7 @@ export default function MinaForstaHons() {
     description:
       'Utskrivbar PDF på 24 sidor: beslut före hönsköp, inköpslistor, budget, boende, första 48 timmarna, 30-dagarsplan, rutiner, hönsvaktsblad, individkort och ägglogg. 199 kr inkl. moms, engångsköp.',
     path: '/guider/mina-forsta-hons',
-    ogImage: GUIDE_COVER_PATH,
+    ogImage: GUIDE_SOCIAL_IMAGE_PATH,
     ogImageAlt: 'Omslaget till guiden Mina första höns',
     jsonLd: [{
       '@type': 'Product',
