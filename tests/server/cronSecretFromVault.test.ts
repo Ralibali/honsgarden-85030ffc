@@ -11,6 +11,10 @@ const MIGRATION = new URL(
   "../../supabase/migrations/20261110111000_cron_secret_from_vault.sql",
   import.meta.url,
 );
+const REPAIR = new URL(
+  "../../supabase/migrations/20261223155500_repair_scheduled_jobs.sql",
+  import.meta.url,
+);
 const BASE = "https://sikbymtrbhrofysgkqsj.supabase.co/functions/v1";
 
 const STUBS = `
@@ -287,5 +291,166 @@ describe("invoke_cron_function", () => {
     await expect(target.query("select public.invoke_cron_function('daily-egg-reminder')")).rejects
       .toThrow(/permission denied/);
     await expect(target.query("select * from public.cron_auth_overview()")).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("jobben som fick nej", () => {
+  const PUBLIC_KEY = "publik-nyckel";
+  const SERVER_KEY = "server-nyckel";
+  // Så såg jobben ut i produktion: publik nyckel som apikey, eller som Bearer.
+  const withApikey = (fn: string) => `
+  select net.http_post(
+    url:='${BASE}/${fn}',
+    headers:='{"Content-Type": "application/json", "apikey": "${PUBLIC_KEY}"}'::jsonb,
+    body:=concat('{"time": "', now(), '"}')::jsonb
+  ) as request_id;
+  `;
+  const withBearer = (fn: string) =>
+    ` SELECT net.http_post(url:='${BASE}/${fn}', headers:='{"Content-Type": "application/json", "Authorization": "Bearer ${PUBLIC_KEY}"}'::jsonb, body:='{}'::jsonb) as request_id; `;
+  const paymentReminder = `
+  SELECT net.http_post(
+    url := '${BASE}/send-payment-reminder',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'SUPABASE_SERVICE_ROLE_KEY' LIMIT 1)
+    ),
+    body := '{"mode":"cron"}'::jsonb
+  ) AS request_id;
+  `;
+  const brokenJobs: Record<string, string> = {
+    "error-alert-digest-15min": withBearer("error-alert-digest"),
+    "process-egg-subscriptions": withApikey("process-egg-subscriptions"),
+    "process-egg-subscriptions-daily": withApikey("process-egg-subscriptions"),
+    "day-2-activation-email": withApikey("day-2-activation-email"),
+    "health-schedule-reminders-daily": withApikey("health-schedule-reminders"),
+    "marketplace-expire-listings-daily": withApikey("marketplace-expire-listings"),
+    "daily-admin-digest": withBearer("daily-admin-digest"),
+    "premium-expiry-notify": withBearer("premium-expiry-notify"),
+    "weekly-report-email-monday": withBearer("weekly-report-email"),
+    "daily-premium-expiry-check": VAULT_STYLE,
+    "daily-subscription-health-check": VAULT_STYLE.replace("premium-expiry-cron", "subscription-health-check"),
+    "trial-email-sequence": VAULT_STYLE.replace("premium-expiry-cron", "trial-email-sequence"),
+  };
+  // Jobb som fungerar på annat sätt och inte får röras.
+  const otherJobs: Record<string, string> = {
+    "sync-brevo-daily": withBearer("sync-brevo"),
+    "weather-alerts-daily": withApikey("weather-alerts"),
+    "cleanup-client-error-logs": NOT_HTTP,
+  };
+  const HEALTH = `
+    create table public.health_events (id int primary key, egg_safe_from date, karens_end_notified boolean not null default false);
+    create table public.health_schedules (id int primary key, is_active boolean not null default true, next_due_date date not null, last_reminded_due date);
+  `;
+
+  async function prepare(jobs: Record<string, string>) {
+    const target = await setup({ jobs });
+    await target.exec(HEALTH);
+    await target.query("insert into vault.secrets (name, secret) values ('email_queue_service_role_key', $1)", [SERVER_KEY]);
+    return target;
+  }
+  const repair = async (target: PGlite) => target.exec(await readFile(REPAIR, "utf8"));
+
+  it("skickar rätt hemlighet till rätt funktion och rör inget annat", async () => {
+    const target = await prepare({
+      "reko-pickup-reminder-daily": rekoJob.command,
+      "send-payment-reminder-daily": paymentReminder,
+      ...brokenJobs,
+      ...otherJobs,
+    });
+    await migrate(target);
+    await repair(target);
+    const after = await commands(target);
+
+    for (const [name, command] of Object.entries(otherJobs)) expect(after[name], name).toBe(command);
+
+    const called: Record<string, { url: string; secret: string; timeout: number }> = {};
+    for (const name of ["reko-pickup-reminder-daily", "send-payment-reminder-daily", ...Object.keys(brokenJobs)]) {
+      await target.exec("truncate net.calls");
+      await target.exec(after[name]);
+      const { rows } = await target.query<{ url: string; secret: string; timeout: number }>(
+        "select url, headers->>'x-cron-secret' as secret, timeout_milliseconds as timeout from net.calls",
+      );
+      expect(rows, name).toHaveLength(1);
+      called[name] = rows[0];
+      expect(rows[0].secret, name).toBe(INLINE_SECRET);
+      // pg_net ger upp efter fem sekunder om inget annat står i jobbet.
+      expect(rows[0].timeout, name).toBeGreaterThanOrEqual(15000);
+    }
+    expect(Object.fromEntries(Object.entries(called).map(([name, call]) => [name, call.url.replace(`${BASE}/`, "")]))).toEqual({
+      "reko-pickup-reminder-daily": "reko-pickup-reminder",
+      "send-payment-reminder-daily": "send-payment-reminder",
+      "error-alert-digest-15min": "error-alert-digest",
+      "process-egg-subscriptions": "process-egg-subscriptions",
+      "process-egg-subscriptions-daily": "process-egg-subscriptions",
+      "day-2-activation-email": "day-2-activation-email",
+      "health-schedule-reminders-daily": "health-schedule-reminders",
+      "marketplace-expire-listings-daily": "marketplace-expire-listings",
+      "daily-admin-digest": "daily-admin-digest",
+      "premium-expiry-notify": "premium-expiry-notify",
+      "weekly-report-email-monday": "weekly-report-email",
+      "daily-premium-expiry-check": "premium-expiry-cron",
+      "daily-subscription-health-check": "subscription-health-check",
+      "trial-email-sequence": "trial-email-sequence",
+    });
+    // Varken hemligheten eller servernyckeln får stå i klartext i ett jobb.
+    expect(Object.values(after).join("\n")).not.toContain(INLINE_SECRET);
+    expect(Object.values(after).join("\n")).not.toContain(SERVER_KEY);
+  });
+
+  it("ger betalningspåminnelsen en JWT, för den funktionen har verify_jwt = true", async () => {
+    const target = await prepare({ "reko-pickup-reminder-daily": rekoJob.command, "send-payment-reminder-daily": paymentReminder });
+    await migrate(target);
+    await repair(target);
+    await target.exec((await commands(target))["send-payment-reminder-daily"]);
+    const { rows } = await target.query("select headers, body from net.calls");
+    expect(rows).toEqual([{
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVER_KEY}`, "x-cron-secret": INLINE_SECRET },
+      body: { mode: "cron" },
+    }]);
+  });
+
+  it("ändrar inga jobb när hemligheten saknas i vault", async () => {
+    const target = await prepare(brokenJobs);
+    await migrate(target);
+    await repair(target);
+    expect(await commands(target)).toEqual(brokenJobs);
+  });
+
+  it("lämnar ett jobb som anropar något annat än väntat", async () => {
+    const target = await prepare({
+      "reko-pickup-reminder-daily": rekoJob.command,
+      "daily-admin-digest": withBearer("daily-admin-digest-v2"),
+      "error-alert-digest-15min": withBearer("error-alert-digest").replace(BASE, "https://example.test/functions/v1"),
+    });
+    const before = await commands(target);
+    await migrate(target);
+    await repair(target);
+    const after = await commands(target);
+    expect(after["daily-admin-digest"]).toBe(before["daily-admin-digest"]);
+    expect(after["error-alert-digest-15min"]).toBe(before["error-alert-digest-15min"]);
+  });
+
+  it("markerar gamla hälsobesked som skickade men lämnar de nya", async () => {
+    const target = await prepare({});
+    await target.exec(`
+      insert into public.health_events (id, egg_safe_from) values
+        (1, current_date - 90), (2, current_date - 1), (3, current_date), (4, current_date + 5), (5, null);
+      insert into public.health_schedules (id, is_active, next_due_date) values
+        (1, true, current_date - 90), (2, true, current_date - 1), (3, true, current_date + 2), (4, false, current_date - 90);
+    `);
+    await repair(target);
+    const events = await target.query("select id from public.health_events where karens_end_notified order by id");
+    const schedules = await target.query("select id from public.health_schedules where last_reminded_due = next_due_date order by id");
+    expect(events.rows).toEqual([{ id: 1 }]);
+    expect(schedules.rows).toEqual([{ id: 1 }]);
+  });
+
+  it("ger samma resultat en gång till", async () => {
+    const target = await prepare({ "reko-pickup-reminder-daily": rekoJob.command, "send-payment-reminder-daily": paymentReminder, ...brokenJobs });
+    await migrate(target);
+    await repair(target);
+    const first = await commands(target);
+    await repair(target);
+    expect(await commands(target)).toEqual(first);
   });
 });
