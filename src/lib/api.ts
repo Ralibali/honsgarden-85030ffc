@@ -1161,30 +1161,18 @@ export async function adminDeleteUser(userId: string) {
 }
 
 export async function adminUpdateSubscription(userId: string, data: { is_premium: boolean; days?: string }) {
-  if (!data.is_premium) {
-    // Ta bort både premium och livstidsflagga
-    await supabase.rpc('set_lifetime_premium', { _user_id: userId, _is_lifetime: false });
-    const { error } = await supabase.from('profiles').update({
-      subscription_status: 'free',
-      premium_expires_at: null,
-    }).eq('user_id', userId);
-    if (error) throw new Error(error.message);
-    return {};
-  }
-
+  // admin_set_premium kontrollerar adminrollen i databasen.
   const selectedDays = data.days ?? '7';
-
-  if (selectedDays === 'lifetime') {
-    const { error } = await supabase.rpc('set_lifetime_premium', { _user_id: userId, _is_lifetime: true });
-    if (error) throw new Error(error.message);
-    return {};
+  let args: { _user_id: string; _mode: 'free' | 'lifetime' | 'days'; _days?: number };
+  if (!data.is_premium) {
+    args = { _user_id: userId, _mode: 'free' };
+  } else if (selectedDays === 'lifetime') {
+    args = { _user_id: userId, _mode: 'lifetime' };
+  } else {
+    const days = Math.floor(Number(selectedDays));
+    args = { _user_id: userId, _mode: 'days', _days: Number.isFinite(days) && days > 0 ? Math.min(days, 3650) : 7 };
   }
-
-  // Tidsbegränsad premium – ta bort ev. livstidsflagga först, lägg sedan till dagar
-  await supabase.rpc('set_lifetime_premium', { _user_id: userId, _is_lifetime: false });
-  const days = Number(selectedDays);
-  const safeDays = Number.isFinite(days) && days > 0 ? days : 7;
-  const { error } = await supabase.rpc('grant_premium_days', { _user_id: userId, _days: safeDays });
+  const { error } = await supabase.rpc('admin_set_premium', args);
   if (error) throw new Error(error.message);
   return {};
 }

@@ -1,6 +1,7 @@
 // Daily review request email for buyers who picked up eggs 1-7 days ago.
 // Runs via pg_cron. Idempotent via review_request_sent_at stamp.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { escapeHtml } from "../_shared/html.ts";
 
 const APP_URL = "https://honsgarden.se";
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
@@ -94,9 +95,9 @@ Deno.serve(async (req) => {
 
       const html = `<div style="font-family: Inter, Arial, sans-serif; max-width: 540px; padding: 30px 25px;">`
         + `<img src="${LOGO_URL}" width="140" alt="Hönsgården" style="margin:0 0 24px;" />`
-        + `<h1 style="font-family: Young Serif, Georgia, serif; font-size: 22px; color: hsl(22,18%,12%); margin: 0 0 16px;">Hej ${b.customer_name}!</h1>`
-        + `<p style="font-size: 15px; color: hsl(22,18%,12%); line-height: 1.6; margin: 0 0 18px;">Hoppas dina ägg från <strong>${title}</strong> smakade bra! Vill du dela ett litet omdöme? Det hjälper både säljaren och andra köpare.</p>`
-        + `<p style="margin: 28px 0;"><a href="${reviewLink}" style="background: hsl(142,32%,34%); color: #fff; text-decoration: none; padding: 12px 22px; border-radius: 10px; font-size: 15px; font-weight: 600; display: inline-block;">Lämna ett omdöme ★</a></p>`
+        + `<h1 style="font-family: Young Serif, Georgia, serif; font-size: 22px; color: hsl(22,18%,12%); margin: 0 0 16px;">Hej ${escapeHtml(b.customer_name)}!</h1>`
+        + `<p style="font-size: 15px; color: hsl(22,18%,12%); line-height: 1.6; margin: 0 0 18px;">Hoppas dina ägg från <strong>${escapeHtml(title)}</strong> smakade bra! Vill du dela ett litet omdöme? Det hjälper både säljaren och andra köpare.</p>`
+        + `<p style="margin: 28px 0;"><a href="${escapeHtml(reviewLink)}" style="background: hsl(142,32%,34%); color: #fff; text-decoration: none; padding: 12px 22px; border-radius: 10px; font-size: 15px; font-weight: 600; display: inline-block;">Lämna ett omdöme ★</a></p>`
         + `<p style="font-size: 13px; color: hsl(22,12%,44%); line-height: 1.6; margin: 0 0 8px;">Det tar bara en halv minut – välj 1–5 stjärnor och skriv gärna en rad om upplevelsen.</p>`
         + `<p style="font-size: 12px; color: #999; margin: 30px 0 0;">Du får detta mejl för att du nyligen hämtat en bokning via Agdas bod på Hönsgården.</p>`
         + `</div>`;

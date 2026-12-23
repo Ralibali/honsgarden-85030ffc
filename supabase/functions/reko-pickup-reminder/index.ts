@@ -3,6 +3,7 @@
 // Auto-rolls reko_next_pickup_at forward +14 days after pickup date has passed
 // when reko_recurring_biweekly = true.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { escapeHtml } from "../_shared/html.ts";
 
 const APP_URL = "https://honsgarden.se";
 const LOGO_URL =
@@ -88,11 +89,11 @@ Deno.serve(async (req) => {
         `<div style="font-family:Inter,Arial,sans-serif;max-width:540px;padding:28px 22px;">` +
         `<img src="${LOGO_URL}" width="140" alt="Hönsgården" style="margin:0 0 20px;" />` +
         `<h1 style="font-family:'Young Serif',Georgia,serif;font-size:22px;color:hsl(22,18%,12%);margin:0 0 12px;">REKO-utlämning om 2 dagar 📦</h1>` +
-        `<p style="font-size:14px;line-height:1.6;color:hsl(22,12%,44%);margin:0 0 16px;">Hej! Din annons <strong>${l.title ?? "Färska ägg"}</strong> har utlämning i <strong>${l.reko_group_name ?? "REKO-ringen"}</strong> den <strong>${dateSv} kl ${timeSv}</strong>${l.reko_pickup_location ? ` (${l.reko_pickup_location})` : ""}.</p>` +
+        `<p style="font-size:14px;line-height:1.6;color:hsl(22,12%,44%);margin:0 0 16px;">Hej! Din annons <strong>${escapeHtml(l.title ?? "Färska ägg")}</strong> har utlämning i <strong>${escapeHtml(l.reko_group_name ?? "REKO-ringen")}</strong> den <strong>${dateSv} kl ${timeSv}</strong>${l.reko_pickup_location ? ` (${escapeHtml(l.reko_pickup_location)})` : ""}.</p>` +
         `<div style="background:hsl(35,32%,97%);border:1px solid hsl(22,15%,90%);border-radius:14px;padding:16px 18px;margin:0 0 20px;">` +
         `<p style="margin:0 0 6px;font-size:13px;color:hsl(22,12%,44%);">Nuvarande lagersaldo</p>` +
         `<p style="margin:0 0 12px;font-size:18px;font-weight:700;color:hsl(22,18%,12%);">${stock} kartor</p>` +
-        `<a href="${editLink}" style="display:inline-block;background:hsl(142,32%,34%);color:white;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;">Uppdatera lager</a>` +
+        `<a href="${escapeHtml(editLink)}" style="display:inline-block;background:hsl(142,32%,34%);color:white;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:600;text-decoration:none;">Uppdatera lager</a>` +
         `</div>` +
         `<p style="font-size:12px;color:#999;margin:24px 0 0;">Vi påminner en gång per utlämningsdatum. Avaktivera REKO på annonsen för att sluta få dessa.</p>` +
         `</div>`;

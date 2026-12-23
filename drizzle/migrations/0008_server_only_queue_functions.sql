@@ -1,0 +1,16 @@
+revoke execute on function public.enqueue_email(text, jsonb)               from public, anon, authenticated;
+revoke execute on function public.read_email_batch(text, integer, integer) from public, anon, authenticated;
+revoke execute on function public.delete_email(text, bigint)               from public, anon, authenticated;
+revoke execute on function public.move_to_dlq(text, text, bigint, jsonb)   from public, anon, authenticated;
+grant  execute on function public.enqueue_email(text, jsonb)               to service_role;
+grant  execute on function public.read_email_batch(text, integer, integer) to service_role;
+grant  execute on function public.delete_email(text, bigint)               to service_role;
+grant  execute on function public.move_to_dlq(text, text, bigint, jsonb)   to service_role;
+revoke execute on function public.grant_premium_days(uuid, integer)        from public, anon;
+revoke execute on function public.set_lifetime_premium(uuid, boolean)      from public, anon;
+revoke execute on function public.grant_referral_reward_for_referred(uuid) from public, anon, authenticated;
+revoke execute on function public.shop_finalize_paid_order(uuid, integer, integer, text, text, text, jsonb, text) from public, anon, authenticated;
+revoke execute on function public.request_public_egg_alert(text, text, text, text, text, text, text) from public, anon, authenticated;
+grant  execute on function public.grant_referral_reward_for_referred(uuid) to service_role;
+grant  execute on function public.shop_finalize_paid_order(uuid, integer, integer, text, text, text, jsonb, text) to service_role;
+grant  execute on function public.request_public_egg_alert(text, text, text, text, text, text, text) to service_role;
