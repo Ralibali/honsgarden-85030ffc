@@ -8,7 +8,7 @@ Byt värdet när det kan ha hamnat utanför vault och funktionshemligheterna, ti
 
 Kontrollerat 23 december 2026. Migrationen `20261110111000_cron_secret_from_vault.sql` har aldrig körts i produktion. Lovables migreringsverktyg stoppar SQL som läser vault. `CRON_SECRET` finns därför inte i vault, och `cron_auth_overview()` finns inte.
 
-`20261223155500_repair_scheduled_jobs.sql` löser det utan hemlighet. Jobben anropar `public.invoke_cron_function()`, som skapar en engångskod för varje anrop och skickar den i `x-cron-ticket`. Funktionen löser in koden med `scheduledCallAllowed()` i `supabase/functions/_shared/scheduledCall.ts`. Koden gäller en gång, för en funktion, i tio minuter. De jobben påverkas inte av ett byte.
+`20261223155500_scheduled_call_codes.sql` och `20261223155600_point_scheduled_jobs.sql` löser det utan hemlighet. Jobben anropar `public.invoke_cron_function()`, som skapar en engångskod för varje anrop och skickar den i `x-cron-ticket`. Funktionen löser in koden med `scheduledCallAllowed()` i `supabase/functions/_shared/scheduledCall.ts`. Koden gäller en gång, för en funktion, i tio minuter. De jobben påverkas inte av ett byte.
 
 De här jobben har fortfarande `CRON_SECRET` inskriven i kommandot och slutar fungera vid ett byte: `process-egg-notifications`, `marketplace-alerts-dispatch`, `dispatch-egg-alerts-hourly` och `reko-pickup-reminder-daily`. Låt deras funktioner använda `scheduledCallAllowed()` och skriv om jobben till `select public.invoke_cron_function('<funktionens namn>');` före bytet.
 
