@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.2';
-import { cronRequestAllowed } from '../_shared/cronAuth.ts';
+import { scheduledCallAllowed } from '../_shared/scheduledCall.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -72,9 +72,7 @@ async function sendReminderEmail(toEmail: string, toName: string | null, title: 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-  if (!cronRequestAllowed(req.headers, { cronSecret: Deno.env.get('CRON_SECRET'), serviceRoleKey: SERVICE_ROLE_KEY })) {
-    return json({ error: 'Unauthorized' }, 401);
-  }
+  if (!(await scheduledCallAllowed(req, 'marketplace-expire-listings'))) return json({ error: 'Unauthorized' }, 401);
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return json({ error: 'Backend not configured' }, 500);
 
   try {

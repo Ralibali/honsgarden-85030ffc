@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { cronRequestAllowed } from "../_shared/cronAuth.ts";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 import { stripeEntitlement } from "../_shared/premiumExpiry.ts";
 
 const corsHeaders = {
@@ -13,13 +13,9 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  // Bara pg_cron (x-cron-secret) eller service role-nyckeln släpps in.
-  // verify_jwt är avstängt, så en JWT:s innehåll bevisar ingenting här.
-  const allowed = cronRequestAllowed(req.headers, {
-    cronSecret: Deno.env.get("CRON_SECRET"),
-    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
-  });
-  if (!allowed) {
+  // Bara pg_cron och servern släpps in. verify_jwt är avstängt, så en JWT:s
+  // innehåll bevisar ingenting här.
+  if (!(await scheduledCallAllowed(req, "premium-expiry-cron"))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
 

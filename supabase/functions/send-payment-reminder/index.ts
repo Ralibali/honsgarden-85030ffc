@@ -5,6 +5,7 @@
 //  - manual (POST {"booking_id":"..."} med inloggad säljare): skickar EN påminnelse direkt.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { escapeHtml } from "../_shared/html.ts";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const APP_URL = "https://honsgarden.se";
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
@@ -203,12 +204,8 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify(res), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 
-  // ---- Cron: auth via service-role bearer eller CRON_SECRET ----
-  const auth = req.headers.get("Authorization") ?? "";
-  const provided = auth.replace("Bearer ", "").trim();
-  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
-  const okSecret = cronSecret && req.headers.get("x-cron-secret") === cronSecret;
-  if (provided !== serviceKey && !okSecret) {
+  // ---- Cron: bara databasens schemalagda anrop och servern själv ----
+  if (!(await scheduledCallAllowed(req, "send-payment-reminder"))) {
     return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 
