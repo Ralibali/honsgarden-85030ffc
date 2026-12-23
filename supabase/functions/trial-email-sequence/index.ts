@@ -40,7 +40,7 @@ function shell(title: string, intro: string, bodyHtml: string, ctaLabel: string,
   return `<!doctype html><html><body style="margin:0;padding:0;background:#faf8f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#2a2a28;">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
   <div style="text-align:center;margin-bottom:20px;">
-    <img src="${LOGO_URL}" alt="Hönsgården" width="56" height="56" style="border-radius:14px" />
+    <img src="${LOGO_URL}" alt="Hönsgården" width="140" />
   </div>
   <h1 style="font-family:'Young Serif',Georgia,serif;font-size:22px;color:hsl(142,32%,28%);margin:0 0 12px;">${title}</h1>
   <p style="font-size:15px;line-height:1.55;color:hsl(22,12%,30%);margin:0 0 16px;">${intro}</p>

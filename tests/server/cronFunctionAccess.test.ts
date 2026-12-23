@@ -7,8 +7,8 @@ import { CRON_SECRET, loadFunction, SERVICE_KEY } from './edgeFunctionHarness';
 const ONE_TIME_CODE = [
   'daily-admin-digest', 'daily-egg-reminder', 'day-2-activation-email', 'error-alert-digest',
   'health-schedule-reminders', 'marketplace-expire-listings', 'premium-expiry-cron', 'premium-expiry-notify',
-  'process-egg-subscriptions', 'send-payment-reminder', 'subscription-health-check', 'trial-email-sequence',
-  'weekly-report-email',
+  'process-egg-subscriptions', 'send-payment-reminder', 'subscription-health-check', 'sync-brevo',
+  'trial-email-sequence', 'weekly-report-email',
 ];
 const SECRET_ONLY = ['reko-pickup-reminder', 'pickup-reminder', 'send-review-request'];
 const TICKET = '3f0c9a52-7d1e-4b8a-9c55-0a1b2c3d4e5f';
@@ -31,6 +31,7 @@ describe.each([...ONE_TIME_CODE, ...SECRET_ONLY])('%s', (name) => {
   it('nekar alla andra', async () => {
     for (const headers of [
       {}, { apikey: 'anon', Authorization: 'Bearer anon' }, { 'x-cron-secret': 'fel' }, { 'x-cron-secret': '' },
+      { 'x-cron': 'true' }, { 'x-cron': 'true', Authorization: 'Bearer eyJ.anon.x' },
     ] as Record<string, string>[]) {
       expect((await call(name, headers)).status, JSON.stringify(headers)).toBe(401);
     }
@@ -54,5 +55,21 @@ describe.each(ONE_TIME_CODE)('%s med engångskod', (name) => {
       expect(status).toBe(401);
       expect(claims).toEqual([]);
     }
+  });
+});
+
+describe('synken till Brevo från admin', () => {
+  const press = async (isAdmin: boolean) => {
+    const { handler, fetch } = loadFunction('sync-brevo', {}, { has_role: isAdmin, claim_cron_ticket: false }, { claims: { sub: 'u1' } });
+    const response = await handler(new Request('https://test.invalid', { method: 'POST', headers: { Authorization: 'Bearer eyJ.medlem.x' } }));
+    return { status: response.status, brevoCalls: fetch.mock.calls.length };
+  };
+
+  it('kör för en administratör', async () => {
+    expect((await press(true)).status).toBe(200);
+  });
+
+  it('nekar en vanlig medlem', async () => {
+    expect(await press(false)).toEqual({ status: 403, brevoCalls: 0 });
   });
 });

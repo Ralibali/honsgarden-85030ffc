@@ -209,3 +209,32 @@ it('markerar gamla hälsobesked som skickade men lämnar de nya', async () => {
   expect(events.rows).toEqual([{ id: 1 }]);
   expect(schedules.rows).toEqual([{ id: 1 }]);
 });
+
+describe('synken till Brevo', () => {
+  const pointSync = async () => db.exec(await readFile(
+    new URL('../../supabase/migrations/20261224000500_point_brevo_sync_job.sql', import.meta.url), 'utf8',
+  ));
+
+  it('går via engångskoden, och inget annat jobb ändras', async () => {
+    await addJobs({ ...brokenCommands, ...WORKING });
+    await migrate();
+    const before = await commands();
+    await pointSync();
+    await pointSync();
+    const { 'sync-brevo-daily': sync, ...others } = await commands();
+    const { 'sync-brevo-daily': _old, ...othersBefore } = before;
+    expect(others).toEqual(othersBefore);
+    const call = await runJob(sync);
+    expect(call.url).toBe(`${BASE}/sync-brevo`);
+    expect(call.timeout).toBe(60000);
+    expect(await claim(call.ticket, 'sync-brevo')).toBe(true);
+  });
+
+  it('lämnar ett jobb som anropar något annat', async () => {
+    const other = { 'sync-brevo-daily': withBearer('sync-brevo-v2') };
+    await addJobs(other);
+    await migrate();
+    await pointSync();
+    expect(await commands()).toEqual(other);
+  });
+});
