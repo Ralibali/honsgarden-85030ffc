@@ -57,7 +57,13 @@ function setup(paymentStates: string[], refundAfterSelection = false) {
   };
   vm.runInNewContext(compiled, {
     exports: {}, Response, Date, console, crypto,
-    require: (name: string) => (name.endsWith('_shared/html.ts') ? html : { createClient: () => client }),
+    require: (name: string) => {
+      if (name.endsWith('_shared/html.ts')) return html;
+      if (name.endsWith('_shared/scheduledCall.ts')) {
+        return { scheduledCallAllowed: async (req: Request) => req.headers.get('Authorization') === 'Bearer test-key' };
+      }
+      return { createClient: () => client };
+    },
     Deno: {
       env: { get: (name: string) => ({ SUPABASE_URL: 'https://test.invalid', SUPABASE_SERVICE_ROLE_KEY: 'test-key', SUPABASE_ANON_KEY: 'test-anon' })[name] },
       serve: (value: typeof handler) => { handler = value; },

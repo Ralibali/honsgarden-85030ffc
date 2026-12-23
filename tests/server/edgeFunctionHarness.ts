@@ -79,7 +79,7 @@ export function loadFunction(name: string, fixtures: Fixtures, rpcResults: Recor
   const modules = new Map<string, unknown>();
   const env: Record<string, string> = {
     SUPABASE_URL: 'https://test.invalid', SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, SUPABASE_ANON_KEY: 'anon',
-    CRON_SECRET, BREVO_API_KEY: 'brevo-test', SITE_URL: 'https://honsgarden.test', PUBLIC_SITE_URL: 'https://honsgarden.test',
+    CRON_SECRET, BREVO_API_KEY: 'brevo-test', STRIPE_SECRET_KEY: 'stripe-test', SITE_URL: 'https://honsgarden.test', PUBLIC_SITE_URL: 'https://honsgarden.test',
   };
   const context = {
     Response, Request, Headers, URL, URLSearchParams, Date, console, crypto, TextEncoder, TextDecoder, fetch,
@@ -97,6 +97,8 @@ export function loadFunction(name: string, fixtures: Fixtures, rpcResults: Recor
   const load = (spec: string, from: string) => {
     if (spec.includes('supabase-js') && spec.endsWith('/cors')) return { corsHeaders: {} };
     if (spec.includes('supabase-js')) return { createClient: () => client };
+    if (spec.includes('/stripe@')) return { default: class Stripe {} };
+    if (spec.includes('deno.land/std')) return { serve: (fn: typeof handler) => { handler = fn; } };
     if (spec.startsWith('.')) {
       const file = path.resolve(path.dirname(from), spec);
       if (!modules.has(file)) modules.set(file, run(file));
@@ -105,5 +107,5 @@ export function loadFunction(name: string, fixtures: Fixtures, rpcResults: Recor
     throw new Error(`Unexpected import ${spec}`);
   };
   run(path.join(FUNCTIONS, name, 'index.ts'));
-  return { handler, emails, calls, fetch };
+  return { handler, emails, calls, fetch, rpc: client.rpc };
 }

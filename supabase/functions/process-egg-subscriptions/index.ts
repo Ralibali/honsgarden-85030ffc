@@ -1,7 +1,7 @@
 // Worker som kör återkommande äggabonnemang.
 // Endast service role eller CRON_SECRET får starta jobbet.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { cronRequestAllowed } from '../_shared/cronAuth.ts';
+import { scheduledCallAllowed } from '../_shared/scheduledCall.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,9 +24,7 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   if (!supabaseUrl || !serviceRoleKey) return json({ error: 'Backend not configured' }, 500);
-  if (!cronRequestAllowed(req.headers, { cronSecret: Deno.env.get('CRON_SECRET'), serviceRoleKey })) {
-    return json({ error: 'Unauthorized' }, 401);
-  }
+  if (!(await scheduledCallAllowed(req, 'process-egg-subscriptions'))) return json({ error: 'Unauthorized' }, 401);
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false },

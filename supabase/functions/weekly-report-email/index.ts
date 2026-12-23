@@ -1,16 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { callAi } from "../_shared/ai.ts";
 import { selectAll } from "../_shared/selectAll.ts";
-import { cronRequestAllowed } from "../_shared/cronAuth.ts";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
 const APP_URL = "https://honsgarden.se/app";
 
 Deno.serve(async (req) => {
-  if (!cronRequestAllowed(req.headers, {
-    cronSecret: Deno.env.get("CRON_SECRET"),
-    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
-  })) {
+  if (!(await scheduledCallAllowed(req, "weekly-report-email"))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";

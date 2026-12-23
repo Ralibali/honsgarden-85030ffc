@@ -2,7 +2,7 @@
 // notis när ägg-karens upphör.
 // Schemaläggs via pg_cron.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { cronRequestAllowed } from "../_shared/cronAuth.ts";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const APP_URL = "https://honsgarden.se/app/health";
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
@@ -16,10 +16,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  if (!cronRequestAllowed(req.headers, {
-    cronSecret: Deno.env.get("CRON_SECRET"),
-    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
-  })) {
+  if (!(await scheduledCallAllowed(req, "health-schedule-reminders"))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
   }
 

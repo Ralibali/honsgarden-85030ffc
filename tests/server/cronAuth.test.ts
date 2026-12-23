@@ -44,7 +44,7 @@ describe('funktioner som pg_cron anropar', () => {
     '%s litar inte på innehållet i en osignerad JWT',
     (name) => {
       const source = readFileSync(`supabase/functions/${name}/index.ts`, 'utf8');
-      expect(source).toContain('cronRequestAllowed(req.headers');
+      expect(source).toContain('scheduledCallAllowed(req,');
       expect(source).not.toMatch(/atob\(/);
       expect(source).not.toMatch(/role === "anon"/);
     },

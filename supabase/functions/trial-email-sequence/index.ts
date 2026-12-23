@@ -11,6 +11,7 @@
 // signup. Login.tsx saves that answer in the account's user_metadata.
 // Idempotent via public.lifecycle_emails_sent.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const APP_URL = "https://honsgarden.se";
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
@@ -58,12 +59,8 @@ function statCard(items: { label: string; value: string }[]): string {
 }
 
 Deno.serve(async (req) => {
-  const auth = req.headers.get("Authorization") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
-  const provided = auth.replace("Bearer ", "").trim();
-  const okSecret = cronSecret && req.headers.get("x-cron-secret") === cronSecret;
-  if (provided !== serviceKey && !okSecret) {
+  if (!(await scheduledCallAllowed(req, "trial-email-sequence"))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
