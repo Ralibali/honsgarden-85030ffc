@@ -11,6 +11,7 @@ export const HOSTILE = '<img src=x onerror=alert(1)>"&\'';
 export const ESCAPED = '&lt;img src=x onerror=alert(1)&gt;&quot;&amp;&#39;';
 const FUNCTIONS = path.resolve('supabase/functions');
 export const SERVICE_KEY = 'test-service-key';
+export const CRON_SECRET = 'test-cron-secret';
 
 export type Row = Record<string, unknown>;
 export type Fixtures = Record<string, Row[]>;
@@ -78,7 +79,7 @@ export function loadFunction(name: string, fixtures: Fixtures, rpcResults: Recor
   const modules = new Map<string, unknown>();
   const env: Record<string, string> = {
     SUPABASE_URL: 'https://test.invalid', SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, SUPABASE_ANON_KEY: 'anon',
-    BREVO_API_KEY: 'brevo-test', SITE_URL: 'https://honsgarden.test', PUBLIC_SITE_URL: 'https://honsgarden.test',
+    CRON_SECRET, BREVO_API_KEY: 'brevo-test', SITE_URL: 'https://honsgarden.test', PUBLIC_SITE_URL: 'https://honsgarden.test',
   };
   const context = {
     Response, Request, Headers, URL, URLSearchParams, Date, console, crypto, TextEncoder, TextDecoder, fetch,

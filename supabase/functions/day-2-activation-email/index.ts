@@ -2,18 +2,17 @@
 // Sends a one-time nudge to users who registered ~2 days ago and have NOT
 // logged a single egg yet. Deduped via email_send_log (one send per user).
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { cronRequestAllowed } from "../_shared/cronAuth.ts";
 
 const APP_URL = "https://honsgarden.se/app";
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
 const LABEL = "day-2-activation";
 
 Deno.serve(async (req) => {
-  const auth = req.headers.get("Authorization") ?? "";
-  const serviceKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
-  const provided = auth.replace("Bearer ", "").trim();
-  const okSecret = cronSecret && req.headers.get("x-cron-secret") === cronSecret;
-  if (provided !== serviceKeyAuth && !okSecret) {
+  if (!cronRequestAllowed(req.headers, {
+    cronSecret: Deno.env.get("CRON_SECRET"),
+    serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+  })) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
