@@ -7,6 +7,8 @@
 // signup, not from premium_expires_at: paying members have that date too and must
 // not be told that a trial is ending, and premium-expiry-cron clears it the night
 // after the trial, before day 10.
+// The emails sell Plus, so they only go to members who said yes to marketing at
+// signup. Login.tsx saves that answer in the account's user_metadata.
 // Idempotent via public.lifecycle_emails_sent.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
@@ -128,6 +130,9 @@ Deno.serve(async (req) => {
       .eq("email_key", key)
       .maybeSingle();
     if (existing) { summary[key].skipped++; continue; }
+
+    const { data: account } = await supabase.auth.admin.getUserById(p.user_id);
+    if (account?.user?.user_metadata?.marketing_opt_in !== true) { summary[key].skipped++; continue; }
 
     const firstName = (p.display_name || "").split(" ")[0] || "kompis";
 

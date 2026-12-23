@@ -2,8 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadFunction, SERVICE_KEY, type Row } from './edgeFunctionHarness';
 
-// Provperiodens mejl får bara nå den som är på prov. Betalande medlemmar har
-// också ett slutdatum och ska aldrig få veta att "provperioden tar slut".
+// Provperiodens mejl får bara nå den som är på prov och har sagt ja till
+// reklam. Betalande medlemmar har också ett slutdatum och ska aldrig få veta
+// att "provperioden tar slut".
 
 const NOW = '2026-12-23T08:00:00Z';
 const day = (offset: number, time = '10:00:00Z') => {
@@ -16,13 +17,15 @@ const profile = (fields: Row): Row => ({
   subscription_status: 'premium', is_lifetime_premium: false, ...fields,
 });
 
-async function run(profiles: Row[], fixtures: Record<string, Row[]> = {}) {
+const SAID_YES: Row = { user_metadata: { marketing_opt_in: true } };
+
+async function run(profiles: Row[], fixtures: Record<string, Row[]> = {}, account: Row = SAID_YES) {
   const { handler, emails, calls } = loadFunction('trial-email-sequence', {
     profiles,
     egg_logs: [{ count: 4 }, { count: 6 }],
     hens: [{ id: 'h1' }],
     ...fixtures,
-  });
+  }, {}, account);
   const response = await handler(new Request('https://test.invalid', {
     method: 'POST', headers: { Authorization: `Bearer ${SERVICE_KEY}` },
   }));
@@ -90,6 +93,22 @@ describe('medlemmar på prov', () => {
     for (const age of [0, 1, 4, 6, 8, 9, 11]) {
       const { emails } = await run([profile({ created_at: day(-age), premium_expires_at: day(7 - age) })]);
       expect(emails, `dag ${age}`).toEqual([]);
+    }
+  });
+
+  it.each([
+    ['svarade nej', { user_metadata: { marketing_opt_in: false } }],
+    ['aldrig fick frågan', { user_metadata: {} }],
+    ['saknar uppgifter', {}],
+  ])('får inget mejl om medlemmen %s', async (_, account) => {
+    for (const fields of [
+      { created_at: day(-5), premium_expires_at: day(2) },
+      { created_at: day(-7), premium_expires_at: day(0) },
+      { created_at: day(-10), premium_expires_at: null, subscription_status: 'free' },
+    ]) {
+      const { emails, calls } = await run([profile(fields)], {}, account);
+      expect(emails).toEqual([]);
+      expect(calls).not.toContainEqual(expect.objectContaining({ table: 'lifecycle_emails_sent', method: 'insert' }));
     }
   });
 
