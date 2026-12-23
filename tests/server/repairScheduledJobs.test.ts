@@ -3,9 +3,10 @@ import { PGlite } from '@electric-sql/pglite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 
-// Kör migrationen mot en lokal Postgres med enkla ersättare för pg_cron och
+// Kör de två migrationerna mot en lokal Postgres med enkla ersättare för pg_cron och
 // pg_net, och med jobben som de såg ut i produktion den 23 december 2026.
-const MIGRATION = new URL('../../supabase/migrations/20261223155500_repair_scheduled_jobs.sql', import.meta.url);
+const MIGRATIONS = ['20261223155500_scheduled_call_codes.sql', '20261223155600_point_scheduled_jobs.sql']
+  .map((file) => new URL(`../../supabase/migrations/${file}`, import.meta.url));
 const BASE = 'https://sikbymtrbhrofysgkqsj.supabase.co/functions/v1';
 
 const STUBS = `
@@ -75,7 +76,9 @@ async function addJobs(jobs: Record<string, string>) {
     await db.query('insert into cron.job (jobname, command) values ($1, $2)', [name, command]);
   }
 }
-const migrate = async () => db.exec(await readFile(MIGRATION, 'utf8'));
+async function migrate() {
+  for (const file of MIGRATIONS) await db.exec(await readFile(file, 'utf8'));
+}
 async function commands() {
   const { rows } = await db.query<{ jobname: string; command: string }>('select jobname, command from cron.job');
   return Object.fromEntries(rows.map((row) => [row.jobname, row.command]));
