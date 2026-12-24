@@ -47,6 +47,8 @@ project_id = "sikbymtrbhrofysgkqsj"
     verify_jwt = false
   [functions.send-payment-reminder]
     verify_jwt = false
+  [functions.sync-brevo]
+    verify_jwt = false
   [functions.health-schedule-reminders]
     verify_jwt = false
   [functions.reko-pickup-reminder]

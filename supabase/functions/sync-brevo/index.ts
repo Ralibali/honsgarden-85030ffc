@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,14 +22,9 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Verify admin role if called manually (not from cron)
-    const authHeader = req.headers.get("Authorization");
-    const isCron =
-      req.headers.get("x-cron") === "true" ||
-      !authHeader?.startsWith("Bearer ey");
-
-    if (!isCron && authHeader?.startsWith("Bearer ")) {
-      const token = authHeader.replace("Bearer ", "");
+    // Databasens jobb och servern släpps in. Alla andra måste vara administratör.
+    if (!(await scheduledCallAllowed(req, "sync-brevo"))) {
+      const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
       const { data: claims, error: claimsErr } =
         await supabase.auth.getClaims(token);
       if (claimsErr || !claims?.claims?.sub) {

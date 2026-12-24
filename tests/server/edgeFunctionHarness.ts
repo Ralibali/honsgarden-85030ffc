@@ -61,7 +61,8 @@ export function loadFunction(name: string, fixtures: Fixtures, rpcResults: Recor
       }
       return { data: rpcResults[fn] ?? true, error: null };
     }),
-    auth: { getUser: async () => ({ data: { user: null }, error: null }), admin: { getUserById: async () => ({ data: { user: { email: 'user@example.test', ...account } }, error: null }) } },
+    auth: { getUser: async () => ({ data: { user: null }, error: null }), getClaims: async () => ({ data: account.claims ? { claims: account.claims } : null, error: null }),
+      admin: { getUserById: async () => ({ data: { user: { email: 'user@example.test', ...account } }, error: null }) } },
     storage: { from: () => ({ getPublicUrl: () => ({ data: { publicUrl: 'https://test.invalid/x.jpg' } }) }) },
   };
   const fetch = vi.fn(async (url: string, init?: { body?: string }) => {
