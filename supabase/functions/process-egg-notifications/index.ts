@@ -6,19 +6,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { escapeHtml } from '../_shared/html.ts';
+import { scheduledCallAllowed } from '../_shared/scheduledCall.ts';
 
 const APP_BASE = 'https://honsgarden.se';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
-  // Auth: accept service-role bearer or CRON_SECRET (Bearer or x-cron-secret header)
-  const auth = req.headers.get('Authorization') ?? '';
-  const serviceKeyAuth = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
-  const provided = auth.replace('Bearer ', '').trim();
-  const okSecret = cronSecret && (provided === cronSecret || req.headers.get('x-cron-secret') === cronSecret);
-  if (provided !== serviceKeyAuth && !okSecret) {
+  if (!(await scheduledCallAllowed(req, 'process-egg-notifications'))) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

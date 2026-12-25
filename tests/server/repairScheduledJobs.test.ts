@@ -238,3 +238,59 @@ describe('synken till Brevo', () => {
     expect(await commands()).toEqual(other);
   });
 });
+
+describe('de sex sista jobben', () => {
+  const pointLast = async () => db.exec(await readFile(
+    new URL('../../supabase/migrations/20261225120000_point_last_jobs.sql', import.meta.url), 'utf8',
+  ));
+  // Så såg de ut i produktion den 25 december 2026, med påhittade nycklar.
+  const withVault = (fn: string) => `
+  SELECT net.http_post(url := '${BASE}/${fn}', headers := jsonb_build_object('Content-Type','application/json',
+    'Authorization','Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'nyckel')), body := '{}'::jsonb
+  );`;
+  const withSecret = (fn: string) => `
+  SELECT net.http_post(url := '${BASE}/${fn}', headers := jsonb_build_object('Content-Type','application/json',
+    'x-cron-secret','hemlig-i-klartext'), body := jsonb_build_object('triggered_at', now())
+  );`;
+  const LAST: Record<string, [edgeFunction: string, command: string]> = {
+    'pickup-reminder-daily': ['pickup-reminder', withVault('pickup-reminder')],
+    'send-review-request-daily': ['send-review-request', withVault('send-review-request')],
+    'reko-pickup-reminder-daily': ['reko-pickup-reminder', withSecret('reko-pickup-reminder')],
+    'process-egg-notifications': ['process-egg-notifications', withSecret('process-egg-notifications')],
+    'marketplace-alerts-dispatch': ['marketplace-alerts-dispatch', withSecret('marketplace-alerts-dispatch')],
+    'dispatch-egg-alerts-hourly': ['dispatch-egg-alerts', withSecret('dispatch-egg-alerts')],
+  };
+  const lastCommands = Object.fromEntries(Object.entries(LAST).map(([name, [, command]]) => [name, command]));
+
+  it('når rätt funktion med en kod, och inget annat jobb ändras', async () => {
+    const { 'process-egg-notifications': _replaced, ...others } = WORKING;
+    await addJobs({ ...brokenCommands, ...others, ...lastCommands });
+    await migrate();
+    const before = await commands();
+    await pointLast();
+    const after = await commands();
+
+    for (const name of Object.keys(before)) if (!(name in LAST)) expect(after[name], name).toBe(before[name]);
+    for (const [name, [edgeFunction]] of Object.entries(LAST)) {
+      expect(after[name], name).not.toMatch(/secret|vault|Bearer/i);
+      const call = await runJob(after[name]);
+      expect(call.url, name).toBe(`${BASE}/${edgeFunction}`);
+      expect(call.timeout, name).toBeGreaterThanOrEqual(30000);
+      expect(Object.keys(call.headers).sort(), name).toEqual(['Content-Type', 'x-cron-ticket']);
+      expect(await claim(call.ticket, edgeFunction), name).toBe(true);
+    }
+    await pointLast();
+    expect(await commands()).toEqual(after);
+  });
+
+  it('lämnar ett jobb som anropar något annat än väntat', async () => {
+    const other = {
+      'pickup-reminder-daily': withVault('pickup-reminder-v2'),
+      'dispatch-egg-alerts-hourly': withSecret('dispatch-egg-alerts').replace(BASE, 'https://example.test/functions/v1'),
+    };
+    await addJobs(other);
+    await migrate();
+    await pointLast();
+    expect(await commands()).toEqual(other);
+  });
+});

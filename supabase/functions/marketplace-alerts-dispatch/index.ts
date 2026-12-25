@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { escapeHtml } from '../_shared/html.ts';
+import { scheduledCallAllowed } from '../_shared/scheduledCall.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -238,13 +239,7 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
-  // Auth: accept service-role bearer or CRON_SECRET (Bearer or x-cron-secret header)
-  const auth = req.headers.get('Authorization') ?? '';
-  const serviceKeyAuth = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
-  const provided = auth.replace('Bearer ', '').trim();
-  const okSecret = cronSecret && (provided === cronSecret || req.headers.get('x-cron-secret') === cronSecret);
-  if (provided !== serviceKeyAuth && !okSecret) {
+  if (!(await scheduledCallAllowed(req, 'marketplace-alerts-dispatch'))) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
