@@ -1,11 +1,12 @@
 // Dispatch new-egg-seller notifications to verified public_egg_alerts subscribers.
-// Cron: every hour. Auth: CRON_SECRET (x-cron-secret) or service role Bearer.
+// Cron: every hour. Auth: see _shared/scheduledCall.ts.
 // - Finds listings that became active since last run
 // - Matches subscribers by ort_slug via location ILIKE
 // - Sends 1 mail per subscriber per listing, max 1 per subscriber per 24h
 // - Logs every send in public_egg_alert_sends
 
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const APP_ORIGIN = Deno.env.get("PUBLIC_APP_ORIGIN") ?? "https://honsgarden.se";
 const BREVO_SENDER_EMAIL = "notify@notify.honsgarden.se";
@@ -81,20 +82,14 @@ async function sendBrevo(params: {
 }
 
 Deno.serve(async (req) => {
-  // Auth: CRON_SECRET header or service-role bearer
-  const auth = req.headers.get("Authorization") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
-  const provided = auth.replace("Bearer ", "").trim();
-  const okSecret = cronSecret && req.headers.get("x-cron-secret") === cronSecret;
-  if (provided !== serviceKey && !okSecret) {
+  if (!(await scheduledCallAllowed(req, "dispatch-egg-alerts"))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
     });
   }
 
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey, {
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
 

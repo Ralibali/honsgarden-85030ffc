@@ -4,25 +4,25 @@ import { CRON_SECRET, loadFunction, SERVICE_KEY } from './edgeFunctionHarness';
 
 // De schemalagda funktionerna har verify_jwt = false och är alltså öppna mot
 // nätet. De ska köra för databasens jobb och för servern, och för ingen annan.
-const ONE_TIME_CODE = [
-  'daily-admin-digest', 'daily-egg-reminder', 'day-2-activation-email', 'error-alert-digest',
-  'health-schedule-reminders', 'marketplace-expire-listings', 'premium-expiry-cron', 'premium-expiry-notify',
-  'process-egg-subscriptions', 'send-payment-reminder', 'subscription-health-check', 'sync-brevo',
+const SCHEDULED = [
+  'daily-admin-digest', 'daily-egg-reminder', 'day-2-activation-email', 'dispatch-egg-alerts', 'error-alert-digest',
+  'health-schedule-reminders', 'marketplace-alerts-dispatch', 'marketplace-expire-listings', 'pickup-reminder',
+  'premium-expiry-cron', 'premium-expiry-notify', 'process-egg-notifications', 'process-egg-subscriptions',
+  'reko-pickup-reminder', 'send-payment-reminder', 'send-review-request', 'subscription-health-check', 'sync-brevo',
   'trial-email-sequence', 'weekly-report-email',
 ];
-const SECRET_ONLY = ['reko-pickup-reminder', 'pickup-reminder', 'send-review-request'];
 const TICKET = '3f0c9a52-7d1e-4b8a-9c55-0a1b2c3d4e5f';
 
 async function call(name: string, headers: Record<string, string>, ticketIsValid = false) {
   const { handler, rpc } = loadFunction(name, {}, {
-    claim_cron_ticket: ticketIsValid, claim_due_egg_subscriptions: [], due_egg_reminders: [],
+    claim_cron_ticket: ticketIsValid, claim_due_egg_subscriptions: [], claim_egg_notifications: [], due_egg_reminders: [],
   });
   const response = await handler(new Request('https://test.invalid', { method: 'POST', headers, body: '{}' }));
   const claims = rpc.mock.calls.filter(([fn]) => fn === 'claim_cron_ticket').map(([, args]) => args);
   return { status: response.status, claims };
 }
 
-describe.each([...ONE_TIME_CODE, ...SECRET_ONLY])('%s', (name) => {
+describe.each(SCHEDULED)('%s', (name) => {
   it('kör för servern och för jobb med nyckeln', async () => {
     expect((await call(name, { Authorization: `Bearer ${SERVICE_KEY}` })).status).toBe(200);
     expect((await call(name, { 'x-cron-secret': CRON_SECRET })).status).toBe(200);
@@ -38,7 +38,7 @@ describe.each([...ONE_TIME_CODE, ...SECRET_ONLY])('%s', (name) => {
   });
 });
 
-describe.each(ONE_TIME_CODE)('%s med engångskod', (name) => {
+describe.each(SCHEDULED)('%s med engångskod', (name) => {
   it('kör när databasen löser in koden för just den funktionen', async () => {
     const { status, claims } = await call(name, { 'x-cron-ticket': TICKET }, true);
     expect(status).toBe(200);
