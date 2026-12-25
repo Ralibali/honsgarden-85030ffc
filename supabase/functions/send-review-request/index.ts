@@ -2,25 +2,22 @@
 // Runs via pg_cron. Idempotent via review_request_sent_at stamp.
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { escapeHtml } from "../_shared/html.ts";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const APP_URL = "https://honsgarden.se";
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
 
 Deno.serve(async (req) => {
-  const auth = req.headers.get("Authorization") ?? "";
-  const serviceKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
-  const provided = auth.replace("Bearer ", "").trim();
-  const okSecret = cronSecret && req.headers.get("x-cron-secret") === cronSecret;
-  if (provided !== serviceKeyAuth && !okSecret) {
+  if (!(await scheduledCallAllowed(req, "send-review-request"))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-  if (!serviceKeyAuth) {
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!serviceKey) {
     return new Response(JSON.stringify({ error: "config" }), { status: 500 });
   }
-  const supabase = createClient(supabaseUrl, serviceKeyAuth, { auth: { persistSession: false } });
+  const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
   const nowMs = Date.now();
   const earliest = new Date(nowMs - 7 * 24 * 60 * 60 * 1000).toISOString();
