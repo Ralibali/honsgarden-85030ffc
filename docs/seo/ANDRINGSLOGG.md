@@ -14,7 +14,7 @@ En rad per meningsfull ändring. Status följer stegen förberett → klart för
 | Filer | `content/editorial/updates/<slug>/` för varje artikel, `src/components/tools/HatchCalendar.tsx`, `src/lib/tools/hatchCalendar.ts` |
 | Källor | Jordbruksverket, Livsmedelsverket, EU:s databas över djurläkemedel, Läkemedelsverkets bipacksedel för Tenutex och Tennessee Department of Agriculture. Länkarna står i artiklarna. |
 | Granskning av sakkunnig | Inte gjord. En veterinär bör läsa `kravproblem-hos-hons` och `kalkben-hos-hons`. |
-| Status | Klart för granskning. SQL är inte körd. |
+| Status | Publicerat 2026-12-26. |
 | Uppföljning | `/klackningskalender`: visningar, klick och position fyra veckor efter publicering. |
 
 ## 2026-12-05 – Byggguiden för hönshus
