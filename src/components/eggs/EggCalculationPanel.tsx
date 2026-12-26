@@ -40,6 +40,10 @@ function Details({ input }: { input: CalculationInputs }) {
   </dl>;
 }
 
+function CheckCount({ day }: { day: string }) {
+  return <p>Kontrollera antalet ägg i befintliga plock för {day} innan veckan jämförs.</p>;
+}
+
 function Agda({ saved, week }: { saved: SavedCalculation; week: ReturnType<typeof reviewCalculation> }) {
   const difference = week.actual === null ? null : week.actual - weeklyEstimate(saved);
   return (
@@ -47,6 +51,7 @@ function Agda({ saved, week }: { saved: SavedCalculation; week: ReturnType<typeo
       <h2 className="font-serif text-xl">Agda följer upp din äggkalkyl</h2>
       <p>{saved.started_on} – {week.last}</p>
       {week.syncing ? <p>Det finns osynkade plock. Jämförelsen väntar tills de har sparats.</p>
+        : week.invalid ? <CheckCount day={week.invalid} />
         : difference === null ? <p>{week.days} av 7 dagar loggade. Fyll i de dagar som saknas för att jämföra veckan.</p>
         : <p>Du loggade <strong>{week.actual} ägg</strong>. Det är {difference === 0 ? 'precis som i prognosen'
           : `${Math.abs(difference)} ${difference > 0 ? 'fler' : 'färre'} än prognosens ${weeklyEstimate(saved)}`}.</p>}
@@ -179,10 +184,11 @@ export function EggCalculationPanel({ accountId, eggs, today, flocks, flocksRead
     <section className={panelClass}>
       {week.due ? <Agda saved={saved} week={week} /> : <>
         <h2 className="font-serif text-xl">Prognos · {estimateSummary(saved)}</h2>
-        <p>{week.days} av 7 dagar loggade. Agda följer upp {week.reviewOn}.</p>
+        {week.invalid ? <CheckCount day={week.invalid} />
+          : <p>{week.days} av 7 dagar loggade. Agda följer upp {week.reviewOn}.</p>}
       </>}
       <p>{saved.flock_id ? `Bara plock märkta med ${flock?.name ?? 'din valda flock'} räknas.` : 'Alla plock på gården räknas.'}</p>
-      {week.missing && !week.syncing && (!saved.flock_id || flock) && <Button className="min-h-11"
+      {week.missing && !week.syncing && !week.invalid && (!saved.flock_id || flock) && <Button className="min-h-11"
         onClick={() => openComposer(week.missing!, saved.flock_id ?? undefined)}>
         Logga {week.missing === today ? 'dagens plock' : week.missing}
       </Button>}

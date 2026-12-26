@@ -65,3 +65,23 @@ describe('Agda after seven calendar days from confirmation', () => {
     expect(reviewCalculation({ ...saved, flock_id: null }, incomplete, past).actual).toBe(28);
   });
 });
+
+describe('Agda vid ofullständiga plock', () => {
+  const unknown = { ...eggs[3], count: null as unknown as number };
+
+  it.each(['först', 'sist'])('avvaktar när ett okänt antal kommer %s samma dag som noll', order => {
+    const rows = order === 'först' ? [unknown, ...eggs] : [...eggs, unknown];
+    expect(reviewCalculation(saved, rows, '2026-04-02')).toMatchObject({
+      days: 6, invalid: eggs[3].date, actual: null, missing: undefined,
+    });
+  });
+
+  it('skiljer ett ogiltigt plock från en saknad dag och utesluter andra flockar och veckor', () => {
+    expect(reviewCalculation(saved, [unknown, ...eggs.filter((_, i) => i !== 3)], '2026-04-02'))
+      .toMatchObject({ days: 6, invalid: eggs[3].date, missing: undefined, actual: null });
+    expect(reviewCalculation(saved, [
+      ...eggs, { ...unknown, flock_id: 'other' }, { ...unknown, date: '2026-04-02' },
+    ], '2026-04-02')).toMatchObject({ days: 7, actual: 24 });
+    expect(reviewCalculation(saved, [...eggs, { ...unknown, count: 2 }], '2026-04-02').actual).toBe(26);
+  });
+});

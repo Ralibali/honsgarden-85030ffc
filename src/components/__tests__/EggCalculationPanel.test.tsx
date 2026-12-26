@@ -143,3 +143,16 @@ it('visar inget oändligt styckpris för ett extremt litet antal ägg', () => {
   expect(unitCost).not.toHaveTextContent(/Infinity|NaN/);
   expect(unitCost).toHaveTextContent('Kontrollera antalet ägg.');
 });
+
+it('ber om kontroll av befintligt plock utan att föreslå ett nytt för samma dag', async () => {
+  api.readCalculation.mockResolvedValue(saved);
+  const client = new QueryClient();
+  const eggs = [{ date: saved.started_on, count: -1, flock_id: null }] as EggLog[];
+  render(<QueryClientProvider client={client}><MemoryRouter>
+    <EggCalculationPanel {...common} today="2026-12-26" eggs={eggs} flocks={[]} flocksReady openComposer={openComposer} />
+  </MemoryRouter></QueryClientProvider>);
+  await screen.findByText('Agda följer upp din äggkalkyl');
+  expect(screen.getByText(/Kontrollera antalet ägg i befintliga plock för 2026-12-19/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Logga/ })).toBeNull();
+  expect(openComposer).not.toHaveBeenCalled();
+});

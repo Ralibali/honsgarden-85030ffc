@@ -65,17 +65,24 @@ export function reviewCalculation(saved: SavedCalculation, eggs: Egg[], today: s
   const reviewOn = addDaysIso(saved.started_on, 7)!;
   const due = today >= reviewOn;
   const days = new Set<string>();
+  const invalidDays = new Set<string>();
   let total = 0;
   let syncing = false;
   for (const egg of eggs) {
     // Hen-only entries have no historical flock membership. Never guess.
     if (!dates.includes(egg.date) || egg.date > today || (saved.flock_id && egg.flock_id !== saved.flock_id)) continue;
     if (egg.pending) { syncing = true; continue; }
-    if (!Number.isInteger(egg.count) || egg.count < 0) continue;
+    if (!Number.isInteger(egg.count) || egg.count < 0) {
+      invalidDays.add(egg.date);
+      continue;
+    }
     days.add(egg.date);
     total += egg.count;
   }
-  const missing = dates.find(day => day <= today && !days.has(day));
-  return { due, reviewOn, missing, syncing, days: days.size, last: dates[6],
+  // A second entry (including a logged zero) cannot validate an incomplete day.
+  for (const day of invalidDays) days.delete(day);
+  const invalid = dates.find(day => invalidDays.has(day));
+  const missing = dates.find(day => day <= today && !days.has(day) && !invalidDays.has(day));
+  return { due, reviewOn, missing, invalid, syncing, days: days.size, last: dates[6],
     actual: due && !syncing && days.size === 7 ? total : null };
 }
