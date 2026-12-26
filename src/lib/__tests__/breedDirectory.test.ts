@@ -48,7 +48,7 @@ describe('A–Ö-registret i den första HTML-responsen', () => {
     expect(longformPages.wyandotte.title).toContain('Wyandotte höns');
     expect(longformPages.brahma.title).toContain('Brahma höns');
     expect(longformPages['skansk-blommehona'].description).toContain('blommehöns');
-    for (const slug of [hub.slug, 'wyandotte', 'brahma', 'skansk-blommehona', 'dvarghons']) {
+    for (const slug of [hub.slug, 'wyandotte', 'barnevelder', 'brahma', 'skansk-blommehona', 'dvarghons']) {
       const page = longformPages[slug];
       expect(page.title.length).toBeLessThanOrEqual(65);
       expect(page.description.length).toBeLessThanOrEqual(160);

@@ -189,7 +189,7 @@ const honsraserLista: LongformPage = {
     { namn: 'Bohusläns svarthöna', href: '/honsraser/bohuslan-dals-svarthona', ursprung: 'Sverige', vikt: '1,5–2 kg', agg_per_ar: '~150', aggfarg: 'Krämvit', temperament: 'Pigg', passar: 'Ovanlig samling' },
     { namn: 'Öländsk dvärghöna', href: '/honsraser/olandsk-hona', ursprung: 'Sverige', vikt: '0,6–0,9 kg', agg_per_ar: '~120', aggfarg: 'Vit', temperament: 'Aktiv', passar: 'Liten tomt' },
     { namn: 'Orpington', href: '/honsraser/orpington', ursprung: 'England', vikt: '3–4,5 kg', agg_per_ar: '~180', aggfarg: 'Beige', temperament: 'Mjuk', passar: 'Barnfamilj' },
-    { namn: 'Wyandotte', href: '/honsraser/wyandotte', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~200', aggfarg: 'Krämbeige', temperament: 'Lugn', passar: 'Allround' },
+    { namn: 'Wyandotte', href: '/honsraser/wyandotte', ursprung: 'USA', vikt: '2,7–4 kg', agg_per_ar: '150–200', aggfarg: 'Gräddfärgad till brun', temperament: 'Lugn', passar: 'Allround' },
     { namn: 'Sussex', href: '/honsraser/sussex', ursprung: 'England', vikt: '3,2–4,1 kg', agg_per_ar: '~200', aggfarg: 'Beige till brun', temperament: 'Social', passar: 'Frigående' },
     { namn: 'Plymouth Rock', href: '/honsraser/plymouth-rock', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~200', aggfarg: 'Beige', temperament: 'Trygg', passar: 'Hobby' },
     { namn: 'Rhode Island Red', href: '/honsraser/rhode-island-red', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~250', aggfarg: 'Brun', temperament: 'Aktiv', passar: 'Värpning' },

@@ -175,6 +175,7 @@ describe('prerender topic H1 + CTR titles', () => {
       '/honsraser/sussex',
       '/honsraser/araucana',
       '/honsraser/hedemorahona',
+      '/honsraser/barnevelder',
       '/honsraser/brahma',
       '/honsraser/maran',
       '/honsraser/skansk-blommehona',

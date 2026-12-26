@@ -17,6 +17,7 @@ export const CTR_DOCUMENT_TITLES: Record<string, string> = {
   '/honsraser/sussex': 'Sussex höns – äggfärg, vanliga färger och ~200 ägg/år | Hönsgården',
   '/honsraser/araucana': 'Araucana – hönan som värper blå ägg, ~200 per år | Hönsgården',
   '/honsraser/hedemorahona': 'Hedemorahöna – vintertålig svensk lantras från Dalarna | Hönsgården',
+  '/honsraser/barnevelder': 'Barnevelder höns – bruna ägg, teckning och skötsel | Hönsgården',
   '/honsraser/brahma': 'Brahma höns – storlek, äggfärg och skötsel | Hönsgården',
   '/honsraser/maran': 'Maran (Marans) höns – mörkbruna ägg och skötsel | Hönsgården',
   '/honsraser/skansk-blommehona': 'Skånsk blommehöna – äggfärg, utseende och genbank | Hönsgården',
