@@ -49,7 +49,7 @@ export default function EggCalculator() {
     const eggsPerYear = eggsPerWeek * 52;
     const totalCostMonth = feedCostMonth + otherCostMonth;
     const totalCostYear = totalCostMonth * 12;
-    const costPerEgg = eggsPerMonth > 0 ? totalCostMonth / eggsPerMonth : 0;
+    const costPerEgg = henCount > 0 && eggsPerHenWeek > 0 ? totalCostMonth / eggsPerMonth : null;
     const revenueMonth = eggsPerMonth * eggPricePer;
     const revenueYear = eggsPerYear * eggPricePer;
     const profitMonth = revenueMonth - totalCostMonth;
@@ -59,7 +59,7 @@ export default function EggCalculator() {
       eggsPerWeek: Math.round(eggsPerWeek),
       eggsPerMonth: Math.round(eggsPerMonth),
       eggsPerYear: Math.round(eggsPerYear),
-      costPerEgg: costPerEgg.toFixed(2),
+      costPerEgg: costPerEgg !== null && Number.isFinite(costPerEgg) ? costPerEgg.toFixed(2) : null,
       totalCostMonth: Math.round(totalCostMonth),
       totalCostYear: Math.round(totalCostYear),
       revenueMonth: Math.round(revenueMonth),
@@ -190,9 +190,17 @@ export default function EggCalculator() {
                 <Coins className="h-5 w-5 text-primary" /> Ekonomi
               </h2>
               <div className="space-y-3">
-                <div className="flex justify-between items-center py-2 border-b border-border/50">
+                <div className="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 py-2 border-b border-border/50" aria-live="polite">
                   <span className="text-sm text-muted-foreground">Kostnad per ägg</span>
-                  <span className="text-lg font-bold text-foreground">{eggsPerHenWeek > 0 && henCount > 0 ? `${results.costPerEgg} kr` : '–'}</span>
+                  {results.costPerEgg === null ? (
+                    <span className="text-sm text-foreground">
+                      {eggsPerHenWeek === 0 && henCount > 0
+                        ? 'Utan ägg går det inte att räkna ut ett styckpris.'
+                        : 'Kontrollera antalet ägg.'}
+                    </span>
+                  ) : (
+                    <span className="text-lg font-bold text-foreground">{results.costPerEgg} kr</span>
+                  )}
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-border/50">
                   <span className="text-sm text-muted-foreground">Total kostnad/mån</span>

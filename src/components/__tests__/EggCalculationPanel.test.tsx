@@ -116,3 +116,30 @@ it('shows Agda in the dashboard only after the week and remembers dismissal for 
   expect(screen.queryByText('Agda följer upp din äggkalkyl')).toBeNull();
   expect(localStorage.getItem('u:me:last-egg-calculation-review')).toBe('testdraft');
 });
+
+it('skiljer utebliven värpning från en verklig kostnad på noll kronor per ägg', () => {
+  mount('/verktyg/aggkalkylator');
+  const unitCost = screen.getByText('Kostnad per ägg').parentElement;
+  const eggs = screen.getByLabelText('Ägg per höna/vecka');
+  expect(unitCost).toHaveTextContent('3.70 kr');
+
+  fireEvent.change(eggs, { target: { value: '0' } });
+  expect(unitCost).toHaveTextContent('Utan ägg går det inte att räkna ut ett styckpris.');
+  expect(unitCost).not.toHaveTextContent('0.00 kr');
+  expect(screen.getByText('Total kostnad/mån').parentElement).toHaveTextContent('400 kr');
+
+  fireEvent.change(screen.getByLabelText('Foderkostnad (kr/mån)'), { target: { value: '0' } });
+  fireEvent.change(screen.getByLabelText('Övriga kostnader (kr/mån)'), { target: { value: '0' } });
+  expect(unitCost).not.toHaveTextContent('0.00 kr');
+  fireEvent.change(eggs, { target: { value: '5' } });
+  expect(unitCost).toHaveTextContent('0.00 kr');
+  expect(unitCost).not.toHaveTextContent('Utan ägg');
+});
+
+it('visar inget oändligt styckpris för ett extremt litet antal ägg', () => {
+  mount('/verktyg/aggkalkylator');
+  fireEvent.change(screen.getByLabelText('Ägg per höna/vecka'), { target: { value: '1e-310' } });
+  const unitCost = screen.getByText('Kostnad per ägg').parentElement;
+  expect(unitCost).not.toHaveTextContent(/Infinity|NaN/);
+  expect(unitCost).toHaveTextContent('Kontrollera antalet ägg.');
+});
