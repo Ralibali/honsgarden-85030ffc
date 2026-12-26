@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "odla-gronsaker-nybojare",
+  "kind": "correction",
+  "previous_sha256": "c1d8ce31910e40b3fddb77091bcd77219f385115abc07849c430550a6cc116a8",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod femton års egen odling och metatexten en erfaren odlare, utan namngiven författare eller underlag.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Odla grönsaker för nybörjare – kom igång med din första köksträdgård",
+    "meta_title": "Odla grönsaker för nybörjare – kom igång med köksträdgård 2026",
+    "meta_description": "Vill du börja odla grönsaker men vet inte var du ska börja? Här är allt du behöver veta – jord, frön, placering och de grödor som alltid lyckas. Guide från en erfaren odlare.",
+    "excerpt": "Vill du börja odla grönsaker men vet inte var du ska börja? Här är allt du behöver veta – jord, frön, placering och de grödor som alltid lyckas.",
+    "tags": [
+      "odla grönsaker",
+      "nybörjare odling",
+      "köksträdgård",
+      "pallkrage",
+      "trädgårdsodling",
+      "odla hemma"
+    ]
+  },
+  "next": {
+    "title": "Odla grönsaker för nybörjare – kom igång med din första köksträdgård",
+    "meta_title": "Odla grönsaker för nybörjare – kom igång med köksträdgård 2026",
+    "meta_description": "Vill du börja odla grönsaker? Så väljer du plats, jord, frön och lättodlade grödor till din första köksträdgård.",
+    "excerpt": "Vill du börja odla grönsaker men vet inte var du ska börja? Här är allt du behöver veta – jord, frön, placering och de grödor som alltid lyckas.",
+    "tags": [
+      "odla grönsaker",
+      "nybörjare odling",
+      "köksträdgård",
+      "pallkrage",
+      "trädgårdsodling",
+      "odla hemma"
+    ]
+  }
+}

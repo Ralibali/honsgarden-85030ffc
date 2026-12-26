@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "registrera-hons-jordbruksverket",
+  "kind": "correction",
+  "previous_sha256": "d07d6ecd7d1cccd1d5624c200c425e44a9670962ed3997795bbac91930878a5f",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Guiden angav fel startdatum för kravet, saknade årsavgiften på 120 kronor, använde det gamla namnet på numret och påstod sanktionsavgifter utan källa.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [
+    "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/registrering-och-godkannande"
+  ],
+  "previous": {
+    "title": "Registrera dina höns hos Jordbruksverket – Steg för steg",
+    "meta_title": "Registrera Höns Jordbruksverket 2026 – Guide | Hönsgården",
+    "meta_description": "Sedan 2021 måste alla hönsägare i Sverige registrera sig hos Jordbruksverket. Här är en enkel guide om hur du gör det.",
+    "excerpt": "En steg-för-steg-guide om hur du registrerar dina höns hos Jordbruksverket – regler, krav och vanliga misstag.",
+    "tags": [
+      "jordbruksverket",
+      "registrering",
+      "regler",
+      "lagkrav"
+    ]
+  },
+  "next": {
+    "title": "Registrera dina höns hos Jordbruksverket – Steg för steg",
+    "meta_title": "Registrera höns hos Jordbruksverket – så gör du",
+    "meta_description": "Alla som har höns ska registrera platsen hos Jordbruksverket, även med en enda höna. Så gör du, vad det kostar och när du ska uppdatera uppgifterna.",
+    "excerpt": "En steg-för-steg-guide om hur du registrerar dina höns hos Jordbruksverket – regler, krav och vanliga misstag.",
+    "tags": [
+      "jordbruksverket",
+      "registrering",
+      "regler",
+      "lagkrav"
+    ]
+  }
+}

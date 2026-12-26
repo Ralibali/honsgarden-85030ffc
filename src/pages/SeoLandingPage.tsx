@@ -1,4 +1,5 @@
 import FeedCostCalculator from '@/components/FeedCostCalculator';
+import HatchCalendar from '@/components/tools/HatchCalendar';
 import React, { lazy, Suspense } from 'react';
 import { useSeo } from '@/hooks/useSeo';
 import LandingNavbar from '@/components/LandingNavbar';
@@ -26,6 +27,7 @@ interface LandingPageData {
   primaryCta: string;
   secondaryCta: string;
   signupNote?: string;
+  toolFirst?: boolean;
   heroBullets: string[];
   sections: { title: string; body: string; bullets?: string[] }[];
   editorialHtml?: string;
@@ -80,9 +82,9 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
       <Suspense fallback={null}><StickyMobileCTA /></Suspense>
       <LandingNavbar />
 
-      <section className="relative pt-24 pb-14 sm:pt-32 sm:pb-20" style={{ background: 'linear-gradient(135deg, #f5f0e8 0%, #eef5ec 55%, #f5f0e8 100%)' }}>
-        <div className="container max-w-6xl mx-auto px-5 sm:px-6">
-          <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-8 lg:gap-12 items-center">
+      <section className={page.toolFirst ? 'relative pt-24 pb-6 sm:pt-32 sm:pb-6' : 'relative pt-24 pb-14 sm:pt-32 sm:pb-20'} style={{ background: 'linear-gradient(135deg, #f5f0e8 0%, #eef5ec 55%, #f5f0e8 100%)' }}>
+        <div className={`container mx-auto px-5 sm:px-6 ${page.toolFirst ? 'max-w-3xl' : 'max-w-6xl'}`}>
+          <div className={page.toolFirst ? undefined : 'grid lg:grid-cols-[1.1fr_0.9fr] gap-8 lg:gap-12 items-center'}>
             <motion.div {...fadeUp()}>
               <Badge className="bg-primary/10 text-primary border-primary/20 mb-4">{page.eyebrow}</Badge>
               <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl leading-[1.07] text-foreground mb-5">
@@ -91,6 +93,7 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
               <p className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-6 max-w-2xl">
                 {page.intro}
               </p>
+              {!page.toolFirst && <>
               <div className="flex flex-col sm:flex-row gap-3 mb-5">
                 <Button asChild size="lg" className="h-12 px-7 gap-2 rounded-xl">
                   <a href="/login?mode=register">{page.primaryCta}<ArrowRight className="h-4 w-4" /></a>
@@ -110,9 +113,10 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
                   </div>
                 ))}
               </div>
+              </>}
             </motion.div>
 
-            <motion.div {...fadeUp(0.08)} className="relative">
+            {!page.toolFirst && <motion.div {...fadeUp(0.08)} className="relative">
               <Card className="rounded-[2rem] border-primary/15 bg-card/80 shadow-xl overflow-hidden">
                 <CardContent className="p-6 sm:p-8">
                   <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-5">
@@ -130,11 +134,12 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
                   </div>
                 </CardContent>
               </Card>
-            </motion.div>
+            </motion.div>}
           </div>
         </div>
       </section>
       {pageKey === 'foderkostnad-hons' && <FeedCostCalculator />}
+      {pageKey === 'klackningskalender' && <HatchCalendar />}
       {page.editorialHtml && (
         <article className="container max-w-3xl mx-auto px-5 sm:px-6 py-10 sm:py-14 space-y-5 leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: page.editorialHtml }} />
       )}
@@ -201,8 +206,11 @@ export function SeoLandingPage({ pageKey }: { pageKey: PageKey }) {
               Du behöver inte fylla i allt direkt. Börja med dagens ägg eller din första höna, så växer Hönsgården med din flock.
             </p>
             <Button asChild size="lg" className="h-12 px-8 rounded-xl gap-2">
-              <a href="/login?mode=register">Skapa konto gratis<ArrowRight className="h-4 w-4" /></a>
+              <a href="/login?mode=register">{page.toolFirst ? page.primaryCta : 'Skapa konto gratis'}<ArrowRight className="h-4 w-4" /></a>
             </Button>
+            {page.toolFirst && page.signupNote && <p className="mt-4 text-sm text-muted-foreground">
+              {page.signupNote} <a className="underline" href="/priser">Se vad Plus kostar</a>.
+            </p>}
           </div>
         </div>
       </section>

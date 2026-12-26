@@ -31,9 +31,9 @@ export const REGULATION_GUIDES = [
       'Alla som håller fjäderfän – även hobbyhöns – ska registrera sin anläggning hos Jordbruksverket. Så gör du registreringen, plus kommunens regler och fågelinfluensa.',
     excerpt:
       'Alla som håller fjäderfän, även hobbyhönsägare med tre höns i trädgården, ska anmäla sin anläggning till Jordbruksverket. Så gör du – och så koll du kommunens regler.',
-    updated: '2026-07-02',
+    updated: '2026-12-26',
     ogImage: '/og-image.jpg',
-    introHtml: `<p>Om du håller höns – oavsett om det är tre värphönor i villaträdgården eller trettio på gården – räknas du som djurhållare av fjäderfän. Enligt <strong>Jordbruksverkets föreskrifter</strong> ska alla anläggningar där fjäderfän hålls vara registrerade. Registreringen är gratis, gäller tills vidare och tar oftast bara några minuter. Här går vi igenom varför, hur och vad du dessutom bör kolla med din kommun.</p>`,
+    introHtml: `<p>Om du håller höns – oavsett om det är tre värphönor i villaträdgården eller trettio på gården – räknas du som djurhållare av fjäderfän. Enligt <strong>Jordbruksverkets föreskrifter</strong> ska alla anläggningar där fjäderfän hålls vara registrerade. Årsavgiften är <strong>120 kronor</strong> för 2026. Här går vi igenom varför, hur och vad du dessutom bör kolla med din kommun.</p>`,
     sections: [
       {
         id: 'vem-maste-registrera',
@@ -47,9 +47,9 @@ export const REGULATION_GUIDES = [
         html: `<ol class="list-decimal ml-5 space-y-2 my-4 text-foreground/85">
 <li>Gå till Jordbruksverkets e-tjänst <strong>"Anläggningsregistret"</strong> (även kallat "Registrera din anläggning för djurhållning").</li>
 <li>Logga in med BankID.</li>
-<li>Välj djurslag <em>fjäderfä</em> och ange högsta antal individer du planerar att hålla samtidigt.</li>
+<li>Välj djurslag <em>fjäderfä</em> och ange hur många du planerar att ha.</li>
 <li>Fyll i fastighetsbeteckning, adress och kontaktuppgifter.</li>
-<li>Skicka in. Du får ett produktionsplatsnummer (PPN) i retur – spara det.</li>
+<li>Skicka in. Anläggningen får ett registreringsnummer, tidigare kallat produktionsplatsnummer (PPN). Spara det.</li>
 </ol>
 <p>Föredrar du papper går det att beställa hem blanketten <em>"Registrering av anläggning där djur hålls"</em> från Jordbruksverket och skicka in per post. E-tjänsten går normalt snabbare.</p>
 <p><strong>Uppdatera registret</strong> om något ändras – nytt antal djur, ny adress, byte av djurslag eller om du slutar med hönshållning. Detta är också ett krav.</p>`,
@@ -84,9 +84,9 @@ export const REGULATION_GUIDES = [
         id: 'checklista',
         heading: 'Checklista innan hönorna flyttar in',
         html: `<ul class="my-3 ml-5 list-disc text-foreground/85 space-y-1">
-<li>✅ Registrerad anläggning hos Jordbruksverket (produktionsplatsnummer i handen)</li>
+<li>✅ Registrerad anläggning hos Jordbruksverket (spara registreringsnumret)</li>
 <li>✅ Kollat kommunens regler – tillstånd sökt om det behövs</li>
-<li>✅ Hönshus och rastgård uppfyller djurskyddskraven (minst 0,5 m² inne, 4 m² ute per höna)</li>
+<li>✅ Hönshus och rastgård har plats nog. Vårt riktmärke är minst 1 m² golvyta inne per höna; Jordbruksverkets minimimått beror på hönsens vikt</li>
 <li>✅ Vet hur du hittar Jordbruksverkets restriktionskarta för fågelinfluensa</li>
 <li>✅ Sparat kontaktuppgifter till länsstyrelsens djurskyddshandläggare och närmaste veterinär</li>
 </ul>`,
@@ -99,7 +99,7 @@ export const REGULATION_GUIDES = [
       },
       {
         q: 'Vad kostar registreringen?',
-        a: 'Registreringen hos Jordbruksverket är gratis och gäller tills vidare. Du behöver dock uppdatera uppgifterna om något ändras – till exempel adress, djurslag eller antal.',
+        a: 'Årsavgiften är 120 kronor för både 2025 och 2026. Fakturan kommer i början av året och gäller året före. Avregistrera anläggningen när du slutar med höns.',
       },
       {
         q: 'Får jag ha höns i villaträdgården?',
@@ -107,11 +107,11 @@ export const REGULATION_GUIDES = [
       },
       {
         q: 'Vad händer om jag inte registrerar mig?',
-        a: 'Utan registrering riskerar du både föreläggande och sanktionsavgift, och du får ingen information om restriktioner vid smittutbrott. Vid en fågelinfluensakontroll räknas oregistrerad hönshållning som en försvårande omständighet.',
+        a: 'Då följer du inte kravet på registrering, och djuren går inte att spåra vid ett sjukdomsutbrott. Har du glömt det, registrera platsen nu.',
       },
       {
         q: 'Hur lång tid tar registreringen?',
-        a: 'Själva ifyllandet via Jordbruksverkets e-tjänst tar oftast 5–10 minuter med BankID. Bekräftelsen med produktionsplatsnummer får du direkt på skärmen.',
+        a: 'Själva ifyllandet via Jordbruksverkets e-tjänst tar oftast 5–10 minuter med BankID. Spara anläggningens registreringsnummer.',
       },
     ],
     relatedLinks: [
@@ -121,7 +121,7 @@ export const REGULATION_GUIDES = [
       { href: '/salja-agg', label: 'Sälja ägg privat – översikt' },
     ],
     authorityLinks: [
-      { href: 'https://jordbruksverket.se/djur/fjaderfa', label: 'Jordbruksverket – Fjäderfä' },
+      { href: 'https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/registrering-och-godkannande', label: 'Jordbruksverket – Registrering och avgift för fjäderfän' },
       { href: 'https://jordbruksverket.se/djur/lantbruksdjur/register-och-mark/registrera-anlaggning-med-djur', label: 'Jordbruksverket – Registrera anläggning med djur' },
     ],
   },

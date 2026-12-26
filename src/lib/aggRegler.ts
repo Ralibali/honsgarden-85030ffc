@@ -78,7 +78,7 @@ export function evaluateRegler(input: VagvisareInput): RuleResult[] {
     id: 'anlaggningsregistret',
     level: 'always',
     title: 'Anmäl din anläggning till Jordbruksverket',
-    body: 'Alla som håller fjäderfän i Sverige – även tre hobbyhöns i trädgården – ska anmäla sin anläggning till Jordbruksverkets anläggningsregister. Det är gratis, tar några minuter med BankID och gör att du nås av varningar vid t.ex. fågelinfluensa.',
+    body: 'Alla som håller fjäderfän i Sverige – även tre hobbyhöns i trädgården – ska anmäla sin anläggning till Jordbruksverkets anläggningsregister. Årsavgiften är 120 kronor för 2026. Registret gör att djuren går att spåra vid ett sjukdomsutbrott.',
     authority: 'Jordbruksverket',
     link: JV_LINK,
     linkLabel: 'Jordbruksverkets e-tjänst',

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "regler-hons-sverige",
+  "kind": "correction",
+  "previous_sha256": "5c1e98e0d5cd93d93f05a17b42324d521fa7f7da14f1b1452b1adb00914065ca",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Guiden sa att registreringen är gratis, beskrev skyddsnivåer som Jordbruksverket inte använder och angav en gräns för äggförsäljning som saknar stöd.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [
+    "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/registrering-och-godkannande",
+    "https://www.livsmedelsverket.se/foretagande-regler-kontroll/regler-for-livsmedelsforetag/primarproduktion/forsaljning-av-honsagg/",
+    "https://jordbruksverket.se/djur/djurskydd-smittskydd-djurhalsa-och-folkhalsa/aktuellt-lage-for-smittsamma-djursjukdomar/fagelinfluensa"
+  ],
+  "previous": {
+    "title": "Lag och regler för höns i Sverige 2026 — komplett guide",
+    "meta_title": null,
+    "meta_description": "Allt om lagar och regler för hobbyhöns i Sverige 2026: Jordbruksverket, PPN-nummer, kommunala tillstånd, djurskydd och fågelinfluensa. Tydlig guide.",
+    "excerpt": null,
+    "tags": []
+  },
+  "next": {
+    "title": "Lag och regler för höns i Sverige 2026 — komplett guide",
+    "meta_title": "Lag och regler för höns i Sverige 2026",
+    "meta_description": "Regler för hobbyhöns 2026: registrering och årsavgift hos Jordbruksverket, kommunens tillstånd, djurskydd, fågelinfluensa och äggförsäljning.",
+    "excerpt": "Regler för hobbyhöns 2026: registrering, årsavgift, kommunens tillstånd, djurskydd, fågelinfluensa och äggförsäljning.",
+    "tags": []
+  }
+}

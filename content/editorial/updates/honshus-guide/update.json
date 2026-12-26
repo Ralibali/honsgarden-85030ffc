@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "honshus-guide",
+  "kind": "correction",
+  "previous_sha256": "722c9fa9d087182e1a3d68fbf2733f5fbbebb6d53b27e3525d9938e8c86ce15a",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Guiden hänvisade till en höjd smittskyddsnivå, som Jordbruksverket inte använder. Begreppet är högriskområde.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Hönshus — storlek, inredning och bygga själv 2026",
+    "meta_title": "Hönshus — storlek, inredning och bygga själv 2026",
+    "meta_description": "Komplett guide till hönshus: rätt storlek, pinnar, redelådor, ventilation och isolering. Bygga själv eller köpa? Checklista för svenskt klimat.",
+    "excerpt": null,
+    "tags": []
+  },
+  "next": {
+    "title": "Hönshus — storlek, inredning och bygga själv 2026",
+    "meta_title": "Hönshus — storlek, inredning och bygga själv 2026",
+    "meta_description": "Komplett guide till hönshus: rätt storlek, pinnar, redelådor, ventilation och isolering. Bygga själv eller köpa? Checklista för svenskt klimat.",
+    "excerpt": "Komplett guide till hönshus: rätt storlek, pinnar, redelådor, ventilation och isolering. Bygga själv eller köpa? Checklista för svenskt klimat.",
+    "tags": []
+  }
+}
