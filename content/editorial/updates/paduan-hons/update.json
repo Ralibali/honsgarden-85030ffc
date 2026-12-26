@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "paduan-hons",
+  "kind": "correction",
+  "previous_sha256": "27079a4eb07f3984e82e01b899ddb9166195383cf9bc5ded4369a2c7765169e4",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Texten använde också sökfraser som ”bäst i test” utan att något test fanns.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Paduan höns – rasguide om den vackra tofshönan med Sveriges mest imponerande krona",
+    "meta_title": "Paduan höns – rasguide, skötselråd och bästa valen för dig som vill ha en vacker tofshöna",
+    "meta_description": "En erfaren rasguide om Paduan höns – temperament, skötsel, för- och nackdelar samt smart utrustning till den speciella rasen.",
+    "excerpt": "En erfaren rasguide om Paduan höns – temperament, skötsel, för- och nackdelar samt smart utrustning till den speciella rasen.",
+    "tags": [
+      "paduan höns",
+      "tofshöna",
+      "ovanlig hönsras",
+      "bästa utrustning paduan",
+      "prydnadshöns"
+    ]
+  },
+  "next": {
+    "title": "Paduan höns – rasguide om den vackra tofshönan med Sveriges mest imponerande krona",
+    "meta_title": "Paduan höns – rasguide om temperament och skötsel",
+    "meta_description": "Paduan är en tofshöna som behöver torr miljö, lugn flock och fri sikt. Temperament, skötsel, vanliga misstag och svar på vanliga frågor.",
+    "excerpt": "Paduan är en tofshöna som behöver torr miljö, lugn flock och fri sikt.",
+    "tags": [
+      "paduan höns",
+      "tofshöna",
+      "ovanlig hönsras",
+      "prydnadshöns"
+    ]
+  }
+}

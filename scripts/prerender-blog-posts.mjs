@@ -358,7 +358,7 @@ const STATIC_PAGES = [
   { path: '/agglogg', route: 'agglogg', title: 'Ägglogg – logga ägg och följ värpningen över tid | Hönsgården', description: 'Digital ägglogg för hönsägare. Logga dagens ägg snabbt, se veckotrender, jämför perioder och förstå hur flocken värper.', ogImage: '/blog-images/hens-garden.jpg', priority: '0.9', changefreq: 'monthly' },
   { path: '/honskalender', route: 'honskalender', title: 'Hönskalender – planera skötsel, rutiner och hönsåret | Hönsgården', description: 'Hönskalender för svenska hönsägare. Håll koll på rengöring, foder, vatten, kvalster, ruggning, kläckning och säsongsrutiner.', ogImage: '/blog-images/chicken-coop.jpg', priority: '0.85', changefreq: 'monthly' },
   { ...SEO_LANDING_PAGES['foderkostnad-hons'], route: 'foderkostnad-hons', ogImage: '/blog-images/feed-varieties.jpg', priority: '0.85', changefreq: 'monthly' },
-  { path: '/klackningskalender', route: 'klackningskalender', title: 'Kläckningskalender för hönsägg – följ dag 1 till 21 | Hönsgården', description: 'Digital kläckningskalender för hönsägg. Håll koll på startdatum, lysning, vändning, luftfuktighet och beräknad kläckdag.', ogImage: '/blog-images/baby-chicks.jpg', priority: '0.85', changefreq: 'monthly' },
+  { ...SEO_LANDING_PAGES.klackningskalender, route: 'klackningskalender', ogImage: '/blog-images/baby-chicks.jpg', priority: '0.85', changefreq: 'monthly' },
   { path: '/om-oss', route: 'om-oss', title: aboutSv.seo.title, description: aboutSv.seo.description, ogImage: '/og-image.jpg', priority: '0.7', changefreq: 'monthly' },
   // Same title/description as the runtime page (src/pages/Guides.tsx useSeo).
   { path: '/blogg', route: 'blogg', title: 'Blogg om höns – Guider, köpguider & tips | Hönsgården', description: 'Guider och praktiska tips om höns, hönshus, foder och vardagen med en hobbyflock. Läs, planera och samla din egen erfarenhet i Hönsgården.', ogImage: '/blog-images/hens-garden.jpg', ogImageAlt: 'Höns i en vacker trädgård – Hönsgårdens blogg', priority: '0.9', changefreq: 'daily' },
@@ -507,7 +507,7 @@ ${about ? `<p class="leading-relaxed mb-6">${escapeHtml(about)}</p>` : ''}
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
-export function buildStaticPage(template, page, { posts = [], calculatorHtml = '', publicPages = {}, landingNavigation = null, homeNavigation = landingNavigation, homeIntroduction = '', homeFaqs = [] } = {}) {
+export function buildStaticPage(template, page, { posts = [], calculatorHtml = '', hatchCalendarHtml = '', publicPages = {}, landingNavigation = null, homeNavigation = landingNavigation, homeIntroduction = '', homeFaqs = [] } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
   if (page.path === '/blogg') return buildBlogIndexPage(template, page, posts, landingNavigation);
@@ -541,7 +541,7 @@ export function buildStaticPage(template, page, { posts = [], calculatorHtml = '
     return injectTopicBody(withHead, publicPages[page.path]);
   }
   if (landing) {
-    const body = renderSeoLandingBody(landing, page.path === '/foderkostnad-hons' ? calculatorHtml : '');
+    const body = renderSeoLandingBody(landing, { '/foderkostnad-hons': calculatorHtml, '/klackningskalender': hatchCalendarHtml }[page.path] ?? '');
     return injectTopicBody(withHead, body);
   }
   return withHead;
@@ -688,12 +688,13 @@ async function loadPublicContent() {
   try {
     const { ORTER } = await server.ssrLoadModule('/src/data/saljaAggOrter.ts');
     const { buildOrtMeta } = await server.ssrLoadModule('/src/data/saljaAggOrtContent.ts');
-    const { renderBreedGuides, renderFeedCalculator } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
+    const { renderBreedGuides, renderFeedCalculator, renderHatchCalendar } = await server.ssrLoadModule('/scripts/render-breed-guides.tsx');
     const { renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout, renderPublicEggSales, renderStorePolicies, homeFaqs } = await server.ssrLoadModule('/scripts/render-public-pages.tsx');
     return {
       orter: ORTER.map(ort => ({ ...ort, meta: buildOrtMeta(ort) })),
       breedGuides: renderBreedGuides(),
       calculatorHtml: renderFeedCalculator(),
+      hatchCalendarHtml: renderHatchCalendar(),
       publicPages: { ...renderPublicTools(), ...renderStorePolicies(), '/priser': renderPublicPrices(), '/om-oss': renderPublicAbout(), '/salja-agg': renderPublicEggSales() },
       homeNavigation: renderLandingNavigation('/'),
       landingNavigation: renderLandingNavigation('/blogg'),
@@ -839,7 +840,7 @@ async function main() {
   let posts = [];
   // Sammanslagna artiklar (blogConsolidation.mjs): bara redirect-stubbar.
   let consolidatedPosts = [];
-  const { orter, breedGuides, calculatorHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs } = await loadPublicContent();
+  const { orter, breedGuides, calculatorHtml, hatchCalendarHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs } = await loadPublicContent();
   let activeListings = null; // null = okänd likviditet → fail-open
   const regulationSlugs = new Set(REGULATION_GUIDES.map((g) => g.slug));
 
@@ -862,7 +863,7 @@ async function main() {
 
 
   await runStep('static-pages', async () => {
-    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs }));
+    for (const page of STATIC_PAGES) await writeRoute(page.route, buildStaticPage(page.path === '/' ? template : pageTemplate, page, { posts, calculatorHtml, hatchCalendarHtml, publicPages, homeNavigation, landingNavigation, homeIntroduction, homeFaqs }));
     for (const path of ['/integritet', '/terms']) {
       await writeRoute(path.slice(1), buildPolicyPage(pageTemplate, path, publicPages[path]));
     }

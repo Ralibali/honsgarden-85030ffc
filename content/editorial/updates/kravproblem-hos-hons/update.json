@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "kravproblem-hos-hons",
+  "kind": "correction",
+  "previous_sha256": "6325d6e2bb802e8e3cfdd07275c8388afea7bd9bfc865e8219bb121e39dba439",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Den angav ”10+ års erfarenhet” och ett påhittat djur. Den rådde också till olja i näbben, flera dagars väntan och ett kattläkemedel. Råden är ersatta med veterinärkontakt. Sidmall och interna SEO-anteckningar i texten är borttagna.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Krävproblem hos höns – symtom, behandling och förebyggande tips",
+    "meta_title": "Krävproblem hos höns – symtom, behandling och förebyggande t",
+    "meta_description": "Lär dig känna igen stoppad kräva, sur kräva och hängande kräva hos höns. Praktiska tips från en erfaren uppfödare om behandling och förebyggande åtgärder.",
+    "excerpt": "Lär dig känna igen stoppad kräva, sur kräva och hängande kräva hos höns. Praktiska tips från en erfaren uppfödare om behandling och förebyggande åtgärder.",
+    "tags": [
+      "höns hälsa",
+      "krävproblem höns",
+      "stoppad kräva",
+      "sur kräva",
+      "hängande kräva",
+      "höns sjukdom",
+      "paraffinolja höns",
+      "äppelcidervinäger höns",
+      "maggrus höns"
+    ]
+  },
+  "next": {
+    "title": "Krävproblem hos höns – symtom, behandling och förebyggande tips",
+    "meta_title": "Krävproblem hos höns – hård, sur eller hängande kräva",
+    "meta_description": "Känn igen stoppad, sur och hängande kräva hos höns. Vad du kan göra direkt, vad du ska undvika och när du ska ringa veterinär.",
+    "excerpt": "Känn igen stoppad, sur och hängande kräva. Vad du kan göra direkt, vad du ska undvika och när du ska ringa veterinär.",
+    "tags": [
+      "höns hälsa",
+      "krävproblem höns",
+      "stoppad kräva",
+      "sur kräva",
+      "hängande kräva"
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "kalkben-hos-hons",
+  "kind": "correction",
+  "previous_sha256": "576b3c67fcd768c087bd355eca7f736805ac630b32a0aebb757e901f697857f5",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Den rådde också till Tenutex, ett läkemedel för människor, på höns som ger ägg. Rådet är ersatt med vaselin eller linolja och veterinär.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [
+    "https://www.tn.gov/agriculture/animals/-c--e--kord-animal-health-diagnostic-lab/articles/external-parasites-in-chickens.html",
+    "https://docetp.mpa.se/LMF/Tenutex%20cutaneous%20emulsion%20PL_09001bee807a7126.pdf"
+  ],
+  "previous": {
+    "title": "Kalkben hos höns – symtom, behandling och förebyggande tips",
+    "meta_title": "Kalkben hos höns – symtom, behandling och förebyggande tips",
+    "meta_description": "Allt om kalkben hos höns – vad det är, hur du känner igen det och hur du behandlar det hemma. Tips från en erfaren uppfödare med över 10 års erfarenhet.",
+    "excerpt": "Det var min granne som påpekade det första gången. \"Titta på benen på din tupp – ser det normalt ut?\" Kalkben är en av de vanligaste och mest förbisedda åkommorna man kan råka ut för som hönsägare.",
+    "tags": [
+      "kalkben höns",
+      "fotskabb höns",
+      "höns hälsa",
+      "höns sjukdom",
+      "Tenutex höns",
+      "behandla kalkben",
+      "höns skötsel"
+    ]
+  },
+  "next": {
+    "title": "Kalkben hos höns – symtom, behandling och förebyggande tips",
+    "meta_title": "Kalkben hos höns – symtom, behandling och förebyggande tips",
+    "meta_description": "Känn igen kalkben hos höns och behandla i tid. Så gör du med vaselin eller linolja, sittpinnar och resten av flocken, och när du ska kontakta veterinär.",
+    "excerpt": "Känn igen kalkben hos höns, behandla i tid och få veta när du ska kontakta veterinär.",
+    "tags": [
+      "kalkben höns",
+      "fotskabb höns",
+      "höns hälsa",
+      "höns sjukdom",
+      "Tenutex höns",
+      "behandla kalkben",
+      "höns skötsel"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "ruggning-hons",
+  "kind": "correction",
+  "previous_sha256": "65e476db63fe7eaebcf173e1c2a1b4cac5bc9b8824f769d92dd19c74d40f0bd4",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Texten använde också sökfraser som ”bäst i test” utan att något test fanns.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Ruggning hos höns – varför hönsen tappar fjädrarna och vad du ska göra",
+    "meta_title": "Ruggning hos höns – symtom, skötsel, återhämtning och bästa stödet under ruggningen",
+    "meta_description": "En praktisk guide om ruggning hos höns – hur länge det pågår, hur du stöttar flocken och vilka tillskott som brukar vara mest användbara.",
+    "excerpt": "En praktisk guide om ruggning hos höns – hur länge det pågår, hur du stöttar flocken och vilka tillskott som brukar vara mest användbara.",
+    "tags": [
+      "ruggning hos höns",
+      "tappar fjädrar",
+      "protein till höns",
+      "bäst tillskott höns",
+      "höns hälsa"
+    ]
+  },
+  "next": {
+    "title": "Ruggning hos höns – varför hönsen tappar fjädrarna och vad du ska göra",
+    "meta_title": "Ruggning hos höns – hur länge och vad du gör",
+    "meta_description": "En praktisk guide om ruggning hos höns – hur länge det pågår, hur du stöttar flocken och vilka tillskott som brukar vara mest användbara.",
+    "excerpt": "En praktisk guide om ruggning hos höns – hur länge det pågår, hur du stöttar flocken och vilka tillskott som brukar vara mest användbara.",
+    "tags": [
+      "ruggning hos höns",
+      "tappar fjädrar",
+      "protein till höns",
+      "höns hälsa"
+    ]
+  }
+}

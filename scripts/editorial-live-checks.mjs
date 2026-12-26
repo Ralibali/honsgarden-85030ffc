@@ -28,9 +28,11 @@ export function validateRelease(release) {
   for (const article of release.articles) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(article.slug) || seen.has(article.slug)) throw new Error('Invalid or duplicate release slug');
     seen.add(article.slug);
-    if (!/^[a-f0-9]{64}$/.test(article.sha256) || !article.title || !Array.isArray(article.markers_html) || article.markers_html.length < 3) throw new Error(article.slug + ': missing reviewed content');
+    // A correction can be a single sentence without a link of its own.
+    const correction = article.correction === true;
+    if (!/^[a-f0-9]{64}$/.test(article.sha256) || !article.title || !Array.isArray(article.markers_html) || article.markers_html.length < (correction ? 1 : 3)) throw new Error(article.slug + ': missing reviewed content');
     if (release.schema_version === 1 && (!uuid.test(article.row_id || '') || !article.content_id || !article.meta_title || !article.database_description || !article.meta_description || !Number.isFinite(Date.parse(article.published_at)))) throw new Error(article.slug + ': missing original article identity or metadata');
-    if (!Array.isArray(article.cta_paths) || !article.cta_paths.length) throw new Error(article.slug + ': missing internal links');
+    if (!Array.isArray(article.cta_paths) || (!correction && !article.cta_paths.length)) throw new Error(article.slug + ': missing internal links');
     for (const path of [...article.cta_paths, ...(article.cover_image ? [article.cover_image] : [])]) {
       const url = new URL(path, origin);
       if (url.origin !== origin.origin || !String(path).startsWith('/') || String(path).startsWith('//')) throw new Error(article.slug + ': invalid internal resource');

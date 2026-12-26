@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "fastsittande-agg-hons",
+  "kind": "correction",
+  "previous_sha256": "ff7c0b15369a0610430e5ab7b7b3ada51647ea0e9f27635ac60194f5e7367a94",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Texten använde också sökfraser som ”bäst i test” utan att något test fanns.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Fastsittande ägg hos höns – symtom, behandling och hur du räddar hönan",
+    "meta_title": "Fastsittande ägg hos höns – symtom, första hjälpen och vad som brukar vara viktigast hemma",
+    "meta_description": "En praktisk guide om fastsittande ägg hos höns – vad du ska göra direkt, när du måste kontakta veterinär och vilken utrustning som är bra att ha hemma.",
+    "excerpt": "En praktisk guide om fastsittande ägg hos höns – vad du ska göra direkt, när du måste kontakta veterinär och vilken utrustning som är bra att ha hemma.",
+    "tags": [
+      "fastsittande ägg hos höns",
+      "egg binding",
+      "kalcium höns",
+      "värmelampa höns",
+      "akut höns"
+    ]
+  },
+  "next": {
+    "title": "Fastsittande ägg hos höns – symtom, behandling och hur du räddar hönan",
+    "meta_title": "Fastsittande ägg hos höns – symtom och vad du gör akut",
+    "meta_description": "En praktisk guide om fastsittande ägg hos höns – vad du ska göra direkt, när du måste kontakta veterinär och vilken utrustning som är bra att ha hemma.",
+    "excerpt": "En praktisk guide om fastsittande ägg hos höns – vad du ska göra direkt, när du måste kontakta veterinär och vilken utrustning som är bra att ha hemma.",
+    "tags": [
+      "fastsittande ägg hos höns",
+      "egg binding",
+      "kalcium höns",
+      "värmelampa höns",
+      "akut höns"
+    ]
+  }
+}
