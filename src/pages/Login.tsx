@@ -26,6 +26,8 @@ import { normalizeReferralCode } from '@/lib/referral';
 import { isInternationalDomain, defaultCountryForRegion } from '@/lib/brand';
 import GoogleAuthButton, { AuthDivider } from '@/components/GoogleAuthButton';
 import AppleAuthButton from '@/components/AppleAuthButton';
+import TurnstileField, { type TurnstileFieldHandle } from '@/components/auth/TurnstileField';
+import { authCaptchaSiteKey, captchaOptions } from '@/lib/authCaptcha';
 
 type AuthMode = 'welcome' | 'login' | 'register' | 'forgot' | 'confirm';
 const readAuthMode = (mode: string | null): AuthMode => mode === 'register' || mode === 'login' || mode === 'forgot' || mode === 'confirm' ? mode : 'welcome';
@@ -60,6 +62,11 @@ export default function Login() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [loading, setLoading] = useState(false);
+  const captchaSiteKey = authCaptchaSiteKey();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const captchaRef = useRef<TurnstileFieldHandle>(null);
+  const captchaMissing = !!captchaSiteKey && !captchaToken;
+  const resetCaptcha = () => captchaRef.current?.reset();
   const [registrationNotice, setRegistrationNotice] = useState('');
   const [formError, setFormError] = useState('');
   const [emailNotice, setEmailNotice] = useState('');
@@ -113,7 +120,7 @@ export default function Login() {
     setFormError('');
     setLoading(true);
     try {
-      await login(email.trim().toLowerCase(), password);
+      await login(email.trim().toLowerCase(), password, captchaToken);
       if (!mounted.current) return;
       try {
         const pending = localStorage.getItem('pending_postal_code');
@@ -130,6 +137,7 @@ export default function Login() {
     } catch (err) {
       if (mounted.current) setFormError(loginErrorMessage(err));
     } finally {
+      resetCaptcha();
       if (mounted.current) setLoading(false);
     }
   };
@@ -167,7 +175,7 @@ export default function Login() {
       };
 
       trackEvent('Signup Started', { source: signupSource });
-      const data = await register(email.trim().toLowerCase(), password, name.trim(), meta).catch((error) => {
+      const data = await register(email.trim().toLowerCase(), password, name.trim(), meta, captchaToken).catch((error) => {
         trackEvent('Signup Error', { source: signupSource, reason: 'request_failed' });
         throw error;
       });
@@ -215,6 +223,7 @@ export default function Login() {
     } catch (err) {
       if (mounted.current) setFormError(err instanceof Error ? err.message : 'Kontot kunde inte skapas just nu. Försök igen.');
     } finally {
+      resetCaptcha();
       if (mounted.current) setLoading(false);
     }
   };
@@ -231,9 +240,10 @@ export default function Login() {
     setLoading(true);
     try {
       const { error } = authMode === 'confirm'
-        ? await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: 'https://honsgarden.se/auth/confirm' } })
+        ? await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: 'https://honsgarden.se/auth/confirm', ...captchaOptions(captchaToken) } })
         : await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
           redirectTo: isNativePlatform() ? getNativeAuthRedirect(true) : `${window.location.origin}/reset-password`,
+          ...captchaOptions(captchaToken),
         });
       if (error) throw error;
       if (!mounted.current) return;
@@ -244,6 +254,7 @@ export default function Login() {
       const limited = !!err && typeof err === 'object' && 'status' in err && err.status === 429;
       if (mounted.current) setFormError(limited ? 'För många försök. Vänta en stund innan du begär en ny länk.' : 'Länken kunde inte skickas just nu. Kontrollera din anslutning och försök igen.');
     } finally {
+      resetCaptcha();
       if (mounted.current) setLoading(false);
     }
   };
@@ -372,7 +383,7 @@ export default function Login() {
                 <h1 className="font-serif text-3xl text-foreground mb-2">Logga in</h1>
               </div>
               <GoogleAuthButton mode="login" />
-              <AppleAuthButton mode="login" />
+              <AppleAuthButton mode="login" captchaRequired={!!captchaSiteKey} captchaToken={captchaToken} onAttempt={resetCaptcha} />
               <AuthDivider />
               {selectedPlan && <p className="text-sm">Vald plan: {selectedPlan === 'plus_annual' ? 'Plus – År' : selectedPlan === 'plus_monthly' ? 'Plus – Månad' : 'Gratis'}. {selectedPlan !== 'free' && 'Nya konton får prova Plus i 7 dagar.'}</p>}
               {registrationNotice && <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-foreground">{registrationNotice}</p>}
@@ -392,8 +403,9 @@ export default function Login() {
                   </div>
                 </div>
               </div>
+              <TurnstileField ref={captchaRef} siteKey={captchaSiteKey} onToken={setCaptchaToken} />
               {formError && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">{formError}</p>}
-              <Button type="submit" className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-sm" disabled={loading}>
+              <Button type="submit" className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-sm" disabled={loading || captchaMissing}>
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                 {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                 <span className="relative flex items-center">Logga in <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
@@ -416,7 +428,7 @@ export default function Login() {
                 </div>
               </div>
               <GoogleAuthButton mode="register" />
-              <AppleAuthButton mode="register" />
+              <AppleAuthButton mode="register" captchaRequired={!!captchaSiteKey} captchaToken={captchaToken} onAttempt={resetCaptcha} />
               <AuthDivider />
               <div className="space-y-4">
                 <div>
@@ -506,8 +518,9 @@ export default function Login() {
                   </label>
                 </div>
               </div>
+              <TurnstileField ref={captchaRef} siteKey={captchaSiteKey} onToken={setCaptchaToken} />
               {formError && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">{formError}</p>}
-              <Button type="submit" className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-sm" disabled={loading || !acceptedTerms}>
+              <Button type="submit" className="w-full h-12 text-base font-medium relative overflow-hidden group shadow-sm" disabled={loading || !acceptedTerms || captchaMissing}>
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                 {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                 <span className="relative flex items-center">Skapa konto <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" /></span>
@@ -528,9 +541,10 @@ export default function Login() {
                   <Input id="forgot-email" type="email" autoComplete="email" placeholder="din@email.se" value={email} onChange={(e) => { setEmail(e.target.value); setEmailNotice(''); }} className="pl-10 h-12 rounded-xl" required />
                 </div>
               </div>
+              <TurnstileField ref={captchaRef} siteKey={captchaSiteKey} onToken={setCaptchaToken} />
               {formError && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm">{formError}</p>}
               {emailNotice && <p role="status" className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-foreground">{emailNotice}</p>}
-              <Button type="submit" className="w-full h-12 text-base font-medium" disabled={loading}>
+              <Button type="submit" className="w-full h-12 text-base font-medium" disabled={loading || captchaMissing}>
                 {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                 {loading ? 'Skickar…' : authMode === 'confirm' ? 'Skicka bekräftelselänk' : 'Skicka återställningslänk'}
               </Button>

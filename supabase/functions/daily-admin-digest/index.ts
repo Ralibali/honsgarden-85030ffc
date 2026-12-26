@@ -1,15 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { escapeHtml } from "../_shared/html.ts";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
 const ADMIN_EMAIL = "info@auroramedia.se";
 
 Deno.serve(async (req) => {
-  const auth = req.headers.get("Authorization") ?? "";
-  const serviceKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
-  const provided = auth.replace("Bearer ", "").trim();
-  const okSecret = cronSecret && req.headers.get("x-cron-secret") === cronSecret;
-  if (provided !== serviceKeyAuth && !okSecret) {
+  if (!(await scheduledCallAllowed(req, "daily-admin-digest"))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -79,8 +76,8 @@ Deno.serve(async (req) => {
     for (const u of newUsers) {
       const time = new Date(u.created_at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
       userRows += `<tr>
-        <td style="padding: 8px 12px; border-bottom: 1px solid hsl(35,32%,92%); font-size: 13px; color: hsl(22,12%,35%);">${u.display_name || "—"}</td>
-        <td style="padding: 8px 12px; border-bottom: 1px solid hsl(35,32%,92%); font-size: 13px; color: hsl(22,12%,50%);">${u.email || "—"}</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid hsl(35,32%,92%); font-size: 13px; color: hsl(22,12%,35%);">${escapeHtml(u.display_name || "—")}</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid hsl(35,32%,92%); font-size: 13px; color: hsl(22,12%,50%);">${escapeHtml(u.email || "—")}</td>
         <td style="padding: 8px 12px; border-bottom: 1px solid hsl(35,32%,92%); font-size: 13px; color: hsl(22,12%,50%);">${time}</td>
       </tr>`;
     }
@@ -91,7 +88,7 @@ Deno.serve(async (req) => {
     for (const p of premiumEvents) {
       const time = new Date(p.created_at).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
       premiumRows += `<tr>
-        <td style="padding: 8px 12px; border-bottom: 1px solid hsl(35,32%,92%); font-size: 13px; color: hsl(22,12%,35%);">${p.recipient_email}</td>
+        <td style="padding: 8px 12px; border-bottom: 1px solid hsl(35,32%,92%); font-size: 13px; color: hsl(22,12%,35%);">${escapeHtml(p.recipient_email)}</td>
         <td style="padding: 8px 12px; border-bottom: 1px solid hsl(35,32%,92%); font-size: 13px; color: hsl(22,12%,50%);">${time}</td>
       </tr>`;
     }

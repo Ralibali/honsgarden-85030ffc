@@ -1,0 +1,3 @@
+comment = 'Test stand-in for supabase_vault: stores secrets in plain text'
+default_version = '1.0'
+relocatable = false

@@ -1,0 +1,3 @@
+comment = 'Test stand-in for pg_net: records requests, sends nothing'
+default_version = '1.0'
+relocatable = false

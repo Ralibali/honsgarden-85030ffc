@@ -5772,6 +5772,18 @@ export type Database = {
         }[]
       }
       accept_waitlist_offer: { Args: { p_token: string }; Returns: Json }
+      achievement_progress: {
+        Args: { _metric: string; _uid: string }
+        Returns: number
+      }
+      achievement_rule: {
+        Args: { _achievement_id: string }
+        Returns: {
+          metric: string
+          target: number
+          tier: string
+        }[]
+      }
       active_native_push_tokens: {
         Args: { p_token?: string; p_user_ids: string[] }
         Returns: {
@@ -5789,6 +5801,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      admin_set_premium: {
+        Args: { _days?: number; _mode: string; _user_id: string }
+        Returns: undefined
       }
       apply_apple_iap_entitlement: {
         Args: { _entitlement: Json; _user_id: string }
@@ -5836,6 +5852,10 @@ export type Database = {
       claim_achievement_reward: {
         Args: { _achievement_id: string; _tier: string }
         Returns: Json
+      }
+      claim_cron_ticket: {
+        Args: { _function: string; _ticket: string }
+        Returns: boolean
       }
       claim_due_egg_subscriptions: {
         Args: { p_limit?: number }
@@ -6140,9 +6160,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      html_escape: { Args: { _value: string }; Returns: string }
       increment_marketplace_view: {
         Args: { _slug: string }
         Returns: undefined
+      }
+      invoke_cron_function: {
+        Args: { _body?: Json; _function: string; _timeout_ms?: number }
+        Returns: number
       }
       is_verified_egg_seller: { Args: { _seller_id: string }; Returns: boolean }
       list_pickup_slots_by_token: { Args: { p_token: string }; Returns: Json }

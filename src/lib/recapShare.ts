@@ -1,3 +1,4 @@
+import type { AnalyticsSource } from '@/lib/analytics';
 import type { MonthRecap } from '@/lib/monthRecap';
 import { isIsoDay } from '@/lib/isoDay';
 
@@ -15,7 +16,17 @@ export interface RecapShareData {
   filename: string;
 }
 
-export const RECAP_SHARE_URL = 'https://honsgarden.se/demo?source=month_recap_share';
+/** Källor som en delad länk får bära med sig till provflocken och registreringen. */
+const SHARE_SOURCES = ['month_recap_share', 'year_recap_share'] as const satisfies readonly AnalyticsSource[];
+export type ShareSource = (typeof SHARE_SOURCES)[number];
+
+export function parseShareSource(value: string | null): ShareSource | null {
+  return SHARE_SOURCES.find((source) => source === value) ?? null;
+}
+
+const shareUrl = (source: ShareSource) => `https://honsgarden.se/demo?source=${source}`;
+export const RECAP_SHARE_URL = shareUrl('month_recap_share');
+export const YEAR_SHARE_URL = shareUrl('year_recap_share');
 
 export function buildRecapShareData(recap: MonthRecap, example = false): RecapShareData | null {
   if (!isIsoDay(`${recap.monthKey}-01`)) return null;
@@ -96,7 +107,7 @@ export function canShareRecapFile(file: File): boolean {
 }
 
 /** Avbruten systemdelning gör inget annat; den kopierar eller laddar aldrig ner. */
-export async function shareRecapFile(file: File, data: RecapShareData): Promise<ShareResult> {
+export async function shareRecapFile(file: File, data: Pick<RecapShareData, 'period' | 'caption'>): Promise<ShareResult> {
   try {
     await navigator.share({ files: [file], title: `${data.period} · Hönsgården`, text: data.caption });
     return 'shared';

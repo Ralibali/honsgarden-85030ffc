@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { captchaOptions } from '@/lib/authCaptcha';
 import { DEMO_USER_PROFILE } from '@/lib/demoData';
 import { resolvePremiumType, type PremiumType } from '@/lib/premiumStatus';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
@@ -21,9 +22,9 @@ interface UserProfile {
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, captchaToken?: string | null) => Promise<void>;
   loginWithGoogle: (mode?: 'login' | 'register') => Promise<void>;
-  register: (email: string, password: string, name: string, meta?: Record<string, any>) => Promise<any>;
+  register: (email: string, password: string, name: string, meta?: Record<string, any>, captchaToken?: string | null) => Promise<any>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
   /**
@@ -356,9 +357,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (error) throw error;
   };
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, captchaToken?: string | null) => {
     await clearPrivateClientCaches();
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password, ...(captchaToken ? { options: captchaOptions(captchaToken) } : {}) });
     if (error) throw error;
 
     if (data.user) {
@@ -368,11 +369,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const register = async (email: string, password: string, name: string, meta?: Record<string, any>) => {
+  const register = async (email: string, password: string, name: string, meta?: Record<string, any>, captchaToken?: string | null) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { name, ...(meta ?? {}) }, emailRedirectTo: 'https://honsgarden.se/auth/confirm' },
+      options: { data: { name, ...(meta ?? {}) }, emailRedirectTo: 'https://honsgarden.se/auth/confirm', ...captchaOptions(captchaToken) },
     });
     if (error) throw new Error(error.message);
     // Auth returns a user without identities for an already-registered email; not a new account.

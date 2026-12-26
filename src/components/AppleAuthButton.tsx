@@ -6,6 +6,7 @@ import { toast } from '@/hooks/use-toast';
 import { isNativeIos } from '@/lib/nativePlatform';
 import { clearPendingAuthDestination, pendingAuthDestination } from '@/lib/authDestination';
 import { pendingAccountLink } from '@/lib/linkedApps';
+import { captchaOptions } from '@/lib/authCaptcha';
 
 /** Apples logotyp enligt deras riktlinjer (ärver textfärg). */
 function AppleLogo() {
@@ -18,9 +19,13 @@ function AppleLogo() {
 
 interface AppleAuthButtonProps {
   mode?: 'login' | 'register';
+  /** Required when CAPTCHA protection is on in Supabase Auth. */
+  captchaToken?: string | null;
+  captchaRequired?: boolean;
+  onAttempt?: () => void;
 }
 
-async function signInWithNativeApple() {
+async function signInWithNativeApple(captchaToken?: string | null) {
   const { AppleSignIn, SignInScope } = await import('@capawesome/capacitor-apple-sign-in');
   const result = await AppleSignIn.signIn({
     scopes: [SignInScope.Email, SignInScope.FullName],
@@ -31,12 +36,13 @@ async function signInWithNativeApple() {
   const { error } = await supabase.auth.signInWithIdToken({
     provider: 'apple',
     token: result.idToken,
+    ...(captchaToken ? { options: captchaOptions(captchaToken) } : {}),
   });
   if (error) throw error;
 }
 
 /** Native Apple sign-in. Web OAuth is not configured on honsgarden.se. */
-export default function AppleAuthButton({ mode = 'login' }: AppleAuthButtonProps) {
+export default function AppleAuthButton({ mode = 'login', captchaToken = null, captchaRequired = false, onAttempt }: AppleAuthButtonProps) {
   const [loading, setLoading] = useState(false);
 
   // The Lovable /~oauth route is unavailable on our production web host, and
@@ -51,7 +57,7 @@ export default function AppleAuthButton({ mode = 'login' }: AppleAuthButtonProps
       const { trackEvent } = await import('@/lib/analytics');
       trackEvent('OAuth Started', { provider: 'apple', mode });
 
-      await signInWithNativeApple();
+      await signInWithNativeApple(captchaToken);
       clearPendingAuthDestination();
       window.history.replaceState(null, '', destination);
       window.dispatchEvent(new PopStateEvent('popstate'));
@@ -65,6 +71,7 @@ export default function AppleAuthButton({ mode = 'login' }: AppleAuthButtonProps
       });
     } finally {
       setLoading(false);
+      onAttempt?.();
     }
   };
 
@@ -73,7 +80,7 @@ export default function AppleAuthButton({ mode = 'login' }: AppleAuthButtonProps
       type="button"
       variant="outline"
       onClick={handleClick}
-      disabled={loading}
+      disabled={loading || (captchaRequired && !captchaToken)}
       className="w-full h-12 rounded-xl gap-3 font-medium bg-background hover:bg-muted/50 border-border/80 shadow-sm"
     >
       {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <AppleLogo />}

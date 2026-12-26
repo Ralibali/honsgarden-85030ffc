@@ -16,7 +16,27 @@ som körs manuellt mot en testinstans innan vi släpper RLS-ändringar.
 > testdata. Det kör `BEGIN ... ROLLBACK` för att städa upp, men en
 > krasch mitt i körningen kan lämna kvar rader.
 
-## Så här kör du
+## Isolerad körning (CI)
+
+`tests/db/isolated/run.sh` bygger en tillfällig PostgreSQL-databas med samma
+roller, `auth`- och `storage`-scheman och standardrättigheter som Supabase,
+kör alla migrationer i `supabase/migrations` i ordning och sedan alla
+`tests/rls/*.sql`. CI-jobbet "Database permissions (isolated PostgreSQL)" gör
+detta i varje PR. Ingen fjärrdatabas eller hemlighet används.
+
+- `tests/db/isolated/base-schema.sql` återskapar de tabeller som fanns före
+  den första migrationen i repot. Det är ett testunderlag, inte produktionens
+  schema, och saknar till exempel de ursprungliga policyerna på `profiles`.
+  Testerna kontrollerar därför resultat som databasägare.
+- `tests/db/isolated/drift/` innehåller små steg som körs före en viss
+  migration där repots historik skiljer sig från produktionen (dubbletter av
+  samma policy, kolumner som lades till utanför repot).
+- pg_net, pg_cron, supabase_vault och pgmq ersätts av enkla testversioner i
+  `tests/db/isolated/extensions/`. De skickar inga anrop och kör inga jobb.
+
+Lokalt: `tests/db/isolated/run.sh` (kräver PostgreSQL 15+ serverprogram).
+
+## Manuell körning mot en testinstans
 
 ```bash
 psql "$TEST_DB_URL" -v ON_ERROR_STOP=1 -f tests/rls/manual-rls-test.sql

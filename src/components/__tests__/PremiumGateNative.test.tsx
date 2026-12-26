@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { PremiumGate, PremiumNudge } from '@/components/PremiumGate';
+import PlusFeatureGate from '@/components/PlusFeatureGate';
 
 const platform = vi.hoisted(() => ({ native: true, android: false }));
 vi.mock('@/lib/nativePlatform', () => ({ isNativeIos: () => platform.native, isNativeAndroid: () => platform.android }));
@@ -35,11 +36,23 @@ describe('Native Plus invitations', () => {
     expect(screen.queryByText(/sju dagar|39 kr|299 kr/i)).not.toBeInTheDocument();
   });
 
-  it('preserves the existing web offer', () => {
+  // Nya konton får sin provperiod vid registreringen och köpet i appen har ingen.
+  // Den som möter en låst funktion betalar alltså direkt.
+  it('shows web prices without promising a new trial', () => {
     platform.native = false;
-    render(<MemoryRouter><PremiumGate blur={false}><div>Rutiner</div></PremiumGate></MemoryRouter>);
-    expect(screen.getByRole('button', { name: /Prova Premium gratis/ })).toBeInTheDocument();
-    expect(screen.getByText(/Prova sju dagar gratis – sedan 39 kr/)).toBeInTheDocument();
+    render(<MemoryRouter>
+      <PremiumGate blur={false}><div>Rutiner</div></PremiumGate>
+      <PremiumGate soft><div>Rutiner</div></PremiumGate>
+      <PremiumNudge />
+      <PlusFeatureGate title="Rapporter" description="Se hur flocken mår."><div>Rapport</div></PlusFeatureGate>
+    </MemoryRouter>);
+    expect(screen.getAllByText('39 kr/mån eller 299 kr/år')).toHaveLength(4);
+    expect(screen.queryByText(/gratis|sju dagar|provperiod/i)).not.toBeInTheDocument();
+  });
+
+  it('leaves prices to the store in the native feature gate', () => {
+    render(<MemoryRouter><PlusFeatureGate title="Rapporter" description="Se hur flocken mår."><div>Rapport</div></PlusFeatureGate></MemoryRouter>);
+    expect(screen.queryByText(/sju dagar|39 kr|299 kr/i)).not.toBeInTheDocument();
   });
 
   it.each([{ blur: true }, { preview: true }])('makes locked content inert for keyboard as well as pointer input (%j)', (props) => {

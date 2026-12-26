@@ -323,7 +323,7 @@ function ReportsInner() {
         actions={<Button className="gap-2" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> Skapa ny rapport</Button>}
       />
       <a href="/app/year-report" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline -mt-2">
-        ✨ Se ditt delbara hönsår ({new Date().getFullYear()})
+        ✨ Se ditt delbara hönsår
       </a>
       <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="max-w-lg">

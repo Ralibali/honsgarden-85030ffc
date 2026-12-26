@@ -1,16 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { dispatchAuroraNotification } from "../_shared/aurora-notify.ts";
+import { scheduledCallAllowed } from "../_shared/scheduledCall.ts";
 
 const LOGO_URL = "https://sikbymtrbhrofysgkqsj.supabase.co/storage/v1/object/public/email-assets/logo-honsgarden.png";
 const APP_URL = (Deno.env.get("PUBLIC_APP_ORIGIN") ?? "https://honsgarden.se").replace(/\/$/, "");
 
 Deno.serve(async (req) => {
-  const auth = req.headers.get("Authorization") ?? "";
-  const serviceKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  const cronSecret = Deno.env.get("CRON_SECRET") ?? "";
-  const provided = auth.replace("Bearer ", "").trim();
-  const okSecret = cronSecret && req.headers.get("x-cron-secret") === cronSecret;
-  if (provided !== serviceKeyAuth && !okSecret) {
+  if (!(await scheduledCallAllowed(req, "premium-expiry-notify"))) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 });
   }
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";

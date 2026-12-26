@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ANDROID_APPLICATION_ID, IOS_APPLICATION_ID } from '../nativeAppIds';
+import { APPLE_IAP_PRODUCTS } from '../appleIap';
+import { APPLE_IAP_PRODUCTS as serverProducts } from '../../../supabase/functions/_shared/appleIap';
 import { GOOGLE_PACKAGE } from '../../../supabase/functions/_shared/googlePlay';
 
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
@@ -50,6 +52,16 @@ describe('native application identity contract', () => {
     expect(new Set(identifiers)).toEqual(new Set([IOS_APPLICATION_ID]));
     expect(read('ios/App/App/Info.plist')).toContain(`<string>${IOS_APPLICATION_ID}</string>`);
     expect(read('supabase/functions/_shared/appleIap.ts')).toContain('se.honsgarden.plus.monthly');
+  });
+  it('keeps the subscription periods aligned across StoreKit, the client and the verifier', () => {
+    const storeKit = JSON.parse(read('ios/App/App/Products.storekit'));
+    expect(APPLE_IAP_PRODUCTS).toEqual(serverProducts);
+    const subscriptions = storeKit.subscriptionGroups.flatMap(group => group.subscriptions);
+    expect(subscriptions).toHaveLength(2);
+    expect(subscriptions).toEqual(expect.arrayContaining([
+      expect.objectContaining({ productID: APPLE_IAP_PRODUCTS.monthly, recurringSubscriptionPeriod: 'P1M' }),
+      expect.objectContaining({ productID: APPLE_IAP_PRODUCTS.yearly, recurringSubscriptionPeriod: 'P1Y' }),
+    ]));
   });
   it('resolves every checked-in Android dependency from the current checkout', () => {
     const settings = read('android/capacitor.settings.gradle');

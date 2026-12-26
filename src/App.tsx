@@ -20,12 +20,13 @@ import { usePwaInstallTracking } from "@/hooks/usePwaInstallTracking";
 import { SuspenseFallback } from "./components/SuspenseFallback";
 
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { GuideArticle, Guides, HonsrasLanding, Prices, SaljaAgg, SaljaAggOrt, SeoLandingPage } from "@/lib/prerenderedPages";
 const SettingsPage = lazyWithRetry(() => import("./pages/Settings"));
 const Profile = lazyWithRetry(() => import("./pages/Profile"));
 
 import Index from "./pages/IndexUpdated";
-import Login from "./pages/Login";
 
+const Login = lazyWithRetry(() => import("./pages/Login"));
 const AppLayout = lazyWithRetry(() => import("./components/AppLayout"));
 const Dashboard = lazyWithRetry(() => import("./pages/DashboardV3"));
 const Diary = lazyWithRetry(() => import("./pages/Diary"));
@@ -38,7 +39,6 @@ const Reminders = lazyWithRetry(() => import("./pages/Reminders"));
 const Hatching = lazyWithRetry(() => import("./pages/Hatching"));
 const DailyTasks = lazyWithRetry(() => import("./pages/DailyTasks"));
 const Feedback = lazyWithRetry(() => import("./pages/Feedback"));
-const Prices = lazyWithRetry(() => import('./pages/Prices'));
 const Premium = lazyWithRetry(() => import("./pages/Premium"));
 const Community = lazyWithRetry(() => import("./pages/Community"));
 const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
@@ -50,8 +50,6 @@ const HenProfile = lazyWithRetry(() => import("./pages/HenProfile"));
 const WeeklyReport = lazyWithRetry(() => import("./pages/WeeklyReport"));
 const YearReport = lazyWithRetry(() => import("./pages/YearReport"));
 const SmartFarmReport = lazyWithRetry(() => import("./pages/SmartFarmReport"));
-const Guides = lazyWithRetry(() => import("./pages/Guides"));
-const GuideArticle = lazyWithRetry(() => import("./pages/GuideArticle"));
 const BlogCategory = lazyWithRetry(() => import("./pages/BlogCategory"));
 const BlogTag = lazyWithRetry(() => import("./pages/BlogTag"));
 const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"));
@@ -70,8 +68,6 @@ const Agda = lazyWithRetry(() => import("./pages/Agda"));
 const Overview = lazyWithRetry(() => import("./pages/Overview"));
 const Import = lazyWithRetry(() => import("./pages/Import"));
 const SeasonalCalendar = lazyWithRetry(() => import("./pages/SeasonalCalendar"));
-const SeoLandingPage = lazyWithRetry(() => import("./pages/SeoLandingPage"));
-const HonsrasLanding = lazyWithRetry(() => import("./pages/HonsrasLanding"));
 const EggSales = lazyWithRetry(() => import("./pages/EggSalesProV7"));
 const EggSaleCustomize = lazyWithRetry(() => import("./pages/EggSaleCustomize"));
 const ExampleEggSale = lazyWithRetry(() => import("./pages/ExampleEggSale"));
@@ -86,8 +82,6 @@ const OrderPortal = lazyWithRetry(() => import("./pages/OrderPortal"));
 const News = lazyWithRetry(() => import("./pages/News"));
 const Weather = lazyWithRetry(() => import("./pages/Weather"));
 const WeatherHistoryDetail = lazyWithRetry(() => import("./pages/WeatherHistoryDetail"));
-const SaljaAgg = lazyWithRetry(() => import("./pages/SaljaAgg"));
-const SaljaAggOrt = lazyWithRetry(() => import("./pages/SaljaAggOrt"));
 const Health = lazyWithRetry(() => import("./pages/Health"));
 const Breeding = lazyWithRetry(() => import("./pages/Breeding"));
 const Inventory = lazyWithRetry(() => import("./pages/Inventory"));
@@ -95,6 +89,7 @@ const Reports = lazyWithRetry(() => import("./pages/Reports"));
 const MarketplaceMap = lazyWithRetry(() => import("./pages/MarketplaceMap"));
 const ConfirmEmail = lazyWithRetry(() => import('./pages/ConfirmEmail'));
 const MapListingConfirm = lazyWithRetry(() => import("./pages/MapListingConfirm"));
+const EggAlertLink = lazyWithRetry(() => import("./pages/EggAlertLink"));
 const MapListingManage = lazyWithRetry(() => import("./pages/MapListingManage"));
 const DemoApp = lazyWithRetry(() => import("./pages/DemoApp"));
 const Marketplace = lazyWithRetry(() => import("./pages/Marketplace"));
@@ -177,6 +172,7 @@ const AppRoutes = () => (
         <Route path="/salja-agg/:ort" element={<SaljaAggOrt />} />
         <Route path="/karta" element={<MarketplaceMap />} />
         <Route path="/karta/bekrafta" element={<MapListingConfirm />} />
+        <Route path="/karta/agglarm" element={<EggAlertLink />} />
         <Route path="/karta/hantera/:token" element={<MapListingManage />} />
         <Route path="/demo" element={<DemoApp />} />
         <Route path="/s/bergs-agg" element={<ExampleEggSale />} />

@@ -12,6 +12,7 @@ import "./i18n"; // initierar i18next (sv + en) före render
 import { installGlobalErrorHandlers } from "@/lib/errorLogger";
 import { isStandalonePwa, recoverStalePwaShell } from "@/lib/pwaUpdate";
 import { isNativePlatform } from "@/lib/nativePlatform";
+import { preloadPrerenderedPage } from "@/lib/prerenderedPages";
 
 document.documentElement.classList.toggle('native-app', isNativePlatform());
 if (isNativePlatform()) {
@@ -56,4 +57,7 @@ const root = document.getElementById("root")!;
 // The prerender script writes standalone SEO HTML, not server-rendered <App />.
 // Keep that content until React commits, then replace it. Hydration would attach
 // App to a different tree (also on /login's fallback shell), causing #418/#423.
-createRoot(root).render(<App />);
+const mount = () => createRoot(root).render(<App />);
+const pageReady = preloadPrerenderedPage(window.location.pathname);
+if (pageReady) void pageReady.then(mount, mount);
+else mount();

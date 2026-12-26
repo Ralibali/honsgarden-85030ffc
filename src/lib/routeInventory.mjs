@@ -28,6 +28,8 @@ export const ROUTE_REDIRECTS = [
   { source: '/blogg/kategori/h%C3%A4lsa', destination: '/blogg/kategori/halsa', statusCode: 301 },
   // Nybörjarlandningen sammanslagen med den nybörjarguide som syns i Google.
   { source: '/borja-med-hons', destination: '/blogg/skaffa-hons-nyborjare', statusCode: 308 },
+  // Länkarna i äggnotisernas mejl. Adressen finns bara hos Supabase, som visar sidan som rå text.
+  { source: '/functions/v1/public-egg-alert', destination: '/karta/agglarm', statusCode: 308 },
   // Sammanslagna bloggartiklar med samma sökavsikt (src/data/blogConsolidation.mjs).
   ...CONSOLIDATED_BLOG_REDIRECTS,
 ];
@@ -55,6 +57,7 @@ export const STATIC_PUBLIC_ROUTES = [
   '/salja-agg',
   '/karta',
   '/karta/bekrafta',
+  '/karta/agglarm',
   '/demo',
   '/s/agg',
   '/login',

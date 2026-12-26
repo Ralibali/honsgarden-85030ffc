@@ -39,7 +39,7 @@ vi.mock('@/lib/nativePlatform', () => ({
 }));
 vi.mock('@/lib/appleIapClient', () => ({
   isIosBillingAvailable: () => mockBillingSupported(),
-  loadStoreKitProducts: () => mockLoadProducts(),
+  loadStoreKitProducts: (...args: unknown[]) => mockLoadProducts(...args),
   purchaseStoreKitPlan: (...args: unknown[]) => mockPurchase(...args),
   restoreStoreKitTransactions: (...args: unknown[]) => mockRestore(...args),
   syncAppleTransactions: (...args: unknown[]) => mockSync(...args),
@@ -126,60 +126,114 @@ describe('Premium – iOS StoreKit', () => {
   it('shows loading text and prevents checkout until Apple supplies a price', () => {
     mockLoadProducts.mockReturnValue(new Promise(() => {}));
     renderPremium();
-    expect(screen.getAllByText(svPremium.ios.loading_price)).toHaveLength(2);
+    expect(screen.getByRole('status')).toHaveTextContent(svPremium.ios.loading_price);
     expect(screen.queryByText('—')).not.toBeInTheDocument();
     expect(screen.queryByText('39 kr')).not.toBeInTheDocument();
-    const checkout = screen.getByRole('button', { name: svPremium.plans.monthly.cta });
-    expect(checkout).toBeDisabled();
-    fireEvent.click(checkout);
+    expect(screen.queryByRole('button', { name: svPremium.plans.monthly.cta })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: svPremium.plans.yearly.cta })).not.toBeInTheDocument();
     expect(mockPurchase).not.toHaveBeenCalled();
   });
 
-  it.each(['empty', 'error', 'unsupported'] as const)('offers a working retry when the catalog is %s', async (failure) => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    if (failure === 'empty') mockLoadProducts.mockResolvedValueOnce([]);
-    if (failure === 'error') mockLoadProducts.mockRejectedValueOnce(new Error('Offline'));
-    if (failure === 'unsupported') mockBillingSupported.mockResolvedValueOnce(false);
+  it.each(['empty', 'error', 'unsupported'] as const)('offers a working retry when the catalog stays %s', async (failure) => {
+    vi.useFakeTimers();
+    if (failure === 'empty') mockLoadProducts.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    if (failure === 'error') mockLoadProducts.mockRejectedValueOnce(new Error('Offline')).mockRejectedValueOnce(new Error('Offline'));
+    if (failure === 'unsupported') mockBillingSupported.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
     renderPremium();
-
-    const retry = await screen.findByRole('button', { name: svPremium.ios.retry_prices });
-    expect(screen.getByText(svPremium.ios.products_unavailable)).toBeInTheDocument();
-    expect(screen.getAllByText(svPremium.ios.price_unavailable)).toHaveLength(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(mockBillingSupported).toHaveBeenCalledTimes(2);
+    const retry = screen.getByRole('button', { name: svPremium.ios.retry_prices });
+    expect(screen.getByRole('status')).toHaveTextContent(svPremium.ios.no_prices);
     expect(screen.queryByText('39 kr')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: svPremium.plans.monthly.cta })).toBeDisabled();
+    expect(screen.queryByText('299 kr')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: svPremium.plans.monthly.cta })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: svPremium.plans.yearly.cta })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: svPremium.ios.restore })).toBeEnabled();
 
-    fireEvent.click(retry);
-    await screen.findByText('39 kr');
+    await act(async () => { fireEvent.click(retry); });
+    expect(screen.getByText('39 kr')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: svPremium.plans.monthly.cta })).toBeEnabled();
-    expect(screen.queryByText(svPremium.ios.products_unavailable)).not.toBeInTheDocument();
+    expect(screen.queryByText(svPremium.ios.no_prices)).not.toBeInTheDocument();
+    expect(mockPurchase).not.toHaveBeenCalled();
   });
 
-  it('only allows plans with a usable Apple price when the catalog is incomplete', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('shows only the priced plan when the other price is blank', async () => {
+    vi.useFakeTimers();
     mockLoadProducts.mockResolvedValue([products[0], { ...products[1], priceString: ' ' }]);
     renderPremium();
-    await screen.findByText('39 kr');
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
     expect(screen.getByRole('button', { name: svPremium.plans.monthly.cta })).toBeEnabled();
-    expect(screen.getByRole('button', { name: svPremium.plans.yearly.cta })).toBeDisabled();
-    expect(screen.getByText(svPremium.ios.price_unavailable)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: svPremium.plans.yearly.cta })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(svPremium.ios.products_unavailable);
     expect(screen.getByRole('button', { name: svPremium.ios.retry_prices })).toBeEnabled();
   });
 
-  it('recovers from a stalled request and ignores its late result after retry', async () => {
+  it('stops after two stalled lookups and ignores late results after a manual retry', async () => {
     vi.useFakeTimers();
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     let finishOldRequest!: (value: typeof products) => void;
-    mockLoadProducts.mockReturnValueOnce(new Promise((resolve) => { finishOldRequest = resolve; }));
-    const view = renderPremium();
-    await act(async () => {});
-    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
-    expect(screen.getAllByText(svPremium.ios.price_unavailable)).toHaveLength(2);
+    const stalled = new Promise((resolve) => { finishOldRequest = resolve; });
+    mockLoadProducts.mockReturnValueOnce(stalled).mockReturnValueOnce(stalled);
+    renderPremium();
+    await act(async () => { await vi.advanceTimersByTimeAsync(11_000); });
+    expect(mockLoadProducts).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('status')).toHaveTextContent(svPremium.ios.no_prices);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: svPremium.ios.retry_prices })); });
     expect(screen.getByText('39 kr')).toBeInTheDocument();
-    await act(async () => { finishOldRequest([]); });
+    await act(async () => { finishOldRequest([{ ...products[0], priceString: 'old price' }]); });
     expect(screen.getByText('39 kr')).toBeInTheDocument();
+    expect(screen.queryByText('old price')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: svPremium.plans.monthly.cta })).toBeEnabled();
+  });
+
+  it.each(['empty', 'error', 'stalled'] as const)('recovers automatically when the first store lookup is %s', async (failure) => {
+    vi.useFakeTimers();
+    if (failure === 'empty') mockLoadProducts.mockResolvedValueOnce([]);
+    if (failure === 'error') mockLoadProducts.mockRejectedValueOnce(new Error('offline'));
+    if (failure === 'stalled') mockLoadProducts.mockReturnValueOnce(new Promise(() => {}));
+    renderPremium();
+    await act(async () => { await vi.advanceTimersByTimeAsync(7_000); });
+    expect(mockLoadProducts).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('39 kr')).toBeInTheDocument();
+    expect(screen.getByText('299 kr')).toBeInTheDocument();
+    expect(mockPurchase).not.toHaveBeenCalled();
+    expect(mockRestore).not.toHaveBeenCalled();
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it('fills only the missing plan without losing the first price or counting duplicates', async () => {
+    vi.useFakeTimers();
+    mockLoadProducts.mockResolvedValueOnce([products[0], products[0]]).mockResolvedValueOnce([products[1]]);
+    renderPremium();
+    await act(async () => {});
+    expect(screen.getByText('39 kr')).toBeInTheDocument();
+    expect(screen.queryByText('299 kr')).not.toBeInTheDocument();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(screen.getByText('39 kr')).toBeInTheDocument();
+    expect(screen.getByText('299 kr')).toBeInTheDocument();
+    expect(mockLoadProducts).toHaveBeenCalledTimes(2);
+    expect(mockLoadProducts).toHaveBeenLastCalledWith(['yearly']);
+  });
+
+  it('stops a scheduled retry on unmount', async () => {
+    vi.useFakeTimers();
+    mockLoadProducts.mockResolvedValueOnce([]);
+    const view = renderPremium();
+    await act(async () => {});
     view.unmount();
+    await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+    expect(mockLoadProducts).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes missing prices on reconnect but never replays a transaction', async () => {
+    vi.useFakeTimers();
+    mockLoadProducts.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    renderPremium();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(screen.getByText('299 kr')).toBeInTheDocument();
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(mockLoadProducts).toHaveBeenCalledTimes(3);
+    expect(mockPurchase).not.toHaveBeenCalled();
+    expect(mockRestore).not.toHaveBeenCalled();
   });
 });

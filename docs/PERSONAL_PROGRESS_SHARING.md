@@ -42,6 +42,20 @@ med genom Idag/Dagbok och länken till registrering. Godtyckliga sökparametrar
 förs inte vidare. Den befintliga demon räckte för ett snabbt första produktvärde;
 ingen ny provflock eller ny modul behövdes.
 
+## Årsbild
+
+**Mitt hönsår** (`/app/year-report`) gäller innevarande år och visar det avslutade
+året hela januari. Den som inte loggade något då ser sitt nya år i stället för en
+tom rapport. Reglerna finns i `src/lib/yearRecap.ts`.
+
+Ett kort på Idag leder dit 26 december–31 januari när året har minst fem loggade
+dagar och minst ett ägg. Det kan döljas per konto och år och visas inte i
+provflocken. Årsbilden visar användarens namn, till skillnad från månadsbilden;
+namnet syns i förhandsvisningen före delning.
+
+Delning, nedladdning och kopiering följer samma regler som månadsbilden, och
+länken går till `https://honsgarden.se/demo?source=year_recap_share`.
+
 ## Webb och installerad app
 
 Webben erbjuder bilddelning när `navigator.canShare` faktiskt godtar filen,
@@ -61,8 +75,12 @@ Samtyckesstyrda, typade händelser använder bara lågt varierande värden:
 - `Recap Share Opened`: om underlaget är exempeldata.
 - `Recap Exported`: `native_image`, `native_text` eller startad `download`.
 - `Recap Link Copied`: endast efter lyckad urklippskopiering.
+- `Year Recap Card Shown` och `Year Recap Card Clicked`: kortet på Idag.
+- `Year Recap Viewed`: Mitt hönsår öppnat med registreringar.
+- `Year Recap Exported`: `native_image` eller startad `download`.
+- `Year Recap Link Copied`: endast efter lyckad urklippskopiering.
 - `Demo Opened`, `Demo To Signup` och registrerings-CTA bevarar källan
-  `month_recap_share`.
+  `month_recap_share` eller `year_recap_share`.
 - Onboardingens första registrerade dag heter `first_log_day`; gamla
   `first_egg`-värdet finns kvar i eventtypen för befintliga anrop.
 

@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { canChangeEggPickup, isEggPaymentDue, isUnpaidEggPickup } from '@/lib/eggOrderStatus';
+import * as html from '../../supabase/functions/_shared/html';
 
 const compiled = ts.transpileModule(readFileSync('supabase/functions/send-payment-reminder/index.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -56,7 +57,13 @@ function setup(paymentStates: string[], refundAfterSelection = false) {
   };
   vm.runInNewContext(compiled, {
     exports: {}, Response, Date, console, crypto,
-    require: () => ({ createClient: () => client }),
+    require: (name: string) => {
+      if (name.endsWith('_shared/html.ts')) return html;
+      if (name.endsWith('_shared/scheduledCall.ts')) {
+        return { scheduledCallAllowed: async (req: Request) => req.headers.get('Authorization') === 'Bearer test-key' };
+      }
+      return { createClient: () => client };
+    },
     Deno: {
       env: { get: (name: string) => ({ SUPABASE_URL: 'https://test.invalid', SUPABASE_SERVICE_ROLE_KEY: 'test-key', SUPABASE_ANON_KEY: 'test-anon' })[name] },
       serve: (value: typeof handler) => { handler = value; },

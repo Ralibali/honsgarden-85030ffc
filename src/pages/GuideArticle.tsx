@@ -5,6 +5,7 @@ import { useParams, Link, Navigate, useNavigationType } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchPublicBlogPost, preloadedPublicBlogPost } from '@/lib/publicBlogPost';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import ShareButtons from '@/components/ShareButtons';
@@ -182,27 +183,14 @@ function GuideArticlePage() {
   const showAds = useShowAds();
   const productCatalog = useSmartAffiliateCatalog();
 
-  // Fetch current post
+  // Fetch current post, unless it was fetched before React took over the ready-made page
+  const preloaded = preloadedPublicBlogPost(slug);
   const { data: post, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['blog-post', slug],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('blog_posts')
-        .select('*')
-        .eq('slug', slug)
-        .eq('is_published', true)
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return null;
-      // Fetch author name
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('display_name')
-        .eq('user_id', data.author_id)
-        .single();
-      return withBlogCategory({ ...data, author_name: profile?.display_name || 'Hönsgården' });
-    },
+    queryFn: () => fetchPublicBlogPost(slug),
     enabled: !!slug,
+    initialData: preloaded?.post,
+    initialDataUpdatedAt: preloaded?.fetchedAt,
   });
 
   // Fetch all published posts for internal linking + related posts

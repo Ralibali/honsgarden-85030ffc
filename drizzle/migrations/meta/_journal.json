@@ -57,6 +57,48 @@
       "when": 1797283584546,
       "tag": "0007_community_replies_and_helpful_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798018056697,
+      "tag": "0008_server_only_queue_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798018067232,
+      "tag": "0009_lock_premium_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798018075901,
+      "tag": "0010_escape_email_html",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798018098394,
+      "tag": "0011_restore_rewards_and_internal_rpcs",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798018105843,
+      "tag": "0012_server_checked_achievement_rewards",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798038667122,
+      "tag": "0013_scheduled_call_codes",
+      "breakpoints": true
     }
   ]
 }
