@@ -59,11 +59,22 @@ länken går till `https://honsgarden.se/demo?source=year_recap_share`.
 ## Webb och installerad app
 
 Webben erbjuder bilddelning när `navigator.canShare` faktiskt godtar filen,
-annars PNG-nedladdning och text/länk. Det ursprungliga Capacitor-paketet har inget
-Share/Filesystem-plugin. I en native WebView utan verkligt fildelningsstöd visas
-därför textdelning/kopiering och en tydlig förklaring om bildexport i webbläsaren.
-Ingen falsk bekräftelse om sparad bild ges. Om urklipp saknas eller nekas går den
-synliga texten att markera och kopiera manuellt.
+annars PNG-nedladdning och text/länk. iOS-appen delar på samma sätt som webben.
+
+Androids WebView saknar `navigator.share`. Där öppnar `NativeSharePlugin.java`
+Androids egen delningsmeny, och `src/lib/androidShare.ts` ger den samma gränssnitt
+som webben. Därför behöver delningsknapparna inga egna undantag för Android.
+Bilden sparas i appens cachemapp, och bara den app som användaren väljer får läsa
+den. Appens egna sidor delas med adressen på honsgarden.se.
+
+Vi använder inte `@capacitor/share`, eftersom den bara delar filer som redan är
+sparade. Då krävs även `@capacitor/filesystem`, som drar in Kotlin och ett
+ION-bibliotek i ett Android-bygge som annars är ren Java.
+
+Apparna visar ingen nedladdningsknapp, eftersom en nedladdning i en WebView inte
+sparar något. Saknas fildelning ändå visas textdelning/kopiering och en förklaring
+om bildexport i webbläsaren. Ingen falsk bekräftelse om sparad bild ges. Om urklipp
+saknas eller nekas går den synliga texten att markera och kopiera manuellt.
 
 Git-push/publicering av webben uppdaterar inte redan installerade native-appar.
 För dem krävs en ny byggd och distribuerad appversion.

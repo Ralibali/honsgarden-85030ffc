@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Sparkles, Share2, Download, Check } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { isNativePlatform } from '@/lib/nativePlatform';
 
 export interface PersonalRecordToastData {
   id: string;
@@ -329,16 +330,18 @@ export function PersonalRecordToast({ record, onDone }: Props) {
                 {shared ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
                 {shared ? 'Delat!' : busy ? 'Skapar bild…' : 'Dela rekord'}
               </button>
-              <button
-                type="button"
-                onClick={handleDownload}
-                disabled={busy}
-                className="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-amber-300/60 text-amber-700 dark:text-amber-300 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 transition-colors disabled:opacity-60"
-                aria-label="Ladda ner bild"
-                title="Ladda ner bild"
-              >
-                <Download className="h-4 w-4" />
-              </button>
+              {!isNativePlatform() && (
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={busy}
+                  className="inline-flex items-center justify-center h-10 w-10 rounded-xl border border-amber-300/60 text-amber-700 dark:text-amber-300 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 transition-colors disabled:opacity-60"
+                  aria-label="Ladda ner bild"
+                  title="Ladda ner bild"
+                >
+                  <Download className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
         </motion.div>

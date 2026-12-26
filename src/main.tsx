@@ -9,12 +9,14 @@ import "./honsgarden-home-chrome.css";
 import "./app-fonts.css";
 import "./home-fonts.css";
 import "./i18n"; // initierar i18next (sv + en) före render
+import { installAndroidShare } from "@/lib/androidShare";
 import { installGlobalErrorHandlers } from "@/lib/errorLogger";
 import { isStandalonePwa, recoverStalePwaShell } from "@/lib/pwaUpdate";
 import { isNativePlatform } from "@/lib/nativePlatform";
 import { preloadPrerenderedPage } from "@/lib/prerenderedPages";
 
 document.documentElement.classList.toggle('native-app', isNativePlatform());
+installAndroidShare();
 if (isNativePlatform()) {
   void import('@/lib/nativeAuth').then(({ initializeNativeAuth }) => initializeNativeAuth())
     .catch(() => console.warn('Native authentication could not initialize'));
