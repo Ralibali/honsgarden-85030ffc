@@ -30,7 +30,7 @@ export function BlogArchive({ heading, intro, currentTopic, posts, children }: A
         </script>
       )}
       <LandingNavbar />
-      <main id="main-content" tabIndex={-1} className="archive-main">
+      <main id="main-content" tabIndex={-1} className="archive-main mx-auto">
         <nav aria-label="Brödsmulor" className="archive-breadcrumb">
           <Link to="/">Hem</Link><span aria-hidden="true">/</span>
           {currentTopic
@@ -42,9 +42,12 @@ export function BlogArchive({ heading, intro, currentTopic, posts, children }: A
           {intro && <p>{intro}</p>}
         </header>
         {children}
-        <aside className="archive-account">
+        <aside className="archive-account flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <p>Samla ägg, foder och anteckningar om din egen flock.</p>
-          <Link to="/login?mode=register">Skapa gratis konto</Link>
+          <div className="flex flex-wrap gap-x-4">
+            <Link className="inline-flex items-center font-semibold" to="/verktyg">Gratis verktyg för flocken</Link>
+            <Link className="inline-flex items-center font-semibold" to="/login?mode=register">Skapa gratis konto</Link>
+          </div>
         </aside>
       </main>
       <LandingFooter />
@@ -59,7 +62,7 @@ export function BlogTopics({ categories, current }: { categories: [string, BlogC
     <div className="archive-navigation">
       <div className="archive-topic-select">
         <label htmlFor="blog-topic">Ämne</label>
-        <select id="blog-topic" value={current ?? ''} onChange={event => navigate(event.target.value ? `/blogg/kategori/${event.target.value}` : '/blogg')}>
+        <select className="min-w-0 max-w-full flex-1 min-h-11 py-2 pl-3 pr-8" id="blog-topic" value={current ?? ''} onChange={event => navigate(event.target.value ? `/blogg/kategori/${event.target.value}` : '/blogg')}>
           <option value="">Alla artiklar</option>
           {categories.map(([slug, { label }]) => <option key={slug} value={slug}>{label}</option>)}
         </select>
@@ -103,7 +106,7 @@ export function ArticleResults({ posts, isLoading, isError, retry, empty, featur
   if (!posts.length) return <p role="status" className="archive-status">{empty}</p>;
   function rows(items: PublicBlogPost[], from: number) {
     return (
-      <ul className="archive-posts">
+      <ul className="m-0 list-none p-0">
         {items.map((post, index) => {
           const isLead = featured && from + index === 0;
           const image = post.feature_image_url || post.cover_image_url || (isLead && BLOG_CATEGORY_META[post.category ?? '']?.ogImage);
@@ -111,7 +114,7 @@ export function ArticleResults({ posts, isLoading, isError, retry, empty, featur
             <li key={post.id || post.slug}>
               <Link to={`/blogg/${post.slug}`} className={isLead ? 'archive-post archive-lead' : 'archive-post'}>
                 {image && <img src={image} alt="" width="480" height="340" loading={from + index < 2 ? 'eager' : 'lazy'} />}
-                <div className="archive-post-body">
+                <div className="archive-post-body min-w-0">
                   <div className="archive-post-meta">
                     {post.category && <span>{blogCategoryLabel(post.category) ?? post.category}</span>}
                     {post.published_at && <time dateTime={post.published_at}>{formatSwedishDate(post.published_at)}</time>}
@@ -119,7 +122,7 @@ export function ArticleResults({ posts, isLoading, isError, retry, empty, featur
                   </div>
                   <h2>{post.title}</h2>
                   {post.excerpt && <p>{post.excerpt}</p>}
-                  {isLead && <span className="archive-read">Läs artikeln <span aria-hidden="true">→</span></span>}
+                  {isLead && <span className="archive-read inline-block">Läs artikeln <span aria-hidden="true">→</span></span>}
                 </div>
               </Link>
             </li>

@@ -19,9 +19,10 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   entry?: HealthLog | null;
   demo?: boolean;
+  draftText?: string;
 }
 
-export default function DiaryEditor({ open, onOpenChange, entry, demo = false }: Props) {
+export default function DiaryEditor({ open, onOpenChange, entry, demo = false, draftText = '' }: Props) {
   const client = useQueryClient();
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(todayLocal);
@@ -32,12 +33,12 @@ export default function DiaryEditor({ open, onOpenChange, entry, demo = false }:
 
   useEffect(() => {
     if (!open) return;
-    setDescription(entry?.description ?? '');
+    setDescription(entry?.description ?? draftText);
     setDate(entry?.date ?? todayLocal());
     const savedEvent = entry?.chart_event;
     setChartEvent(savedEvent && Object.keys(diaryChartLabels).includes(savedEvent) ? savedEvent as DiaryChartEvent : '');
     setError(''); setVoiceDirty(false);
-  }, [open, entry]);
+  }, [open, entry, draftText]);
 
   const save = useMutation({
     mutationFn: () => entry
@@ -56,7 +57,7 @@ export default function DiaryEditor({ open, onOpenChange, entry, demo = false }:
 
   function close() {
     if (save.isPending) return;
-    const dirty = description !== (entry?.description ?? '') || date !== (entry?.date ?? todayLocal()) || chartEvent !== (entry?.chart_event ?? '');
+    const dirty = description !== (entry?.description ?? draftText) || date !== (entry?.date ?? todayLocal()) || chartEvent !== (entry?.chart_event ?? '');
     if (dirty || voiceDirty) setDiscardOpen(true);
     else onOpenChange(false);
   }

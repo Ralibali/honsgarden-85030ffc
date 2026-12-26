@@ -29,6 +29,7 @@ const columns: { titleKey: string; links: FooterLink[] }[] = [
     links: [
       { labelKey: 'links.chicken_egg_guides', href: '/blogg' },
       { labelKey: 'links.breeds', href: '/honsraser-lista' },
+      { labelKey: 'links.tools', href: '/verktyg' },
       { labelKey: 'links.egg_calculator', href: '/verktyg/aggkalkylator' },
       { labelKey: 'links.how_many_eggs', href: '/blogg/hur-manga-agg-lagger-en-hona' },
       { labelKey: 'links.beginner_guide', href: '/blogg/skaffa-hons-nyborjare' },
@@ -86,6 +87,7 @@ export default function LandingFooter() {
             {import.meta.env.VITE_AURORA_BUTIK === 'true' && <a href="/butik">Butik</a>}
             <a href="/priser">{t('links.pricing')}</a>
             <a href="/blogg">Blogg & guider</a>
+            <a href="/verktyg">{t('links.tools')}</a>
           </nav>
 
           <section aria-labelledby="home-newsletter-heading" className="hg-home-footer__newsletter">

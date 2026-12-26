@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
-const freeFeatures = ['Äggloggning', 'Upp till 10 hönor', 'Hälsologg', 'Grundstatistik', 'Dagbok', 'Mobilvänlig PWA'];
-const plusFeatures = ['Allt i Gratis', 'Obegränsat antal hönor', 'Agda AI', 'Avancerad statistik', 'Foder och ekonomi', 'Smarta rapporter', 'Påminnelser', 'Kläckningsstöd'];
+const freeFeatures = ['Äggloggning', 'Upp till 10 hönor', 'Hälsologg', 'Grundstatistik', 'Dagbok', 'Första kullen från start till kläckning', 'Mobilvänlig PWA'];
+const plusFeatures = ['Allt i Gratis', 'Obegränsat antal hönor', 'Agda AI', 'Avancerad statistik', 'Foder och ekonomi', 'Smarta rapporter', 'Påminnelser', 'Fler kullar och avelsanalys'];
 
 
 export default function PublicPricing() { return (

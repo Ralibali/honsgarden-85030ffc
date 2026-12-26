@@ -16,7 +16,6 @@
 
 .archive-main {
   width: min(100% - 2.5rem, 65rem);
-  margin-inline: auto;
   padding-block: 5.5rem 3.5rem;
 }
 
@@ -106,7 +105,6 @@
 .archive-status button, .archive-account a, .archive-more summary, .archive-tags summary { min-height: 2.75rem; align-content: center; }
 .archive-tags summary, .archive-more summary { width: fit-content; cursor: pointer; font-weight: 600; }
 .archive-count { margin: 1rem 0; font-size: .9rem; }
-.archive-posts { margin: 0; padding: 0; list-style: none; }
 .archive-post {
   display: flex;
   align-items: center;
@@ -123,7 +121,6 @@
   border-radius: .45rem;
 }
 
-.archive-post-body { min-width: 0; }
 .archive-post h2 {
   margin-block: .35rem;
   font-size: clamp(1.3rem, 2.6vw, 2rem);
@@ -153,10 +150,8 @@
 .archive-lead .archive-post-body { align-self: center; padding: clamp(1.3rem, 3vw, 2.5rem); }
 .archive-lead .archive-post-meta, .archive-lead .archive-post-body > p { color: #d7e5d9; }
 .archive-lead h2 { margin-block: .65rem; font-size: clamp(1.75rem, 3.2vw, 2.65rem); }
-.archive-read { display: inline-block; margin-top: 1.1rem; font-size: .9375rem; }
+.archive-read { margin-top: 1.1rem; font-size: .9375rem; }
 .archive-shop { margin-top: 2rem; }
-.archive-account { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1rem; }
-.archive-account a { display: inline-flex; align-items: center; font-weight: 600; }
 
 @media (max-width: 640px) {
   .archive-main { padding-top: 4.75rem; }
@@ -165,11 +160,6 @@
   .archive-navigation .archive-topics { display: none; }
   .archive-topic-select { display: flex; gap: .85rem; align-items: center; font-size: .9rem; }
   .archive-topic-select select {
-    min-width: 0;
-    flex: 1;
-    min-height: 2.75rem;
-    max-width: 100%;
-    padding: .5rem 2rem .5rem .75rem;
     border: 1px solid var(--archive-line);
     border-radius: .4rem;
     background: var(--archive-paper);

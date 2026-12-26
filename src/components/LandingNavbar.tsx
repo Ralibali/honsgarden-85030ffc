@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 
 const navLinks = [
+  { label: 'Verktyg', href: '/verktyg' },
   { label: 'Blogg & guider', href: '/blogg' },
   { label: 'Funktioner', href: '/#funktioner' },
   { label: 'Äggkalkylator', href: '/verktyg/aggkalkylator' },
@@ -11,6 +12,7 @@ const navLinks = [
 ];
 
 const homeLinks = [
+  { label: 'Verktyg', href: '/verktyg' },
   { label: 'Funktioner', href: '/#funktioner' },
   { label: 'Agdas äggbod', href: '/salja-agg' },
   { label: 'Priser', href: '/priser' },

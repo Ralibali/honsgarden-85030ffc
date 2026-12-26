@@ -62,6 +62,8 @@ const CoopDrawing = lazyWithRetry(() => import("./pages/CoopDrawing"));
 const WeekendList = lazyWithRetry(() => import("./pages/WeekendList"));
 const CarePass = lazyWithRetry(() => import("./pages/CarePass"));
 const FlockPlanner = lazyWithRetry(() => import("./pages/FlockPlanner"));
+const ToolIndex = lazyWithRetry(() => import("./pages/ToolIndex"));
+const HatchTools = lazyWithRetry(() => import("./pages/HatchTools"));
 const HatchCalculator = lazyWithRetry(() => import("./pages/HatchCalculator"));
 const AcceptInvite = lazyWithRetry(() => import("./pages/AcceptInvite"));
 const Agda = lazyWithRetry(() => import("./pages/Agda"));
@@ -190,6 +192,12 @@ const AppRoutes = () => (
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/om-oss" element={<About />} />
         <Route path="/honspass" element={<ReceiveHenPass />} />
+        <Route path="/verktyg" element={<ToolIndex />} />
+        <Route path="/verktyg/klackningsprotokoll" element={<HatchTools tool="klackningsprotokoll" />} />
+        <Route path="/verktyg/klackningsprocent" element={<HatchTools tool="klackningsprocent" />} />
+        <Route path="/verktyg/kostnad-per-kyckling" element={<HatchTools tool="kostnad-per-kyckling" />} />
+        <Route path="/verktyg/slaktskapskontroll" element={<HatchTools tool="slaktskapskontroll" />} />
+        <Route path="/verktyg/kyckling-vecka-for-vecka" element={<HatchTools tool="kyckling-vecka-for-vecka" />} />
         <Route path="/verktyg/honshusritare" element={<CoopDrawing />} />
         <Route path="/honsvakt" element={<CarePass />} />
         <Route path="/verktyg/flockplanerare" element={<FlockPlanner />} />

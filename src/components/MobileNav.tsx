@@ -59,7 +59,7 @@ const moreGroups = [
       { title: 'Påminnelser', url: '/app/reminders', icon: Syringe },
       { title: 'Kalender', url: '/app/calendar', icon: CalendarDays },
       { title: 'Väder & råd', url: '/app/weather', icon: CloudSun, premium: true },
-      { title: 'Avel & kläckning', url: '/app/avel', icon: Heart, premium: true },
+      { title: 'Avel & kläckning', url: '/app/avel', icon: Heart },
     ],
   },
   {
