@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import FeedCostCalculator from '../src/components/FeedCostCalculator';
+import HatchCalendar from '../src/components/tools/HatchCalendar';
 import BreedArticle from '../src/components/BreedArticle';
 import { longformPages, type LongformPage } from '../src/data/honsraserContent';
 import { subjectImage } from '../src/lib/breedImage';
@@ -21,4 +22,8 @@ export function renderBreedGuides() {
 
 export function renderFeedCalculator() {
   return renderToStaticMarkup(<FeedCostCalculator />);
+}
+
+export function renderHatchCalendar() {
+  return renderToStaticMarkup(<HatchCalendar />);
 }

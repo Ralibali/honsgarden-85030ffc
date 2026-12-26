@@ -8,6 +8,10 @@
  * text and update.json the metadata. The PR diff shows old and new side by side,
  * and the SQL only changes the row while its text still hashes to previous.html,
  * so an edit made after the export is never overwritten.
+ *
+ * "kind": "correction" is for factual errors in an article that is otherwise left
+ * alone. It may be short, written in Markdown and keep links that were already
+ * published. Everything else is checked as for a full update.
  */
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
@@ -15,6 +19,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { SHOP_PROGRAMS } from '../src/lib/adtractionPrograms.mjs';
+import { isHtmlContent, renderBlogMarkdown } from '../src/lib/blogMarkdown.mjs';
 
 export const UPDATES_DIR = 'content/editorial/updates';
 export const hash = (value) => createHash('sha256').update(value, 'utf8').digest('hex');
@@ -29,6 +34,14 @@ const UNSUPPORTED_CLAIMS = /\b(?:jag|vi) har (?:testat|provat)\b|bäst i test|te
 const isMerchantHost = (hostname, slug) => SHOP_PROGRAMS.some((program) =>
   (program.sitewide || program.slugs.includes(slug)) && program.isNakedHost(hostname));
 
+// Older articles are stored as Markdown, where links are not elements.
+const markdownHrefs = (text) => [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+function hrefsOf(source) {
+  const node = window.document.createElement('div');
+  node.innerHTML = source;
+  return [...[...node.querySelectorAll('a[href]')].map((link) => link.getAttribute('href')), ...markdownHrefs(source)];
+}
+
 // Tags count as word breaks ("</p><h2>" separates two words), as in the coverage report.
 export function wordCount(html) {
   return html.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
@@ -40,6 +53,8 @@ export function validateUpdate({ slug, meta, previous, next }, config, now = new
   if (meta.slug !== slug) fail('slug must match the folder name');
   if (hash(previous) !== meta.previous_sha256) fail('previous.html is not the exported text (sha256 mismatch)');
   if (previous === next) fail('next.html is unchanged');
+  if (meta.kind !== undefined && meta.kind !== 'correction') fail('kind must be "correction" or left out');
+  const correction = meta.kind === 'correction';
   if (typeof meta.reason !== 'string' || meta.reason.trim().length < 20) fail('describe why the article is updated');
   const checked = Date.parse(meta.quality_checked_at);
   if (!Number.isFinite(checked) || checked > now.getTime() + 60_000) fail('quality_checked_at missing or in the future');
@@ -68,23 +83,25 @@ export function validateUpdate({ slug, meta, previous, next }, config, now = new
     }
   }
   const words = wordCount(next);
-  if (words < 900 || words > 2400) fail(`expected 900–2400 words, got ${words}`);
-  if (body.querySelectorAll('h2').length < 4) fail('at least four sections required');
+  if (!correction && (words < 900 || words > 2400)) fail(`expected 900–2400 words, got ${words}`);
+  if (!correction && body.querySelectorAll('h2').length < 4) fail('at least four sections required');
   if (body.querySelector('h1')) fail('the page already renders the title as h1');
 
-  let internal = 0;
-  for (const link of body.querySelectorAll('a')) {
-    const href = link.getAttribute('href') || '';
+  const hrefs = hrefsOf(next).map((href) => {
     if (href.startsWith('//') || href.includes('\\') || /^\s*javascript:/i.test(href)) fail('unsafe link');
-    const url = new URL(href, config.origin);
-    if (url.protocol !== 'https:' || url.username || url.password) fail(`unsafe link: ${href}`);
+    return new URL(href, config.origin);
+  });
+  const published = new Set(correction ? hrefsOf(previous).map((href) => new URL(href, config.origin).href) : []);
+  let internal = 0;
+  for (const url of hrefs) {
+    if (url.protocol !== 'https:' || url.username || url.password) fail(`unsafe link: ${url.href}`);
     if (url.origin === config.origin) { internal += 1; continue; }
-    if (isMerchantHost(url.hostname, slug)) continue;
+    if (isMerchantHost(url.hostname, slug) || published.has(url.href)) continue;
     if (!meta.source_urls.includes(url.href)) fail(`external link not in source_urls: ${url.href}`);
   }
-  if (internal < 2) fail('link to at least two relevant pages on the site');
+  if (!correction && internal < 2) fail('link to at least two relevant pages on the site');
   for (const source of meta.source_urls) {
-    if (![...body.querySelectorAll('a')].some((link) => new URL(link.getAttribute('href') || '', config.origin).href === source)) fail(`source not cited in the text: ${source}`);
+    if (!hrefs.some((url) => url.href === source)) fail(`source not cited in the text: ${source}`);
   }
   return { words, previousSha256: meta.previous_sha256, nextSha256: hash(next) };
 }
@@ -164,9 +181,11 @@ const flatten = (text) => String(text || '').replace(/\s+/g, ' ').trim();
 // previous text, so a build from before the SQL cannot match them.
 export function releaseEntry(update, config) {
   const { nextSha256 } = validateUpdate(update, config);
-  const previousText = flatten(textOf(update.previous).textContent);
-  const next = textOf(update.next);
-  const fresh = [...next.querySelectorAll('p')].filter((paragraph) => {
+  const rendered = (source) => textOf(isHtmlContent(source) ? source : renderBlogMarkdown(source));
+  const previousText = flatten(rendered(update.previous).textContent);
+  const next = rendered(update.next);
+  // A correction may only touch list items.
+  const fresh = [...next.querySelectorAll(update.meta.kind === 'correction' ? 'p, li' : 'p')].filter((paragraph) => {
     const text = flatten(paragraph.textContent);
     return text.length >= 40 && !previousText.includes(text);
   });
@@ -180,6 +199,7 @@ export function releaseEntry(update, config) {
   const fields = update.meta.next;
   return {
     slug: update.slug,
+    ...(update.meta.kind === 'correction' ? { correction: true } : {}),
     title: fields.title,
     meta_title: fields.meta_title,
     meta_description: fields.meta_description,

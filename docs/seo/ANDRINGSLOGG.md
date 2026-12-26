@@ -2,6 +2,21 @@
 
 En rad per meningsfull ändring. Status följer stegen förberett → klart för granskning → publicerat → verifierat live → indexeringsstatus kontrollerad.
 
+## 2026-12-26 – Rättelser i 17 artiklar och öppen kläckningskalender
+
+| Fält | Innehåll |
+|---|---|
+| Urval | Alla 144 publicerade artiklar söktes igenom efter läkemedel, regler, påstådd egen erfarenhet och ”bäst i test”. 74 av dem leder om och är inte ändrade. |
+| Läkemedel | `hons-varper-inte` rådde till receptfritt Flubenol, som i Sverige är godkänt för hund och katt. `kalkben-hos-hons` rådde till Tenutex, som är godkänt för människor. `kravproblem-hos-hons` rådde till olja i näbben och ett namngivet kattläkemedel. |
+| Regler | `regler-hons-sverige`, `honshus-2026-kompletta-kopguiden`, `/guider/registrera-hons-jordbruksverket` och äggregler-vägvisaren sa att registreringen är gratis. Årsavgiften är 120 kronor för 2025 och 2026. `registrera-hons-jordbruksverket` hade fel startdatum. Två artiklar använde skyddsnivåer som Jordbruksverket inte använder. |
+| Trovärdighet | 12 artiklar påstod egen erfarenhet, till exempel ”10+ års erfarenhet” eller ”femton år”, utan namngiven författare. Påståendena är borttagna. ”Bäst i test” utan test är borttaget ur fem artiklar. Länkar till Granngården, som saknar avtal, är borttagna i fyra av dem. |
+| Kläckningskalendern | `/klackningskalender` hade 856 visningar och 6 klick på 90 dagar (ChatSEO, 25 september–23 december 2026) men ingen kalender. Nu väljer besökaren startdatum och får dag 0–21 med datum, utan konto. |
+| Filer | `content/editorial/updates/<slug>/` för varje artikel, `src/components/tools/HatchCalendar.tsx`, `src/lib/tools/hatchCalendar.ts` |
+| Källor | Jordbruksverket, Livsmedelsverket, EU:s databas över djurläkemedel, Läkemedelsverkets bipacksedel för Tenutex och Tennessee Department of Agriculture. Länkarna står i artiklarna. |
+| Granskning av sakkunnig | Inte gjord. En veterinär bör läsa `kravproblem-hos-hons` och `kalkben-hos-hons`. |
+| Status | Klart för granskning. SQL är inte körd. |
+| Uppföljning | `/klackningskalender`: visningar, klick och position fyra veckor efter publicering. |
+
 ## 2026-12-05 – Byggguiden för hönshus
 
 | Fält | Innehåll |

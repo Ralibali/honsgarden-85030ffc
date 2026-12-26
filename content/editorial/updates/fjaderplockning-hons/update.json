@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "fjaderplockning-hons",
+  "kind": "correction",
+  "previous_sha256": "d224dc2236d3c9069aa20cc7377896d559ddff6f5a0bbf9fdd0d3fb4bf2c0a41",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Texten använde också sökfraser som ”bäst i test” utan att något test fanns.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Fjäderplockning hos höns – varför de plockar fjädrar och vad du kan göra",
+    "meta_title": "Fjäderplockning hos höns – varför de plockar fjädrar och vad du kan göra",
+    "meta_description": "Höns kan börja plocka fjädrar när de har för lite att sysselsätta sig med, konkurrerar om plats eller foder, utsätts för starkt ljus eller får en obalanserad foderstat.",
+    "excerpt": "Höns kan börja plocka fjädrar när de har för lite att sysselsätta sig med, konkurrerar om plats eller foder, utsätts för starkt ljus eller får en obalanserad foderstat.",
+    "tags": [
+      "fjäderplockning hos höns",
+      "sysselsättning höns",
+      "hackblock höns",
+      "stress höns",
+      "bäst i test hönstillbehör"
+    ]
+  },
+  "next": {
+    "title": "Fjäderplockning hos höns – varför de plockar fjädrar och vad du kan göra",
+    "meta_title": "Fjäderplockning hos höns – varför de plockar fjädrar och vad du kan göra",
+    "meta_description": "Höns kan plocka fjädrar när de har tråkigt, trångt eller får fel foder. Så hittar du orsaken, skyddar en skadad höna och ändrar miljön.",
+    "excerpt": "Höns kan plocka fjädrar när de har tråkigt, trångt eller får fel foder. Så hittar du orsaken och ändrar miljön.",
+    "tags": [
+      "fjäderplockning hos höns",
+      "sysselsättning höns",
+      "hackblock höns",
+      "stress höns"
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "aggledarinflammation-hons",
+  "kind": "correction",
+  "previous_sha256": "0aa8324675730591fd54547e3465ac210bfa9140e206c45aa6ad33f2d45eb64d",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Råden om antibiotika saknade uppgift om att veterinär beslutar och att ägg kan behöva kastas.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Äggledarinflammation hos höns – symtom, behandling och vad du kan göra",
+    "meta_title": "Äggledarinflammation hos höns – symtom, behandling och vad du kan göra",
+    "meta_description": "Allt om äggledarinflammation hos höns – hur du känner igen det, vad som orsakar det och när du behöver kontakta veterinär. Guide från en erfaren uppfödare.",
+    "excerpt": "Allt om äggledarinflammation hos höns – hur du känner igen det, vad som orsakar det och när du behöver kontakta veterinär.",
+    "tags": [
+      "äggledarinflammation höns",
+      "höns sjuk mage",
+      "salpingit höns",
+      "höns lägger inga ägg",
+      "höns hälsa",
+      "höns veterinär"
+    ]
+  },
+  "next": {
+    "title": "Äggledarinflammation hos höns – symtom, behandling och vad du kan göra",
+    "meta_title": "Äggledarinflammation hos höns – symtom, behandling och vad du kan göra",
+    "meta_description": "Känn igen äggledarinflammation hos höns: svullen buk, pingvinhållning och trötthet. Så gör du medan du väntar på veterinären.",
+    "excerpt": "Känn igen äggledarinflammation hos höns och få veta vad du gör medan du väntar på veterinären.",
+    "tags": [
+      "äggledarinflammation höns",
+      "höns sjuk mage",
+      "salpingit höns",
+      "höns lägger inga ägg",
+      "höns hälsa",
+      "höns veterinär"
+    ]
+  }
+}

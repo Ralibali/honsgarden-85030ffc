@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Krävproblem hos höns – symtom, behandling och förebyggande tips</title>
+  <meta name="description" content="Lär dig känna igen stoppad kräva, sur kräva och hängande kräva hos höns. Praktiska tips från en erfaren uppfödare om behandling och förebyggande åtgärder.">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #faf7f2;
+      --warm-white: #fff9f2;
+      --brown: #6b4c2a;
+      --brown-light: #8c6340;
+      --brown-dark: #3e2a14;
+      --rust: #c0622a;
+      --rust-light: #e8845a;
+      --sage: #7a9e7e;
+      --sage-light: #d4e8d6;
+      --gold: #c9922a;
+      --text: #2d1f0e;
+      --text-muted: #7a6248;
+      --border: #e2d4c2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Source Sans 3', sans-serif;
+      background-color: var(--cream);
+      color: var(--text);
+      font-size: 17px;
+      line-height: 1.8;
+    }
+
+    /* Header */
+    .site-header {
+      background-color: var(--brown-dark);
+      padding: 14px 0;
+      text-align: center;
+    }
+    .site-header span {
+      font-family: 'Lora', serif;
+      color: var(--cream);
+      font-size: 13px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, var(--brown-dark) 0%, var(--brown) 60%, var(--brown-light) 100%);
+      padding: 70px 24px 60px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .hero-tag {
+      display: inline-block;
+      background: var(--rust);
+      color: white;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 2px;
+      margin-bottom: 22px;
+      font-family: 'Source Sans 3', sans-serif;
+      font-weight: 600;
+    }
+    .hero h1 {
+      font-family: 'Lora', serif;
+      font-size: clamp(26px, 4vw, 44px);
+      color: var(--warm-white);
+      line-height: 1.25;
+      max-width: 720px;
+      margin: 0 auto 20px;
+      font-weight: 700;
+    }
+    .hero-meta {
+      color: rgba(255,255,255,0.55);
+      font-size: 13px;
+      letter-spacing: 1px;
+    }
+
+    /* Layout */
+    .container {
+      max-width: 740px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Article body */
+    .article-body {
+      background: var(--warm-white);
+      padding: 56px 0 80px;
+    }
+
+    .intro-block {
+      border-left: 4px solid var(--rust);
+      padding-left: 22px;
+      margin-bottom: 44px;
+    }
+    .intro-block p {
+      font-family: 'Lora', serif;
+      font-size: 18px;
+      line-height: 1.85;
+      color: var(--brown-dark);
+      font-style: italic;
+    }
+
+    p { margin-bottom: 18px; }
+
+    h2 {
+      font-family: 'Lora', serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--brown-dark);
+      margin: 52px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--border);
+    }
+    h2:first-of-type { margin-top: 0; }
+
+    h3 {
+      font-family: 'Lora', serif;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--rust);
+      margin: 34px 0 12px;
+    }
+
+    /* Divider */
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 48px 0;
+    }
+
+    /* Problem cards */
+    .problem-card {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 28px 28px 24px;
+      margin: 28px 0;
+      position: relative;
+    }
+    .problem-card-number {
+      position: absolute;
+      top: -16px;
+      left: 24px;
+      background: var(--rust);
+      color: white;
+      font-family: 'Lora', serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 14px;
+      border-radius: 20px;
+      letter-spacing: 1px;
+    }
+    .problem-card h3 {
+      margin-top: 8px;
+      margin-bottom: 16px;
+    }
+
+    .label {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      margin-top: 14px;
+    }
+
+    ul, ol {
+      padding-left: 22px;
+      margin-bottom: 18px;
+    }
+    ul li, ol li {
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
+    ul li::marker { color: var(--rust); }
+
+    strong { color: var(--brown-dark); font-weight: 600; }
+
+    /* Quick reference table */
+    .table-wrapper {
+      overflow-x: auto;
+      margin: 28px 0;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+    thead {
+      background: var(--brown-dark);
+      color: var(--cream);
+    }
+    thead th {
+      padding: 12px 16px;
+      text-align: left;
+      font-family: 'Source Sans 3', sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    tbody tr:nth-child(even) { background: var(--cream); }
+    tbody tr:nth-child(odd) { background: var(--warm-white); }
+    tbody td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    .ok { color: var(--sage); font-weight: 700; }
+
+    /* Experience boxes */
+    .experience-box {
+      background: linear-gradient(135deg, var(--sage-light), #e8f3e9);
+      border-left: 4px solid var(--sage);
+      padding: 22px 24px;
+      border-radius: 0 8px 8px 0;
+      margin: 24px 0;
+    }
+    .experience-box h3 {
+      color: #3d6b42;
+      margin-top: 0;
+    }
+
+    /* Mistakes list */
+    .mistake-item {
+      display: flex;
+      gap: 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .mistake-item:last-child { border-bottom: none; }
+    .mistake-num {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      background: var(--rust);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Lora', serif;
+      font-weight: 700;
+      font-size: 14px;
+      margin-top: 2px;
+    }
+    .mistake-item strong { display: block; margin-bottom: 4px; font-size: 16px; }
+
+    /* Step guide */
+    .step-guide { counter-reset: steps; }
+    .step-item {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 16px;
+      align-items: flex-start;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      background: var(--brown-dark);
+      color: var(--cream);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Lora', serif;
+      font-weight: 700;
+      font-size: 13px;
+      margin-top: 3px;
+    }
+
+    /* FAQ */
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .faq-q {
+      background: var(--cream);
+      padding: 18px 22px;
+      font-family: 'Lora', serif;
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--brown-dark);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .faq-q::after {
+      content: '+';
+      font-size: 22px;
+      color: var(--rust);
+      flex-shrink: 0;
+      font-family: 'Lora', serif;
+      line-height: 1;
+    }
+    .faq-a {
+      padding: 18px 22px;
+      background: var(--warm-white);
+      border-top: 1px solid var(--border);
+      font-size: 16px;
+      line-height: 1.75;
+    }
+
+    /* Summary box */
+    .summary-box {
+      background: var(--brown-dark);
+      color: var(--cream);
+      border-radius: 10px;
+      padding: 36px 36px 32px;
+      margin-top: 48px;
+    }
+    .summary-box h2 {
+      font-family: 'Lora', serif;
+      color: var(--cream);
+      border-bottom-color: rgba(255,255,255,0.15);
+      margin-top: 0;
+      font-size: 22px;
+    }
+    .summary-box p { color: rgba(255,255,255,0.85); margin-bottom: 16px; }
+    .summary-box ul { padding-left: 20px; }
+    .summary-box ul li { color: rgba(255,255,255,0.85); margin-bottom: 10px; }
+    .summary-box ul li::marker { color: var(--rust-light); }
+    .summary-box strong { color: white; }
+
+    /* Meta section */
+    .meta-section {
+      background: var(--sage-light);
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      margin-top: 0;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 560px) { .meta-grid { grid-template-columns: 1fr; } }
+    .meta-card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px 22px;
+      border: 1px solid var(--border);
+    }
+    .meta-card-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .meta-card-value {
+      font-size: 15px;
+      color: var(--brown-dark);
+      line-height: 1.5;
+    }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .tag {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      color: var(--brown);
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+    .meta-full {
+      background: white;
+      border-radius: 8px;
+      padding: 20px 22px;
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    footer {
+      background: var(--brown-dark);
+      color: rgba(255,255,255,0.4);
+      text-align: center;
+      padding: 24px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      .hero { padding: 50px 20px 44px; }
+      h2 { font-size: 22px; }
+      .problem-card { padding: 24px 20px 20px; }
+      .summary-box { padding: 28px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <span>Hönsgården &mdash; Tips, råd &amp; erfarenheter</span>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-tag">Hälsa &amp; skötsel</div>
+  <h1>Krävproblem hos höns – allt du behöver veta för att hjälpa din höna</h1>
+  <div class="hero-meta">Av en erfaren uppfödare &nbsp;·&nbsp; 10+ års erfarenhet &nbsp;·&nbsp; ca 12 min läsning</div>
+</div>
+
+<!-- ARTICLE -->
+<div class="article-body">
+  <div class="container">
+
+    <div class="intro-block">
+      <p>Det var en vanlig tisdagsmorgon, kanske sex år sedan. Jag gick ut till hönshuset som alltid, lite trött och med kaffemuggen i handen. Allt såg normalt ut – tills jag lyfte upp Svansen, min lilla grå favorit. Krävan var hård som en tennisboll och hade uppenbarligen inte tömts på hela natten.</p>
+    </div>
+
+    <p>Det var inte första gången jag stötte på krävproblem, men det är alltid ett litet slag i magen när man ser att en av sina höns mår dåligt. Efter mer än tio år med höns – allt från en liten villaträdgårdsflock på sex stycken till ett gediget värphönshus med över fyrtio damer – har jag sett det mesta. Och krävproblem hör definitivt till de vanligaste åkommorna man stöter på som hönsägare.</p>
+
+    <p>Det goda är att de flesta fall går att hantera hemma om man vet vad man tittar efter och agerar snabbt. I den här artikeln går jag igenom allt du behöver veta om krävproblem hos höns – vad krävan är, vilka typer av problem som finns, hur du behandlar dem och framför allt hur du förebygger dem.</p>
+
+    <hr>
+
+    <h2>Vad är krävan och vad gör den egentligen?</h2>
+
+    <p>Krävan är en utvidgning av matstrupen och sitter på hönsens bröst, något till höger om mitten. Det är ett mellanlager – ett tillfälligt förråd dit maten hamnar direkt efter att hönan ätit, innan den skickas vidare ner till körtelmagen och muskelmagen för att bearbetas ordentligt.</p>
+
+    <p>Under dagen fylls krävan successivt på när hönsen äter och dricker. På kvällen, när de satt sig på pinnen, börjar krävan arbeta – den mjukar upp maten och matar långsamt vidare under natten. <strong>En frisk kräva ska vara tom eller nästan tom när hönsen vaknar på morgonen.</strong></p>
+
+    <h3>Varför är krävan viktig att hålla koll på?</h3>
+
+    <p>Krävan är ett av de enklaste ställena att kontrollera när man vill bilda sig en uppfattning om hur en höna mår. Jag brukar alltid ta en snabb runda bland mina höns direkt på morgonen och känna lite på bröstkorgen. Det tar kanske tio minuter för hela flocken och har räddat livet på mer än en höna genom åren.</p>
+
+    <hr>
+
+    <h2>De vanligaste typerna av krävproblem</h2>
+
+    <p>Det finns i huvudsak tre typer av krävproblem. De ser lite olika ut, känns olika och kräver olika behandling – så det är viktigt att kunna skilja dem åt.</p>
+
+    <!-- PROBLEM 1 -->
+    <div class="problem-card">
+      <div class="problem-card-number">Problem 1</div>
+      <h3>Stoppad kräva – den hårda klumpen</h3>
+      <p>Stoppad kräva, eller <em>impakterad kräva</em>, är troligen det vanligaste krävproblemet. Det uppstår när krävan fylls med material som inte kan passera vidare – långa grässtrån, fibröst halm, torra spannmålskorn som sväljts utan tillräckligt med vatten.</p>
+
+      <div class="label">Hur det känns</div>
+      <p>Hård, fast, kompakt – ungefär som en gummi- eller tennisboll. Det finns ingen rörlighet i innehållet.</p>
+
+      <div class="label">Hur hönan beter sig</div>
+      <p>Trög och slö, kan ha svårt att äta, sitter lite avskiljd. I värre fall sträcker hon på halsen upprepade gånger eller så hörs ett gurglande ljud.</p>
+
+      <div class="label">Vad jag gör</div>
+      <ul>
+        <li>Tar in hönsen och isolerar henne så hon inte kan äta mer</li>
+        <li>Låter henne vara utan mat i 12–24 timmar, men med tillgång till vatten</li>
+        <li>Masserar krävan försiktigt i mjuka, cirkelformade rörelser, 5–10 minuter, tre till fyra gånger om dagen</li>
+        <li>Ger lite <strong>paraffinolja</strong> via en liten spruta i näbben – en till två milliliter räcker</li>
+        <li>Följer upp varje morgon: tömmer krävan? Förbättras hon?</li>
+      </ul>
+      <p>I de flesta fall löser det sig inom ett till tre dygn. Tömmer sig inte krävan inom fyra till fem dagar – kontakta veterinär.</p>
+    </div>
+
+    <!-- PROBLEM 2 -->
+    <div class="problem-card">
+      <div class="problem-card-number">Problem 2</div>
+      <h3>Sur kräva – svampinfektionen som smyger sig på</h3>
+      <p>Sur kräva orsakas av en överdrift av jäst- och svamporganismer i krävan, vanligtvis Candida. Det är en infektion snarare än en mekanisk blockering och kräver lite annan behandling.</p>
+
+      <div class="label">Hur det känns</div>
+      <p>Mjuk, sladdrig, vattnig – nästan som en vattenfylld ballong. Och så lukten: syrlig, jästig, ibland rent illa. Det är den lukt man inte glömmer.</p>
+
+      <div class="label">Hur hönan beter sig</div>
+      <p>Trött, hängig, kanske lite mer törstig än vanligt. Hon kan skaka på huvudet eller gnida näbben mot marken. I värre fall rinner det slem eller brun vätska från näbben.</p>
+
+      <div class="label">Vad jag gör</div>
+      <ul>
+        <li>Ger henne vatten med <strong>äppelcidervinäger</strong> – ungefär en matsked per liter. Det sänker pH-värdet och hämmar svampens tillväxt</li>
+        <li>Håller henne på lättsmält mat: kokt ägg, naturell yoghurt (probiotika), blötlagt foder</li>
+        <li>Undviker att vända henne upp och ner manuellt – risken att innehållet hamnar i luftstrupen är för stor</li>
+        <li>Kontaktar veterinär om hon inte förbättras inom 2–3 dagar – då behövs receptbelagd medicin som <strong>Itrafungol</strong></li>
+      </ul>
+    </div>
+
+    <!-- PROBLEM 3 -->
+    <div class="problem-card">
+      <div class="problem-card-number">Problem 3</div>
+      <h3>Hängande kräva – det kroniska problemet</h3>
+      <p>Hängande kräva handlar inte om en blockering eller infektion, utan om att krävan förlorat sin muskeltonus och hänger tungt och löst nedåt utan att tömmas ordentligt. Vanligare hos äldre höns eller efter upprepade krävproblem.</p>
+
+      <div class="label">Hur det känns</div>
+      <p>Krävan hänger synligt nedåt som en påse, är mjuk och töms aldrig riktigt. Innehållet skvimpar om du rör vid den.</p>
+
+      <div class="label">Vad jag gör</div>
+      <ul>
+        <li>Ger mat i små portioner, ofta – undvik att låta hönsen äta sig mätta på en gång</li>
+        <li>Byter till blötmat istället för torrt foder</li>
+        <li>Håller noga koll på vikten och allmäntillståndet</li>
+        <li>I svåra fall kan veterinär operera krävan, men det görs sällan på höns</li>
+      </ul>
+    </div>
+
+    <hr>
+
+    <h2>Mina erfarenheter efter många år med höns</h2>
+
+    <p>Om det är något jag lärt mig under alla dessa år är det att förebyggande arbete är allt. Krävproblem är i de flesta fall inte oundvikliga – de uppstår av orsaker som man faktiskt kan påverka.</p>
+
+    <div class="experience-box">
+      <h3>Det grässtrået som kostade mig en sömnlös natt</h3>
+      <p>Jag minns tydligt en sommar när jag lät hönsen gå på en bit av tomten där gräset vuxit sig extra långt. Tre dagar senare hade jag två höns med ordentligt hårda krävor och tillbringade kvällarna med att massera och mata paraffinolja. Sedan dess klipper jag alltid gräset innan jag släpper in hönsen på nya ytor.</p>
+    </div>
+
+    <div class="experience-box">
+      <h3>Maggrus – det enkla tricket för frisk kräva</h3>
+      <p>En sak som många nybörjare missar är maggrus. Höns behöver grus och små stenar i muskelmagen för att kunna mala ner maten ordentligt. Utan det jobbar hela matsmältningssystemet sämre. Jag har alltid en skål med maggrus framme i hönshuset – billigt och gör stor skillnad.</p>
+    </div>
+
+    <div class="experience-box">
+      <h3>Vatten är viktigare än man tror</h3>
+      <p>Törstiga höns sväljer mat utan att dricka tillräckligt, vilket gör att krävan inte kan mjuka upp maten i normal takt. Se till att vattnet alltid är rent, frostfritt på vintern och lättillgängligt.</p>
+    </div>
+
+    <hr>
+
+    <h2>Vanliga misstag nya hönsägare gör</h2>
+
+    <div class="mistake-item">
+      <div class="mistake-num">1</div>
+      <div><strong>Man väntar för länge</strong>Det är lätt att tänka "det löser sig nog". Med krävproblem gäller det att agera fort – ju längre man väntar, desto svårare blir det att behandla.</div>
+    </div>
+    <div class="mistake-item">
+      <div class="mistake-num">2</div>
+      <div><strong>Man försöker tömma krävan manuellt utan rätt kunskap</strong>Att vända hönan upp och ner och pressa ut innehållet kan vara direkt livsfarligt. Innehållet kan hamna i luftstrupen.</div>
+    </div>
+    <div class="mistake-item">
+      <div class="mistake-num">3</div>
+      <div><strong>Man ger för mycket fibröst material på en gång</strong>Hö, gräs, matskraps – ge gärna godsaker, men i rimliga mängder och hackade i mindre bitar.</div>
+    </div>
+    <div class="mistake-item">
+      <div class="mistake-num">4</div>
+      <div><strong>Man missar maggrus</strong>Underskatta inte maggrusets roll. Det är enkelt, billigt – och många glömmer det.</div>
+    </div>
+    <div class="mistake-item">
+      <div class="mistake-num">5</div>
+      <div><strong>Man förväxlar sur kräva med stoppad kräva</strong>De behandlas delvis olika. Känn på krävan – är den hård eller mjuk? Det avgör vad du ska göra.</div>
+    </div>
+
+    <hr>
+
+    <h2>Snabbreferens – vilket problem är det?</h2>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Känsla på morgonen</th>
+            <th>Lukt</th>
+            <th>Troligt problem</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Tom</td>
+            <td>Ingen</td>
+            <td class="ok">Frisk kräva ✓</td>
+          </tr>
+          <tr>
+            <td>Hård, kompakt</td>
+            <td>Neutral</td>
+            <td>Stoppad kräva</td>
+          </tr>
+          <tr>
+            <td>Mjuk, sladdrig, vattnig</td>
+            <td>Syrlig / jästig</td>
+            <td>Sur kräva</td>
+          </tr>
+          <tr>
+            <td>Hänger nedåt, töms ej</td>
+            <td>Kan variera</td>
+            <td>Hängande kräva</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <hr>
+
+    <h2>Så gör du för bästa resultat – steg för steg</h2>
+
+    <h3>Daglig kontroll</h3>
+    <p>Bygg in krävchecken i din dagliga morgonrutin. Tre sekunder per höna, känn lätt med fingertopparna mot bröstet. Du lär dig snabbt vad som är normalt för varje individ.</p>
+
+    <h3>Om du hittar en höna med krävproblem</h3>
+    <div class="step-guide">
+      <div class="step-item"><div class="step-num">1</div><div><strong>Isolera hönsen</strong> från resten av flocken – hon behöver lugn och ro och ska inte tävla om mat</div></div>
+      <div class="step-item"><div class="step-num">2</div><div><strong>Identifiera problemet</strong> – hård eller mjuk kräva? Luktar det?</div></div>
+      <div class="step-item"><div class="step-num">3</div><div><strong>Stoppad kräva:</strong> Ta bort mat, ge vatten, massera, ge paraffinolja</div></div>
+      <div class="step-item"><div class="step-num">4</div><div><strong>Sur kräva:</strong> Ge äppelcidervinäger i vattnet, lättsmält mat, kontakta vet vid utebliven förbättring</div></div>
+      <div class="step-item"><div class="step-num">5</div><div><strong>Följ upp</strong> varje morgon – tömmer sig krävan? Äter och rör sig hönsen normalt?</div></div>
+      <div class="step-item"><div class="step-num">6</div><div><strong>Kontakta veterinär</strong> om ingen förbättring efter 3–4 dagar, eller om hönsen försämras</div></div>
+    </div>
+
+    <h3>Förebyggande åtgärder</h3>
+    <ul>
+      <li>Klipp gräset på ytor där hönsen ska gå</li>
+      <li>Hacka fibröst material i mindre bitar innan du ger det</li>
+      <li>Ha alltid maggrus tillgängligt i hönshuset</li>
+      <li>Se till att vattnet alltid är rent och lättillgängligt</li>
+      <li>Undvik att stänga in hönsen länge och sedan ge fri tillgång till mycket mat på en gång</li>
+    </ul>
+
+    <hr>
+
+    <h2>Vanliga frågor om krävproblem hos höns</h2>
+
+    <div class="faq-item">
+      <div class="faq-q">Hur vet jag om krävan är tom på morgonen?</div>
+      <div class="faq-a">En tom kräva känns platt och mjuk – du känner i princip bara bröstbenet och muskulaturen. Om det finns något kvar känner du det som en knöl eller ett litet paket under huden. Med lite träning lär du dig snabbt skillnaden.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q">Kan jag ge äppelcidervinäger förebyggande?</div>
+      <div class="faq-a">Ja, många hönsägare – inklusive jag – använder äppelcidervinäger regelbundet i vattnet som ett allmänt hälsotillskott. Det stödjer tarmfloran och minskar risken för svampinfektioner. En till två matskedar per tio liter vatten brukar rekommenderas. Använd ofiltrerad, ekologisk äppelcidervinäger med "modern" för bästa effekt.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q">Hur länge kan en höna leva med hängande kräva?</div>
+      <div class="faq-a">Det beror helt på hur allvarligt problemet är. Med rätt skötsel – blötmat, små portioner, regelbunden tillsyn – kan en höna med lindrig hängande kräva leva relativt normalt i månader eller år. Är krävan mycket utvidgad och hönsen tappar i vikt trots omvårdnad är prognosen tyvärr sämre.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q">Kan jag behandla sur kräva helt hemma?</div>
+      <div class="faq-a">Lindriga fall svarar ofta bra på hembehandling med äppelcidervinäger, probiotika och kostanpassning. Men om hönsen inte förbättras inom två till tre dagar, eller om du misstänker kraftig candidos – kontakta veterinär. Sur kräva som går obehandlad kan sprida sig och bli allvarlig.</div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-q">Vad är maggrus och var köper man det?</div>
+      <div class="faq-a">Maggrus är ett blandmaterial av grus och krossad kalksten i lagom storlek för höns att svälja. Det samlas i muskelmagen och hjälper till att mala ner maten. Du hittar det på Granngården, Zooplus och de flesta djuraffärer med hönsartiklar.</div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary-box">
+      <h2>Sammanfattning – råd från en som sett det mesta</h2>
+      <p>Krävproblem hör till de vanligaste hälsoproblemen hos höns, men de flesta fall går att lösa hemma om man agerar snabbt. Det viktigaste du kan göra är att lära känna dina höns och deras normaltillstånd.</p>
+      <ul>
+        <li><strong>Hård kräva på morgonen</strong> = stoppad kräva, massera och ge paraffinolja</li>
+        <li><strong>Mjuk, illaluktande kräva</strong> = sur kräva, äppelcidervinäger och eventuellt vet</li>
+        <li><strong>Kräva som aldrig töms</strong> = hängande kräva, anpassa kosten</li>
+        <li><strong>Maggrus, rent vatten och hackad mat</strong> förebygger de flesta problemen</li>
+        <li><strong>Vänta inte för länge</strong> – agera direkt när du märker något</li>
+      </ul>
+      <p style="margin-top:20px; margin-bottom:0;">Höns är robustare än många tror, men de behöver en uppmärksam ägare. Tio minuter på morgonen kan göra hela skillnaden. Lycka till med din flock!</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- META SECTION -->
+<div class="meta-section">
+  <div class="container">
+    <div class="meta-full">
+      <div class="meta-card-label">Meta-titel (Title tag)</div>
+      <div class="meta-card-value" style="font-weight:600;">Krävproblem hos höns – symtom, behandling och förebyggande tips</div>
+    </div>
+    <div class="meta-full">
+      <div class="meta-card-label">Meta-beskrivning (155 tecken)</div>
+      <div class="meta-card-value">Lär dig känna igen stoppad kräva, sur kräva och hängande kräva hos höns. Praktiska tips från en erfaren uppfödare om behandling och förebyggande åtgärder.</div>
+    </div>
+    <div class="meta-grid">
+      <div class="meta-card">
+        <div class="meta-card-label">Slug / URL</div>
+        <div class="meta-card-value">/kravproblem-hos-hons</div>
+      </div>
+      <div class="meta-card">
+        <div class="meta-card-label">Fokus-nyckelord</div>
+        <div class="meta-card-value">krävproblem höns</div>
+      </div>
+      <div class="meta-card" style="grid-column: 1 / -1;">
+        <div class="meta-card-label">Taggar</div>
+        <div class="tag-list">
+          <span class="tag">höns hälsa</span>
+          <span class="tag">krävproblem höns</span>
+          <span class="tag">stoppad kräva</span>
+          <span class="tag">sur kräva</span>
+          <span class="tag">hängande kräva</span>
+          <span class="tag">höns sjukdom</span>
+          <span class="tag">höns tips</span>
+          <span class="tag">paraffinolja höns</span>
+          <span class="tag">äppelcidervinäger höns</span>
+          <span class="tag">maggrus höns</span>
+          <span class="tag">höns skötsel</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  &copy; 2025 Hönsgården &mdash; All information är skriven utifrån praktisk erfarenhet. Vid allvarlig sjukdom, kontakta alltid veterinär.
+</footer>
+
+</body>
+</html>
