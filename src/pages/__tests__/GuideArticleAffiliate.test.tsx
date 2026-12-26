@@ -33,7 +33,7 @@ vi.mock('@tanstack/react-query', () => ({
 
 function routerAt(slug: string) {
   return (
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={[`/blogg/${slug}`]}>
+    <MemoryRouter initialEntries={[`/blogg/${slug}`]}>
       <Routes>
         <Route path="/blogg/:slug" element={<GuideArticle />} />
       </Routes>
