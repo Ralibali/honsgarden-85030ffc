@@ -12,7 +12,7 @@ function TermsSv() {
   return (
     <>
       <h1 className="font-serif text-2xl sm:text-3xl text-foreground mb-1">Användarvillkor</h1>
-      <p className="text-xs text-muted-foreground mb-6">honsgarden.se | Senast uppdaterad: 2026-09-07</p>
+      <p className="text-xs text-muted-foreground mb-6">honsgarden.se | Senast uppdaterad: 2026-12-22</p>
 
       <h2 className="font-serif text-lg text-foreground mt-6 mb-2">1. Allmänt</h2>
       <p className="text-sm text-foreground leading-relaxed">
@@ -54,7 +54,7 @@ function TermsSv() {
         <strong>Köp via Apple:</strong> Använd <em>Återställ köp</em> i appens Plus-vy om du behöver hämta ett tidigare köp. Begäran om återbetalning för köp som Apple fakturerat lämnas till Apple via <a href="https://reportaproblem.apple.com" className="text-primary hover:underline">reportaproblem.apple.com</a>.
       </p>
       <p className="text-sm text-foreground leading-relaxed">
-        <strong>Ångerrätt (distansavtalslagen 2005:59):</strong> Som konsument har du 14 dagars ångerrätt från det att avtalet ingicks. Genom att aktivera Premium och börja använda tjänsten under ångerfristen samtycker du uttryckligen till att leverans påbörjas och att ångerrätten upphör så snart tjänsten är fullständigt tillhandahållen (2 kap. 11 § p. 11). Vid frågor om återbetalning, kontakta oss.
+        <strong>Ångerrätt för Premium.</strong> Som konsument har du normalt 14 dagars ångerrätt från det att du ingår avtalet. Premium är en löpande digital tjänst. Aktivering av Premium tar inte bort din ångerrätt. Vill du ångra ett webbköp kan du till exempel mejla <a href="mailto:info@auroramedia.se" className="text-primary hover:underline">info@auroramedia.se</a> och ange vilket köp du ångrar. Du kan också använda Konsumentverkets ångerblankett.
       </p>
       <p className="text-sm text-foreground leading-relaxed">
         <strong>Prisändringar:</strong> Ändrat pris för befintliga prenumeranter meddelas via e-post minst 30 dagar i förväg och träder i kraft tidigast vid nästa förnyelse. Du kan alltid säga upp innan förändringen börjar gälla.
@@ -87,7 +87,7 @@ function TermsEn() {
   return (
     <>
       <h1 className="font-serif text-2xl sm:text-3xl text-foreground mb-1">Terms of Service</h1>
-      <p className="text-xs text-muted-foreground mb-6">honsgarden.app | Last updated: 2026-09-07</p>
+      <p className="text-xs text-muted-foreground mb-6">honsgarden.app | Last updated: 2026-12-22</p>
 
       <h2 className="font-serif text-lg text-foreground mt-6 mb-2">1. General</h2>
       <p className="text-sm text-foreground leading-relaxed">
@@ -129,7 +129,7 @@ function TermsEn() {
         <strong>Apple purchases:</strong> Use <em>Restore purchases</em> in the app’s Plus screen to retrieve a previous purchase. Refund requests for purchases billed by Apple are submitted to Apple at <a href="https://reportaproblem.apple.com" className="text-primary hover:underline">reportaproblem.apple.com</a>.
       </p>
       <p className="text-sm text-foreground leading-relaxed">
-        <strong>Right of withdrawal (EU Consumer Rights Directive 2011/83/EU):</strong> As a consumer you have a 14-day right of withdrawal from the day the contract is concluded. By activating Premium and starting to use the service during the withdrawal period, you expressly consent to immediate performance and acknowledge that the right of withdrawal is lost once the service has been fully supplied. Contact us for questions regarding refunds.
+        <strong>Right of withdrawal for Premium.</strong> As a consumer, you normally have 14 days to withdraw from the date you enter into the agreement. Premium is an ongoing digital service. Activating Premium does not end your right of withdrawal. To withdraw from a web purchase, you can email <a href="mailto:info@auroramedia.se" className="text-primary hover:underline">info@auroramedia.se</a> and specify which purchase you wish to withdraw from. You can also use the Swedish Consumer Agency’s standard withdrawal form.
       </p>
       <p className="text-sm text-foreground leading-relaxed">
         <strong>Price changes:</strong> Any change in price for existing subscribers will be communicated by email at least 30 days in advance and will take effect at the earliest at the next renewal. You may cancel at any time before a price change takes effect.

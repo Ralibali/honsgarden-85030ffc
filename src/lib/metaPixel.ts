@@ -24,6 +24,7 @@ export function parseAdsConsent(raw: string | null): AdsConsent | null {
   try {
     const s = JSON.parse(raw || 'null');
     if (s?.version !== 1 || typeof s.ads !== 'boolean' || typeof s.updatedAt !== 'string') return null;
+    if (s.ads === true && s.notice !== ADS_NOTICE_VERSION) return null;
     const t = Date.parse(s.updatedAt);
     if (!Number.isFinite(t) || Date.now() - t >= VALIDITY_MS || Date.now() < t) return null;
     return { version: 1, ads: s.ads, updatedAt: s.updatedAt, notice: String(s.notice ?? '') };
