@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { longformPages } from '@/data/honsraserContent';
 import { renderBreedGuide } from '../../../scripts/render-breed-guides';
 import {
+  CTR_DOCUMENT_TITLES as BUILD_CTR_DOCUMENT_TITLES,
   assertHomePageHtml as assertBuildHomePageHtml,
   HOME_TOPIC_H1 as BUILD_HOME_TOPIC_H1,
   injectTopicBody as injectBuildTopicBody,
@@ -168,15 +169,20 @@ describe('prerender topic H1 + CTR titles', () => {
   });
 
   it('title-overrides gäller bara de listade URL:erna', () => {
+    expect(CTR_DOCUMENT_TITLES).toEqual(BUILD_CTR_DOCUMENT_TITLES);
     expect(TOPIC_PAGE_PATHS).toEqual([
       '/honsraser/orpington',
       '/honsraser/sussex',
       '/honsraser/araucana',
       '/honsraser/hedemorahona',
+      '/honsraser/brahma',
+      '/honsraser/maran',
+      '/honsraser/skansk-blommehona',
+      '/honsraser/wyandotte',
       '/blogg/foder-till-hons-guide',
       '/blogg/berakna-foderkostnad-for-hons',
     ]);
-    expect(documentTitleForPath('/honsraser/wyandotte', 'Wyandotte – fallback | Hönsgården'))
-      .toBe('Wyandotte – fallback | Hönsgården');
+    expect(documentTitleForPath('/honsraser/welsumer', 'Welsumer – fallback | Hönsgården'))
+      .toBe('Welsumer – fallback | Hönsgården');
   });
 });

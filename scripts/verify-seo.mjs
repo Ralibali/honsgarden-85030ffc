@@ -223,6 +223,21 @@ for (const page of Object.values(SEO_LANDING_PAGES)) {
 // These pages must be useful on the first response, including with JavaScript disabled.
 const readPage = (path) => readFileSync('dist' + path + '/index.html', 'utf8');
 const hasCanonical = (html, path) => html.includes('rel="canonical" href="https://honsgarden.se' + path + '"');
+const breedHub = readPage('/honsraser-lista');
+const directory = breedHub.match(/<h2[^>]*id="rasguider-a-o"[\s\S]*?<\/section>/i)?.[0] ?? '';
+const breedRoutes = readdirSync('dist/honsraser', { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && existsSync('dist/honsraser/' + entry.name + '/index.html'))
+  .map(entry => '/honsraser/' + entry.name);
+const directoryPaths = [...directory.matchAll(/href="(\/honsraser\/[^"#?]+)"/g)].map(match => match[1]);
+if (!hasCanonical(breedHub, '/honsraser-lista') || extractH1Texts(breedHub).length !== 1
+  || !extractTitle(breedHub).startsWith('Hönsraser A–Ö – lista')
+  || !breedHub.includes('name="robots" content="index, follow')
+  || !directory.includes('id="rasgrupp-A"') || !directory.includes('id="rasgrupp-Ö"')
+  || directoryPaths.length !== new Set(directoryPaths).size
+  || JSON.stringify([...directoryPaths].sort()) !== JSON.stringify(breedRoutes.sort())
+  || !directoryPaths.every(path => sitemap.includes('<loc>https://honsgarden.se' + path + '</loc>'))) {
+  throw new Error('A–Ö-registret saknar länkbara eller indexerbara rassidor i första HTML-svaret');
+}
 for (const slug of ['orpington', 'sussex', 'skansk-blommehona', 'hedemorahona', 'araucana', 'maran', 'brahma']) {
   const path = '/honsraser/' + slug;
   const html = readPage(path);

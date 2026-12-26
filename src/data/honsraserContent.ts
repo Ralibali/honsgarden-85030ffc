@@ -6,6 +6,7 @@
 
 export interface BreedRow {
   namn: string;
+  href?: string;
   ursprung: string;
   vikt: string;
   agg_per_ar: string;
@@ -17,6 +18,7 @@ export interface BreedRow {
 export interface ContentSection {
   id?: string;
   links?: { href: string; label: string }[];
+  alphabetical?: boolean;
   heading: string;
   paragraphs: string[];
   bullets?: string[];
@@ -56,24 +58,60 @@ const standardRelated = [
 const honsraserLista: LongformPage = {
   slug: 'honsraser-lista',
   path: '/honsraser-lista',
-  title: 'Hönsraser A–Ö – jämför stora och små raser | Hönsgården',
+  title: 'Hönsraser A–Ö – lista, äggfärg & storlek | Hönsgården',
   description:
-    'Lista över hönsraser i Sverige: svenska lantraser, klassiska hobbyraser, dvärgraser och hybrider med vikt, äggfärg och temperament.',
+    'Hitta hönsraser i vår alfabetiska lista A–Ö. Jämför äggfärg, värpning, vikt och temperament hos stora höns, dvärghöns och svenska lantraser.',
   h1: 'Hönsraser A–Ö – stora och små raser i Sverige',
   eyebrow: 'A–Ö-lista',
   intro: [
-    'Jämför svenska lantraser, stora höns och dvärghöns utifrån äggfärg, storlek och temperament. I listan A–Ö hittar du rasporträtten och i tabellen kan du jämföra raser sida vid sida.',
+    'Hitta rasen du söker direkt i listan A–Ö. Välj ett rasporträtt för att läsa om utseende, äggfärg, värpning och skötsel, eller jämför raser sida vid sida i tabellen. Listan omfattar våra rasguider och är inte en fullständig förteckning över världens hönsraser.',
   ],
   toc: [
+    'Hönsraser i bokstavsordning A–Ö',
     'Svenska lantraser',
-    'Klassiska hobbyraser',
-    'Dvärgraser',
+    'Stora hönsraser',
+    'Små hönsraser',
     'Prydnadshöns',
     'Produktionshybrider',
     'Stor jämförelsetabell',
     'Vanliga frågor',
   ],
   sections: [
+    {
+      heading: 'Hönsraser i bokstavsordning A–Ö',
+      id: 'rasguider-a-o',
+      alphabetical: true,
+      paragraphs: [],
+      links: [
+        { href: '/honsraser/araucana', label: 'Araucana – blå/gröna ägg, pigg' },
+        { href: '/honsraser/australorp', label: 'Australorp – högvärpande hobbyras' },
+        { href: '/honsraser/barnevelder', label: 'Barnevelder – mörkbruna ägg, snäll' },
+        { href: '/honsraser/bielefelder', label: 'Bielefelder – modern autosexande allroundras' },
+        { href: '/honsraser/bohuslan-dals-svarthona', label: 'Bohuslän-Dals svarthöna – svensk lantras, svart' },
+        { href: '/honsraser/brahma', label: 'Brahma – stor ras med befjädrade ben' },
+        { href: '/honsraser/cochin', label: 'Cochin – fluffig ruvare' },
+        { href: '/honsraser/dvarghons', label: 'Dvärghöns – översikt av dvärgraser' },
+        { href: '/honsraser/faverolle', label: 'Faverolle – lugn skäggig fransk ras' },
+        { href: '/honsraser/frisisk-hona', label: 'Frisisk höna – pigg gammal lantras' },
+        { href: '/honsraser/gotlandshona', label: 'Gotlandshöna – svensk lantras, aktiv' },
+        { href: '/honsraser/hedemorahona', label: 'Hedemorahöna – svensk lantras' },
+        { href: '/honsraser/kindahona', label: 'Kindahöna – östgötsk svensk lantras' },
+        { href: '/honsraser/maran', label: 'Maran – chokladbruna ägg' },
+        { href: '/honsraser/new-hampshire', label: 'New Hampshire – amerikansk kombinationsras' },
+        { href: '/honsraser/orpington', label: 'Orpington – fluffig allroundras' },
+        { href: '/honsraser/plymouth-rock', label: 'Plymouth Rock – trygg amerikansk klassiker' },
+        { href: '/honsraser/rhode-island-red', label: 'Rhode Island Red – härdig brunvärpare' },
+        { href: '/honsraser/sebright', label: 'Sebright – vacker prydnadsdvärg' },
+        { href: '/honsraser/silkeshons', label: 'Silkeshöns – ruvar gärna' },
+        { href: '/honsraser/skansk-blommehona', label: 'Skånsk blommehöna – även kallad blommehöns' },
+        { href: '/honsraser/sussex', label: 'Sussex – nyfiken engelsk allroundras' },
+        { href: '/honsraser/vit-leghorn', label: 'Vit leghorn – italiensk högvärpare' },
+        { href: '/honsraser/vorwerk', label: 'Vorwerk – ovanlig tysk bicolour' },
+        { href: '/honsraser/welsumer', label: 'Welsumer – terrakotta-bruna prickiga ägg' },
+        { href: '/honsraser/wyandotte', label: 'Wyandotte – kompakt lugn allroundras' },
+        { href: '/honsraser/olandsk-hona', label: 'Öländsk dvärghöna – svensk lantras' },
+      ],
+    },
     {
       heading: 'Svenska lantraser',
       paragraphs: [
@@ -114,7 +152,7 @@ const honsraserLista: LongformPage = {
         'Holländsk dvärg – pigg och liten.',
         'Wyandotte bantam – samma lugn som standard, halva storleken.',
         'Dvärgorpington – liten variant av orpington. Läs mer: /honsraser/orpington',
-        'Öländsk dvärghöna – svensk dvärglantras. Läs mer: /honsraser/dvarghons',
+        'Öländsk dvärghöna – svensk dvärglantras. Läs mer: /honsraser/olandsk-hona',
         'Booted bantam – fjäderbenta dvärgar.',
       ],
     },
@@ -132,41 +170,6 @@ const honsraserLista: LongformPage = {
       ],
     },
     {
-      heading: 'Rasguider A–Ö',
-      paragraphs: [
-        'Här är alla enskilda rasguider vi har skrivit. Klicka dig vidare för fördjupning: värpning, temperament, vinterhärdighet i svenskt klimat, ljudnivå, nybörjarvänlighet och FAQ per ras.',
-      ],
-      bullets: [
-        'Araucana – blå/gröna ägg, pigg. Läs mer: /honsraser/araucana',
-        'Australorp – lugn högvärpare (~250). Läs mer: /honsraser/australorp',
-        'Barnevelder – mörkbruna ägg, snäll. Läs mer: /honsraser/barnevelder',
-        'Bielefelder – modern autosexande allroundras. Läs mer: /honsraser/bielefelder',
-        'Bohuslän-Dals svarthöna – svensk lantras, svart. Läs mer: /honsraser/bohuslan-dals-svarthona',
-        'Brahma – lugn jätte. Läs mer: /honsraser/brahma',
-        'Cochin – fluffig ruvare. Läs mer: /honsraser/cochin',
-        'Dvärghöns – översikt av dvärgraser. Läs mer: /honsraser/dvarghons',
-        'Faverolle – lugn skäggig fransk ras. Läs mer: /honsraser/faverolle',
-        'Frisisk höna – pigg gammal lantras. Läs mer: /honsraser/frisisk-hona',
-        'Gotlandshöna – svensk lantras, aktiv. Läs mer: /honsraser/gotlandshona',
-        'Hedemorahöna – extremt vinterhärdig svensk lantras. Läs mer: /honsraser/hedemorahona',
-        'Kindahöna – östgötsk svensk lantras. Läs mer: /honsraser/kindahona',
-        'Maran – chokladbruna ägg. Läs mer: /honsraser/maran',
-        'New Hampshire – snällare version av RIR. Läs mer: /honsraser/new-hampshire',
-        'Orpington – fluffig allroundras. Läs mer: /honsraser/orpington',
-        'Plymouth Rock – trygg amerikansk klassiker. Läs mer: /honsraser/plymouth-rock',
-        'Rhode Island Red – härdig brunvärpare. Läs mer: /honsraser/rhode-island-red',
-        'Sebright – vacker prydnadsdvärg. Läs mer: /honsraser/sebright',
-        'Silkeshöns – världens bästa ruvare. Läs mer: /honsraser/silkeshons',
-        'Skånsk blommehöna – sydsvensk lantras. Läs mer: /honsraser/skansk-blommehona',
-        'Sussex – nyfiken engelsk allroundras. Läs mer: /honsraser/sussex',
-        'Vit leghorn – italiensk högvärpare. Läs mer: /honsraser/vit-leghorn',
-        'Vorwerk – ovanlig tysk bicolour. Läs mer: /honsraser/vorwerk',
-        'Welsumer – terrakotta-bruna prickiga ägg. Läs mer: /honsraser/welsumer',
-        'Wyandotte – kompakt lugn allroundras. Läs mer: /honsraser/wyandotte',
-        'Öländsk höna – svensk lantras-dvärg. Läs mer: /honsraser/olandsk-hona',
-      ],
-    },
-    {
       heading: 'Produktionshybrider',
       paragraphs: [
         'Hybriderna är inte “raser” i strikt mening utan korsningar avlade för maximal äggvolym. De är vanliga att köpa unga från större uppfödare.',
@@ -181,20 +184,20 @@ const honsraserLista: LongformPage = {
     },
   ],
   breedTable: [
-    { namn: 'Skånsk blommehöna', ursprung: 'Sverige', vikt: '2–3,5 kg', agg_per_ar: '~150', aggfarg: 'Benvit till ljusbrun', temperament: 'Lugn', passar: 'Familj' },
-    { namn: 'Hedemora', ursprung: 'Sverige', vikt: '1,5–2,5 kg', agg_per_ar: '~150', aggfarg: 'Benvit till ljusbrun', temperament: 'Tålig', passar: 'Kall vinter' },
-    { namn: 'Bohusläns svarthöna', ursprung: 'Sverige', vikt: '1,5–2 kg', agg_per_ar: '~150', aggfarg: 'Krämvit', temperament: 'Pigg', passar: 'Ovanlig samling' },
-    { namn: 'Öländsk dvärghöna', ursprung: 'Sverige', vikt: '0,6–0,9 kg', agg_per_ar: '~120', aggfarg: 'Vit', temperament: 'Aktiv', passar: 'Liten tomt' },
-    { namn: 'Orpington', ursprung: 'England', vikt: '3–4,5 kg', agg_per_ar: '~180', aggfarg: 'Beige', temperament: 'Mjuk', passar: 'Barnfamilj' },
-    { namn: 'Wyandotte', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~200', aggfarg: 'Krämbeige', temperament: 'Lugn', passar: 'Allround' },
-    { namn: 'Sussex', ursprung: 'England', vikt: '3,2–4,1 kg', agg_per_ar: '~200', aggfarg: 'Beige till brun', temperament: 'Social', passar: 'Frigående' },
-    { namn: 'Plymouth Rock', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~200', aggfarg: 'Beige', temperament: 'Trygg', passar: 'Hobby' },
-    { namn: 'Rhode Island Red', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~250', aggfarg: 'Brun', temperament: 'Aktiv', passar: 'Värpning' },
-    { namn: 'Marans', ursprung: 'Frankrike', vikt: '2,6–4 kg', agg_per_ar: '150–200', aggfarg: 'Mörkbrun', temperament: 'Lugn', passar: 'Vackra ägg' },
-    { namn: 'Araucana', ursprung: 'Chile', vikt: '1,8–2,3 kg', agg_per_ar: '~200', aggfarg: 'Blå', temperament: 'Pigg', passar: 'Försäljning' },
-    { namn: 'Brahma', ursprung: 'USA/Asien', vikt: '4,3–5,4 kg', agg_per_ar: '~140', aggfarg: 'Ljusbrun', temperament: 'Lugn jätte', passar: 'Sällskap' },
-    { namn: 'Silkeshöna', ursprung: 'Asien', vikt: '0,8–1,5 kg', agg_per_ar: '~100', aggfarg: 'Krämvit', temperament: 'Mycket lugn', passar: 'Ruvning' },
-    { namn: 'Sebright (dvärg)', ursprung: 'England', vikt: '0,5–0,7 kg', agg_per_ar: '~80', aggfarg: 'Liten vit', temperament: 'Aktiv', passar: 'Prydnad' },
+    { namn: 'Skånsk blommehöna', href: '/honsraser/skansk-blommehona', ursprung: 'Sverige', vikt: '2–3,5 kg', agg_per_ar: '~150', aggfarg: 'Benvit till ljusbrun', temperament: 'Lugn', passar: 'Familj' },
+    { namn: 'Hedemora', href: '/honsraser/hedemorahona', ursprung: 'Sverige', vikt: '1,5–2,5 kg', agg_per_ar: '~150', aggfarg: 'Benvit till ljusbrun', temperament: 'Tålig', passar: 'Kall vinter' },
+    { namn: 'Bohusläns svarthöna', href: '/honsraser/bohuslan-dals-svarthona', ursprung: 'Sverige', vikt: '1,5–2 kg', agg_per_ar: '~150', aggfarg: 'Krämvit', temperament: 'Pigg', passar: 'Ovanlig samling' },
+    { namn: 'Öländsk dvärghöna', href: '/honsraser/olandsk-hona', ursprung: 'Sverige', vikt: '0,6–0,9 kg', agg_per_ar: '~120', aggfarg: 'Vit', temperament: 'Aktiv', passar: 'Liten tomt' },
+    { namn: 'Orpington', href: '/honsraser/orpington', ursprung: 'England', vikt: '3–4,5 kg', agg_per_ar: '~180', aggfarg: 'Beige', temperament: 'Mjuk', passar: 'Barnfamilj' },
+    { namn: 'Wyandotte', href: '/honsraser/wyandotte', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~200', aggfarg: 'Krämbeige', temperament: 'Lugn', passar: 'Allround' },
+    { namn: 'Sussex', href: '/honsraser/sussex', ursprung: 'England', vikt: '3,2–4,1 kg', agg_per_ar: '~200', aggfarg: 'Beige till brun', temperament: 'Social', passar: 'Frigående' },
+    { namn: 'Plymouth Rock', href: '/honsraser/plymouth-rock', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~200', aggfarg: 'Beige', temperament: 'Trygg', passar: 'Hobby' },
+    { namn: 'Rhode Island Red', href: '/honsraser/rhode-island-red', ursprung: 'USA', vikt: '2,5–3,5 kg', agg_per_ar: '~250', aggfarg: 'Brun', temperament: 'Aktiv', passar: 'Värpning' },
+    { namn: 'Marans', href: '/honsraser/maran', ursprung: 'Frankrike', vikt: '2,6–4 kg', agg_per_ar: '150–200', aggfarg: 'Mörkbrun', temperament: 'Lugn', passar: 'Vackra ägg' },
+    { namn: 'Araucana', href: '/honsraser/araucana', ursprung: 'Chile', vikt: '1,8–2,3 kg', agg_per_ar: '~200', aggfarg: 'Blå', temperament: 'Pigg', passar: 'Försäljning' },
+    { namn: 'Brahma', href: '/honsraser/brahma', ursprung: 'USA/Asien', vikt: '4,3–5,4 kg', agg_per_ar: '~140', aggfarg: 'Ljusbrun', temperament: 'Lugn jätte', passar: 'Sällskap' },
+    { namn: 'Silkeshöna', href: '/honsraser/silkeshons', ursprung: 'Asien', vikt: '0,8–1,5 kg', agg_per_ar: '~100', aggfarg: 'Krämvit', temperament: 'Mycket lugn', passar: 'Ruvning' },
+    { namn: 'Sebright (dvärg)', href: '/honsraser/sebright', ursprung: 'England', vikt: '0,5–0,7 kg', agg_per_ar: '~80', aggfarg: 'Liten vit', temperament: 'Aktiv', passar: 'Prydnad' },
     { namn: 'ISA Brown (hybrid)', ursprung: 'Frankrike', vikt: '2 kg', agg_per_ar: '~300', aggfarg: 'Brun', temperament: 'Snäll', passar: 'Äggvolym' },
     { namn: 'Lohmann Brown (hybrid)', ursprung: 'Tyskland', vikt: '2 kg', agg_per_ar: '~300', aggfarg: 'Brun', temperament: 'Snäll', passar: 'Äggvolym' },
   ],
@@ -211,9 +214,9 @@ const honsraserLista: LongformPage = {
 const dvarghons: LongformPage = {
   slug: 'dvarghons',
   path: '/honsraser/dvarghons',
-  title: 'Dvärghöns – små höns för tomten | Hönsgården',
+  title: 'Dvärghöns – små hönsraser, ägg och skötsel | Hönsgården',
   description:
-    'Dvärghöns är perfekta för små tomter, barnfamiljer och de som vill ha färre ägg men mer charm. Guide till raser, skötsel och ägg.',
+    'Jämför små hönsraser som öländsk dvärghöna och sebright. Läs om dvärghönsens ägg, hönshus och hur de kan hållas med större höns.',
   h1: 'Dvärghöns – små höns med stor personlighet',
   eyebrow: 'Guide till dvärghöns',
   intro: [
@@ -242,10 +245,10 @@ const dvarghons: LongformPage = {
         'Det finns dussintals dvärgraser. Här är de som du oftast ser i Sverige och som jag rekommenderar att titta på:',
       ],
       bullets: [
-        'Öländsk dvärghöna – svensk lantras, kompakt, värper hyfsat, klarar vintern fint.',
+        'Öländsk dvärghöna – svensk lantras, kompakt, värper hyfsat, klarar vintern fint. Läs mer: /honsraser/olandsk-hona',
         'Wyandotte bantam – samma lugn som stora wyandotte, halva storleken, kommer i många färger.',
         'Orpington bantam – fluffig och snäll, perfekt familjehöna.',
-        'Sebright – små guld- eller silverspetsade, mer prydnad än värphöna.',
+        'Sebright – små guld- eller silverspetsade, mer prydnad än värphöna. Läs mer: /honsraser/sebright',
         'Holländsk dvärg – pigg, social, lägger flitigt små ägg.',
         'Booted bantam – fjäderbenta, charmiga.',
         'Silkeshöna – tekniskt en lättviktsras snarare än dvärg, men ofta i samma kategori.',
@@ -287,7 +290,10 @@ const dvarghons: LongformPage = {
     { q: 'Kan dvärghöns vara med stora höns i flocken?', a: 'Ja, men introducera dem gradvis och säkerställ flera mat- och vattenplatser så hierarkin inte blir orättvis.' },
     { q: 'Vad är skillnaden mellan dvärghöns och bantam?', a: 'Det är samma sak. Bantam är det engelska ordet, dvärghöns det svenska.' },
   ],
-  relatedLinks: standardRelated,
+  relatedLinks: [
+    { href: '/honsraser-lista', label: 'Alla hönsraser A–Ö' },
+    ...standardRelated,
+  ],
 };
 
 import { BREED_NEXT_STEP_LINKS, documentTitleForPath } from '../lib/prerenderTopicPages';
