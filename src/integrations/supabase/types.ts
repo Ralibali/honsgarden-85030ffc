@@ -1481,6 +1481,31 @@ export type Database = {
           },
         ]
       }
+      egg_calculations: {
+        Row: {
+          draft_id: string
+          egg_price: number
+          eggs_per_hen_week: number
+          feed_cost_month: number
+          flock_id: string | null
+          hen_count: number
+          other_cost_month: number
+          started_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: "egg_calculations_flock_id_fkey"
+            columns: ["flock_id"]
+            isOneToOne: false
+            referencedRelation: "flocks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       egg_forecast_snapshots: {
         Row: {
           estimate: number
@@ -6247,6 +6272,22 @@ export type Database = {
           p_name: string
         }
         Returns: string
+      }
+      save_egg_calculation: {
+        Args: {
+          p_account: string
+          p_create_flock: boolean
+          p_draft: string
+          p_feed: number
+          p_flock: string | null
+          p_hens: number
+          p_other: number
+          p_previous: string | null
+          p_price: number
+          p_rate: number
+          p_start: string
+        }
+        Returns: Database["public"]["Tables"]["egg_calculations"]["Row"]
       }
       save_flock_plan: {
         Args: {
