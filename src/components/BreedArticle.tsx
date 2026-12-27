@@ -21,7 +21,7 @@ export default function BreedArticle({ page, children }: { page: LongformPage; c
       {page.facts.map(f => <div key={f.label}><dt className="text-sm text-muted-foreground">{f.label}</dt><dd className="font-medium">{f.value}</dd></div>)}
     </dl>}
     {image && <SubjectImage image={image} alt={page.photoAlt ?? page.breedName ?? page.h1} />}
-    {['orpington', 'sussex'].includes(page.slug) && <a className="inline-block py-2 text-primary underline" href={'/verktyg/flockplanerare?ras=' + page.slug}>Planera min flock med {page.breedName}</a>}
+    {page.breedName && <a className="inline-flex min-h-11 items-center rounded-xl border border-primary/30 px-4 py-2 font-medium text-primary" href={'/verktyg/flockplanerare?ras=' + encodeURIComponent(page.breedName.toLowerCase())}>Planera min flock med {page.breedName}</a>}
     <details className="my-6 rounded-xl border bg-card px-4">
       <summary className="cursor-pointer py-3 font-medium">I den här guiden</summary>
       <nav className="pb-3" aria-label="Innehåll"><ul>{headings.map(h => <li key={h.id}><a className="inline-block py-1 underline" href={'#' + h.id}>{h.text}</a></li>)}</ul></nav>
