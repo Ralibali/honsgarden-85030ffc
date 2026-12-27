@@ -14,8 +14,8 @@ export const GATE_COPY: Record<string, GateCopy> = {
     body: 'Jämför månader, sätt äggmål och upptäck mönster.',
   },
   hatching: {
-    title: 'Låt kalendern hålla koll på alla 21 dagarna',
-    body: 'Milstolpar, vändningsschema och påminnelser — automatiskt.',
+    title: 'Följ fler kullar med Plus',
+    body: 'Din första kull ingår gratis. Plus låter dig starta fler kullar och jämföra resultaten.',
   },
   breeding: {
     title: 'Håll ordning på avel och stamtavlor',

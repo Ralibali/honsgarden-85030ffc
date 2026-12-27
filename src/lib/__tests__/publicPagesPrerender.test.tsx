@@ -7,7 +7,9 @@ import { JSDOM } from 'jsdom';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 import { forSwedishSite, homeFaqs, PUBLIC_TOOL_PAGES, renderLandingNavigation, renderPublicTools, renderHomeIntroduction, renderPublicPrices, renderPublicAbout } from '../../../scripts/render-public-pages';
 import aboutSv from '@/i18n/locales/sv/about.json';
-import { buildStaticPage } from '../../../scripts/prerender-blog-posts.mjs';
+import { hatchToolPages } from '@/data/hatchTools.mjs';
+import { STATIC_PUBLIC_ROUTES } from '@/lib/routeInventory.mjs';
+import { buildStaticPage, buildSitemap } from '../../../scripts/prerender-blog-posts.mjs';
 import { assertHomePageHtml, extractH1Texts, HOME_DOCUMENT_TITLE, HOME_TOPIC_H1 } from '@/lib/prerenderTopicPages';
 import { BRAND_DESCRIPTION } from '@/data/brandDescription.mjs';
 
@@ -19,6 +21,12 @@ describe('prerendered tool pages and landing menu', () => {
     const pages = renderPublicTools();
     expect(Object.keys(pages)).toEqual(Object.keys(PUBLIC_TOOL_PAGES));
     expect(Object.fromEntries(Object.entries(pages).map(([path, html]) => [path, extractH1Texts(html)]))).toEqual({
+      '/verktyg': ['Gratis verktyg för hönsägare'],
+      '/verktyg/klackningsprotokoll': ['Kläckningsprotokoll'],
+      '/verktyg/klackningsprocent': ['Kläckningsprocent och befruktningsgrad'],
+      '/verktyg/kostnad-per-kyckling': ['Kostnad per kyckling'],
+      '/verktyg/slaktskapskontroll': ['Släktskapskontroll för höns'],
+      '/verktyg/kyckling-vecka-for-vecka': ['Kycklingens utveckling vecka för vecka'],
       '/verktyg/aggkalkylator': ['Äggkalkylator'],
       '/verktyg/vad-kostar-hons': ['Vad kostar det att skaffa höns?'],
       '/verktyg/aggregler-vagvisare': ['Äggregler-vägvisaren'],
@@ -31,6 +39,29 @@ describe('prerendered tool pages and landing menu', () => {
       expect(html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length).toBeGreaterThan(120);
     }
   });
+
+  it('links all public tools, with unique canonical URLs and sitemap entries even without a Supabase connection', () => {
+    const request = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Public rendering must not request API data'));
+    const template = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    const pages = renderPublicTools();
+    const catalogue = new JSDOM(pages['/verktyg']).window.document;
+    const tools = STATIC_PUBLIC_ROUTES.filter((route: string) => route.startsWith('/verktyg/'));
+    const sitemap = buildSitemap([]);
+    expect(catalogue.querySelectorAll('main a')).toHaveLength(tools.length);
+    for (const route of tools) expect(catalogue.querySelector('main a[href="' + route + '"]'), route).not.toBeNull();
+    for (const page of hatchToolPages) {
+      const html = buildStaticPage(template, page, { publicPages: pages });
+      const document = new JSDOM(html).window.document;
+      const canonical = 'https://honsgarden.se' + page.path;
+      expect(document.querySelectorAll('link[rel=canonical]')).toHaveLength(1);
+      expect(document.querySelector('link[rel=canonical]')?.getAttribute('href')).toBe(canonical);
+      expect(document.title).toBe(page.title);
+      expect(document.querySelector('main h1')?.textContent).toBe(page.h1);
+      expect(sitemap.split('<loc>' + canonical + '</loc>')).toHaveLength(2);
+      if (page.path !== '/verktyg') expect(document.body.textContent).toContain('Följ din första kull gratis');
+    }
+    expect(request).not.toHaveBeenCalled();
+  }, 20000);
 
   it('shows current plans and trial terms on the pricing page before JavaScript', () => {
     const html = renderPublicPrices();

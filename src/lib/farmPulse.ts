@@ -12,7 +12,8 @@ import { addDaysIso, daysBetweenIso, daysInMonthIso, isIsoDay } from '@/lib/isoD
 import type { FeedForecast } from '@/lib/feedForecast';
 import { isOpenReminder } from '@/lib/reminderRules';
 import type { SeasonalMode } from '@/lib/seasonalMode';
-import { CHICKEN_INCUBATION_DAYS, computeHatchPlan, formatSvDate } from '@/lib/tools/hatchCalculator';
+import { hatchTimeline } from '@/lib/hatchTimeline';
+import { formatSvDate } from '@/lib/tools/hatchCalculator';
 
 export type PulseTone = 'urgent' | 'heads-up' | 'calm' | 'celebrate';
 export type PulseKind = 'reminder' | 'reminders' | 'feed' | 'hatching' | 'production' | 'season';
@@ -41,6 +42,8 @@ export interface PulseHatching {
   id: string;
   start_date: string;
   expected_hatch_date?: string | null;
+  species?: string | null;
+  outcome_date?: string | null;
   status: string;
   egg_count?: number | null;
 }
@@ -137,47 +140,46 @@ function feedItem(feed: FeedForecast | null | undefined): PulseItem | null {
 function hatchingItems(hatchings: PulseHatching[], todayIso: string): PulseItem[] {
   const items: PulseItem[] = [];
   for (const h of hatchings) {
-    if (h.status !== 'incubating' || !isIsoDay(h.start_date)) continue;
-    let incubationDays = CHICKEN_INCUBATION_DAYS;
-    if (h.expected_hatch_date && isIsoDay(h.expected_hatch_date)) {
-      const span = daysBetweenIso(h.start_date, h.expected_hatch_date);
-      if (span !== null && span >= 10 && span <= 40) incubationDays = span;
-    }
-    const plan = computeHatchPlan(h.start_date, incubationDays);
-    const day = daysBetweenIso(h.start_date, todayIso);
-    if (!plan || day === null || day < 0) continue;
+    if (h.status !== 'incubating' || h.outcome_date) continue;
+    const plan = hatchTimeline(h, todayIso);
+    if (!plan || plan.elapsed < 0 || plan.elapsed > plan.lastDay + 7) continue;
+    const { elapsed: day, duration, lastDay, descriptor } = plan;
+    const dates = plan.dates.replace(/\.$/, '');
     const href = '/app/avel?tab=hatching';
-    const eggs = h.egg_count ? `${h.egg_count} ägg · ` : '';
-    const untilHatch = incubationDays - day;
+    const batch = descriptor.label + (h.egg_count ? ' · ' + h.egg_count + ' ägg' : '');
+    const untilHatch = duration - day;
+    const range = lastDay !== duration;
 
-    if (untilHatch < 0 && untilHatch >= -7) {
+    if (day > lastDay) {
       items.push({
         id: `hatch-${h.id}`, kind: 'hatching', tone: 'urgent',
         title: 'Hur gick kläckningen?',
-        detail: `${eggs}beräknad kläckdag var ${shortSvDate(plan.hatchDate)}. Registrera resultatet så räknas kläckningsgraden.`,
+        detail: `${batch} · Beräknad kläckning ${dates}. Registrera resultatet när kullen är klar.`,
         href, ctaLabel: 'Registrera', priority: 82,
       });
-    } else if (untilHatch === 0) {
+    } else if (untilHatch <= 0) {
       items.push({
         id: `hatch-${h.id}`, kind: 'hatching', tone: 'celebrate',
-        title: 'Beräknad kläckdag idag 🐣',
-        detail: `${eggs}öppna inte maskinen i onödan. Registrera resultatet när kycklingarna är torra.`,
+        title: range ? 'Inom beräknad kläckperiod' : 'Beräknad kläckdag idag 🐣',
+        detail: `${batch} · ${dates}. Följ kullen i äggkartan.`,
         href, ctaLabel: 'Kläckning', priority: 88,
       });
-    } else if (untilHatch > 0 && untilHatch <= 3) {
+    } else if (untilHatch <= 3) {
       items.push({
         id: `hatch-${h.id}`, kind: 'hatching', tone: 'heads-up',
-        title: `Kläckning om ${untilHatch} ${plural(untilHatch, 'dag', 'dagar')}`,
-        detail: `${eggs}dag ${day} av ${incubationDays}. Kontrollera din anvisning för slutet av ruvningen.`,
+        title: `${range ? 'Kläckperioden börjar' : 'Beräknad kläckning'} om ${untilHatch} ${plural(untilHatch, 'dag', 'dagar')}`,
+        detail: `${batch} · ${dates}. Kontrollera din plan för slutet av ruvningen.`,
         href, ctaLabel: 'Kläckning', priority: 70,
       });
-    } else if (untilHatch > 3) {
-      const next = plan.milestones.find((m) => m.day >= day && m.day > 0);
-      const nextText = next ? (next.day === day ? ` Idag: ${next.label.toLowerCase()}.` : ` Nästa: ${next.label.toLowerCase()} ${shortSvDate(next.date)}.`) : '';
+    } else {
+      const next = plan.milestones.find(m => m.day >= day);
+      const nextText = next
+        ? ` ${next.day === day ? 'Idag' : shortSvDate(next.date)} · ${next.label.toLowerCase()}.`
+        : '';
       items.push({
         id: `hatch-${h.id}`, kind: 'hatching', tone: next?.day === day ? 'heads-up' : 'calm',
-        title: `Ruvning dag ${day} av ${incubationDays}`,
-        detail: `${eggs}kläckning omkring ${shortSvDate(plan.hatchDate)}.${nextText}`,
+        title: range ? `Ruvning dag ${day}` : `Ruvning dag ${day} av ${duration}`,
+        detail: `${batch} · Beräknad kläckning ${dates}.${nextText}`,
         href, ctaLabel: 'Kläckning', priority: next?.day === day ? 65 : 30,
       });
     }

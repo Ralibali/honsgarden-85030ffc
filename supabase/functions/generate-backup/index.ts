@@ -8,10 +8,15 @@ const corsHeaders = {
 };
 
 const TABLES_BY_USER = [
+  "flocks",
   "hens",
+  "hen_weighings",
   "egg_logs",
   "health_events",
   "breeding_pairs",
+  "hatchings",
+  "hatch_observations",
+  "hatch_weeks",
   "hatch_sessions",
   "hen_photos",
   "feed_records",
@@ -22,6 +27,25 @@ const TABLES_BY_USER = [
   "daily_chores",
   "chore_completions",
 ];
+
+type Photo = {
+  bucket: "hen-photos" | "hatch-journal" | "hen-images";
+  path: string;
+  destination: string;
+};
+
+// Handoffs can carry a previous owner's signed portrait URL. Export only
+// the current account's own object, never the URL, token or remote resource.
+function portraitPath(value: unknown, base: string, owner: string, bird: string) {
+  if (typeof value !== "string") return null;
+  const clean = value.split(/[?#]/, 1)[0];
+  for (const ext of ["jpg", "jpeg", "webp", "png"]) {
+    const path = `${owner}/${bird}.${ext}`;
+    if (clean === path || ["sign", "public"].some(mode =>
+      clean === `${base}/storage/v1/object/${mode}/hen-images/${path}`)) return path;
+  }
+  return null;
+}
 
 function toCsv(rows: any[]): string {
   if (!rows || rows.length === 0) return "\uFEFF";
@@ -109,38 +133,75 @@ Deno.serve(async (req) => {
       dataFolder.file("profil.json", JSON.stringify([profileRow], null, 2));
       dataFolder.file("profil.csv", toCsv([profileRow]));
 
-      const photos: any[] = [];
+      const photos = new Map<string, Photo>();
+      const addPhoto = (photo: Photo) => {
+        const key = photo.bucket + "/" + photo.path;
+        if (!photos.has(key)) photos.set(key, photo);
+      };
+      const birds = new Set<string>();
+      const batches = new Set<string>();
       const reports: any[] = [];
       // All user tables
       for (const table of TABLES_BY_USER) {
         // PostgREST caps each response at 1000 rows; page so large farms get a complete backup.
         const rows: any[] = [];
         for (let from = 0; ; from += 1000) {
-          const page = await admin.from(table).select("*").eq("user_id", user.id).order("id").range(from, from + 999);
-          if (page.error) throw new Error(`Tabellen ${table} kunde inte exporteras`);
-          rows.push(...(page.data ?? []));
-          if (!page.data || page.data.length < 1000) break;
+          const query = admin.from(table).select("*").eq("user_id", user.id);
+          const ordered = table === "hen_weighings"
+            ? query.order("weighed_on").order("hen_id") : query.order("id");
+          const page = await ordered.range(from, from + 999);
+          if (page.error || !page.data) throw new Error(`Tabellen ${table} kunde inte exporteras`);
+          for (const row of page.data) {
+            if (row.user_id !== user.id) throw new Error("Kontot för en post kunde inte verifieras.");
+            if (table === "hens") {
+              birds.add(row.id);
+              const path = portraitPath(row.image_url, supabaseUrl, user.id, row.id);
+              if (path) addPhoto({ bucket: "hen-images", path, destination: "portraits/" + path.split("/")[1] });
+              row.image_url = path;
+            }
+            if (table === "hatchings") batches.add(row.id);
+            // An editor can have uploaded an album photo for another farmer's bird.
+            if (table === "hen_photos" && !birds.has(row.hen_id)) continue;
+            if ((table === "hen_weighings" && !birds.has(row.hen_id)) ||
+                (["hatch_observations", "hatch_weeks"].includes(table) && !batches.has(row.hatch_id))) {
+              throw new Error("Flocken eller kullen ändrades under exporten. Försök igen senare.");
+            }
+            if (table === "hatch_observations" && row.photo_path != null) {
+              const path = `${user.id}/${row.hatch_id}/${row.id}.jpg`;
+              if (row.photo_path !== path) throw new Error("En bildreferens i äggkartan kunde inte verifieras.");
+              addPhoto({ bucket: "hatch-journal", path, destination: `hatch-journal/${row.hatch_id}/${row.id}.jpg` });
+            }
+            if (table === "hen_photos") {
+              const reference = String(row.file_path || row.photo_url || "");
+              const legacyPrefix = `${supabaseUrl}/storage/v1/object/public/hen-photos/`;
+              const path = reference.startsWith(legacyPrefix) ? reference.slice(legacyPrefix.length) : reference;
+              const segments = path.split("/");
+              if (segments[0] !== user.id || segments.length < 2 || segments.length > 3 ||
+                  (segments.length === 3 && segments[1] !== row.hen_id) ||
+                  segments.some(part => !part || part === "." || part === ".." || /[%\\?#]/.test(part))) {
+                throw new Error("En bildreferens kunde inte verifieras");
+              }
+              row.file_path = row.photo_url = path;
+              addPhoto({ bucket: "hen-photos", path, destination: `photos/${row.hen_id}/${row.id}-${segments.at(-1)}` });
+            }
+            rows.push(row);
+          }
+          if (page.data.length < 1000) break;
         }
-        if (table === "hen_photos") photos.push(...rows);
         if (table === "generated_reports") reports.push(...rows.filter(row => row.status === "completed"));
         dataFolder.file(`${table}.json`, JSON.stringify(rows, null, 2));
         dataFolder.file(`${table}.csv`, toCsv(rows));
       }
 
-      // Photos
-      const photosFolder = root.folder("photos")!;
-      for (const photo of photos) {
-        const reference = String(photo.file_path || photo.photo_url || "");
-        const legacyPrefix = `${supabaseUrl}/storage/v1/object/public/hen-photos/`;
-        const path = reference.startsWith(legacyPrefix) ? reference.slice(legacyPrefix.length) : reference;
-        const segments = path.split("/");
-        if (segments[0] !== user.id || segments.some(part => !part || part === "." || part === ".." || /[%\\?#]/.test(part))) {
-          throw new Error("En bildreferens kunde inte verifieras");
+      // Only referenced files. Deleted batches and interrupted uploads are not
+      // part of the backup. Never mark an incomplete archive as complete.
+      for (const { bucket, path, destination } of photos.values()) {
+        const { data: blob, error } = await supaUser.storage.from(bucket).download(path);
+        if (error || !blob || !blob.size) {
+          const kind = bucket === "hatch-journal" ? "äggkartan" : bucket === "hen-images" ? "fågelprofilen" : "fotoalbumet";
+          throw new Error(`En bild från ${kind} saknas eller kunde inte hämtas. Ingen ZIP-fil skapades.`);
         }
-        const { data: blob, error } = await supaUser.storage.from("hen-photos").download(path);
-        if (error || !blob) throw new Error("Ett foto kunde inte exporteras");
-        const filename = segments[segments.length - 1];
-        photosFolder.folder(photo.hen_id)!.file(`${photo.id}-${filename}`, new Uint8Array(await blob.arrayBuffer()));
+        root.file(destination, new Uint8Array(await blob.arrayBuffer()));
       }
 
       const reportsFolder = root.folder("reports")!;
@@ -160,8 +221,13 @@ Användare: ${profileRow?.email ?? user.id}
 
 Innehåll:
 - data/        En .json och .csv per tabell (hönor, ägg, hälsohändelser, m.m.).
-- photos/      Originalfoton grupperade per höna ({hen_id}).
+- photos/      Egna albumfoton per fågel (hen_id).
+- portraits/   Egna profilbilder per fågel (hen_id).
+- hatch-journal/ Bilder från äggkartan per kull (hatch_id) och observation (id).
 - reports/     PDF-rapporter du har genererat.
+
+Bilderna hör till det här kontots fåglar och kullar. Länkar till andra ägares bilder följer inte med.
+Samma bildfil sparas bara en gång. Fotomappar finns endast när de innehåller bilder.
 
 CSV-format:
 - UTF-8 med BOM (öppnas direkt i Excel).

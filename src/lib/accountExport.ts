@@ -113,6 +113,14 @@ const OWN_TABLES = [
     "order": "user_id"
   },
   {
+    "table": "hatch_observations",
+    "order": "id"
+  },
+  {
+    "table": "hatch_weeks",
+    "order": "id"
+  },
+  {
     "table": "hatch_sessions",
     "order": "id"
   },
@@ -135,6 +143,10 @@ const OWN_TABLES = [
   {
     "table": "hen_photos",
     "order": "id"
+  },
+  {
+    "table": "hen_weighings",
+    "order": "weighed_on"
   },
   {
     "table": "hens",
@@ -235,7 +247,10 @@ export async function downloadAccountData() {
   for (const { table, order } of OWN_TABLES) {
     const rows: unknown[] = [];
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await exportClient.from(table).select('*').eq('user_id', user.id).order(order).range(offset, offset + 499);
+      const query = exportClient.from(table).select('*').eq('user_id', user.id).order(order);
+      // A flock can have several weights on one date. Use the full key across pages.
+      const page = table === 'hen_weighings' ? query.order('hen_id') : query;
+      const { data, error } = await page.range(offset, offset + 499);
       if (error) { unavailable.push(table); break; }
       rows.push(...(data ?? []));
       if (!data || data.length < 500) break;

@@ -1,7 +1,7 @@
 // The edge function includes live egg shops and articles. Apply the same URL
 // policy to its response and the checked-in fallback during rolling deployments.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { matchRoute } from '../src/lib/routeInventory.mjs';
+import { matchRoute, STATIC_PUBLIC_ROUTES } from '../src/lib/routeInventory.mjs';
 import { isRobotsDisallowed, parseStarDisallows } from '../src/lib/sitemapPolicy.mjs';
 
 const path = 'public/sitemap.xml';
@@ -29,7 +29,8 @@ xml = xml.replace(/^[ \t]*<url>\s*<loc>([^<]+)<\/loc>[\s\S]*?<\/url>[ \t]*\n?/gm
   paths.add(pathname);
   return block;
 });
-for (const pathname of ['/honsraser/brahma', '/blogg/vad-kostar-en-hona']) {
+for (const pathname of ['/honsraser/brahma', '/blogg/vad-kostar-en-hona',
+  ...STATIC_PUBLIC_ROUTES.filter(path => path === '/verktyg' || path.startsWith('/verktyg/'))]) {
   if (!paths.has(pathname)) {
     xml = xml.replace('</urlset>', '  <url>\n    <loc>' + origin + pathname + '</loc>\n  </url>\n</urlset>');
     paths.add(pathname);

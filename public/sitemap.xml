@@ -1262,4 +1262,34 @@
     <xhtml:link rel="alternate" hreflang="sv" href="https://honsgarden.se/marknad/k/honshus" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://honsgarden.se/marknad/k/honshus" />
   </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/klackningsprotokoll</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/klackningsprocent</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/kostnad-per-kyckling</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/slaktskapskontroll</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/kyckling-vecka-for-vecka</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/honshusritare</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/flockplanerare</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/vad-kostar-hons</loc>
+  </url>
+  <url>
+    <loc>https://honsgarden.se/verktyg/aggregler-vagvisare</loc>
+  </url>
 </urlset>

@@ -58,7 +58,7 @@ export const CAPABILITIES = [
   'advanced_analytics', // avancerad statistik/benchmarks
   'advanced_reminders', // smarta/flervägspåminnelser
   'reports', // smarta rapporter/PDF
-  'hatch_tracking', // kläckningsuppföljning
+  'hatch_tracking', // Fler kullar. Första kullen och påbörjade kullar styrs separat av databasen.
   'seller_features', // Agdas Bod Pro (försäljning, kunder, export)
   'future_native_entitlements', // reserverat för native-köp (IAP)
   'future_beta_features', // reserverat för flaggade betan

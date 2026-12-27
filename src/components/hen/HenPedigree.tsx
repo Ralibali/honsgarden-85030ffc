@@ -12,6 +12,7 @@ import SetParentsDialog from './SetParentsDialog';
 interface Props {
   henId: string;
   henName: string;
+  species: string;
   henBirthDate: string | null;
   motherId: string | null;
   fatherId: string | null;
@@ -34,7 +35,7 @@ interface AncestorRow {
   relation: string;
 }
 
-export default function HenPedigree({ henId, henName, henBirthDate, motherId, fatherId, motherName, fatherName }: Props) {
+export default function HenPedigree({ henId, species, henName, henBirthDate, motherId, fatherId, motherName, fatherName }: Props) {
   const navigate = useNavigate();
   const [editOpen, setEditOpen] = useState(false);
 
@@ -142,6 +143,7 @@ export default function HenPedigree({ henId, henName, henBirthDate, motherId, fa
         open={editOpen}
         onOpenChange={setEditOpen}
         henId={henId}
+        species={species}
         currentMotherId={motherId}
         currentFatherId={fatherId}
         currentMotherName={motherName ?? null}

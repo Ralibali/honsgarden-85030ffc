@@ -71,7 +71,7 @@ export default function EggCalculator() {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Hem', item: 'https://honsgarden.se' },
-        { '@type': 'ListItem', position: 2, name: 'Verktyg', item: 'https://honsgarden.se/verktyg/aggkalkylator' },
+        { '@type': 'ListItem', position: 2, name: 'Verktyg', item: 'https://honsgarden.se/verktyg' },
         { '@type': 'ListItem', position: 3, name: 'Äggkalkylator', item: 'https://honsgarden.se/verktyg/aggkalkylator' },
       ],
     },

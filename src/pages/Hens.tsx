@@ -1,3 +1,6 @@
+import MoveBirds from '@/components/flockExtras/MoveBirds';
+import { SpeciesField } from '@/components/flockExtras/BirdDetails';
+import { speciesLabel, stageLabel } from '@/components/flockExtras/birds';
 import { ShellEgg } from '@/components/eggs/ShellEgg';
 import { HenShellSelect } from '@/components/eggs/ShellColors';
 import { shellColorLabel } from '@/lib/eggColors';
@@ -10,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Plus, Bird, Loader2, Trash2, ChevronRight, Feather, FolderPlus, MoreHorizontal, Search } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,7 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import HenAvatar from '@/components/HenAvatar';
-import { HEN_TYPES, isPullet, isRooster, isLayingHen, henTypeLabel, henTypeEmoji, isPulletReadyToLay } from '@/lib/henHelpers';
+import { isPullet, isRooster, isLayingHen, isPulletReadyToLay } from '@/lib/henHelpers';
 import PageHeader from '@/components/PageHeader';
 import QueryNotice from '@/components/QueryNotice';
 import { useAuth } from '@/hooks/useAuth';
@@ -44,7 +47,7 @@ export default function Hens() {
 
   // Hen dialog
   const [henDialogOpen, setHenDialogOpen] = useState(false);
-  const [henForm, setHenForm] = useState({ name: '', breed: '', color: '', shell_color: '', birth_date: '', notes: '', hen_type: 'hen', flock_id: '' });
+  const [henForm, setHenForm] = useState({ species: 'chicken', name: '', breed: '', color: '', shell_color: '', birth_date: '', notes: '', hen_type: 'hen', flock_id: '' });
   const [henQuantity, setHenQuantity] = useState('1');
 
   // Flock dialog
@@ -121,12 +124,13 @@ export default function Hens() {
       } catch (err) {
         console.warn('[Hens] Kunde inte synka antal hönor till coop_settings efter create:', err);
       }
-      const labelMap: Record<string, string> = { hen: 'Höna tillagd! 🐔', rooster: 'Tupp tillagd! 🐓', pullet: 'Unghöna tillagd! 🐣' };
-      const pluralMap: Record<string, string> = { hen: 'höns', rooster: 'tuppar', pullet: 'unghöns' };
-      toast({ title: created > 1 ? `${created} ${pluralMap[henForm.hen_type] ?? 'djur'} tillagda! 🐔` : labelMap[henForm.hen_type] ?? 'Tillagd!' });
+      const labelMap: Record<string, string> = { hen: 'Höna tillagd! 🐔', rooster: 'Tupp tillagd! 🐓', pullet: 'Unghöna tillagd! 🐣', chick: 'Kyckling tillagd!' };
+      const pluralMap: Record<string, string> = { hen: 'höns', rooster: 'tuppar', pullet: 'unghöns', chick: 'kycklingar' };
+      toast({ title: henForm.species !== 'chicken' ? (created === 1 ? 'Fågel tillagd' : created + ' fåglar tillagda') : created > 1 ? `${created} ${pluralMap[henForm.hen_type] ?? 'djur'} tillagda! 🐔` : labelMap[henForm.hen_type] ?? 'Tillagd!' });
       setHenDialogOpen(false);
       setHenQuantity('1');
       setHenForm({
+        species: 'chicken',
         name: '',
         breed: '',
         color: '', shell_color: '',
@@ -140,9 +144,17 @@ export default function Hens() {
   });
 
   const updateHenMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Parameters<typeof api.updateHen>[1] }) => api.updateHen(id, data),
-    onSuccess: () => {
+    mutationFn: async ({ id, data }: { id: string; data: Parameters<typeof api.updateHen>[1] }) => {
+      const updated = await api.updateHen(id, data);
+      if ((data.hen_type && updated.hen_type !== data.hen_type) || ('flock_id' in data && updated.flock_id !== data.flock_id)) {
+        throw new Error('Fågeln kunde inte uppdateras.');
+      }
+      return updated;
+    },
+    onError: () => toast({ title: 'Kontrollera behörigheten och försök igen.', variant: 'destructive' }),
+    onSuccess: updated => {
       queryClient.invalidateQueries({ queryKey: ['hens'] });
+      queryClient.invalidateQueries({ queryKey: ['hen-profile', updated.id] });
       toast({ title: 'Uppdaterad!' });
     },
   });
@@ -199,9 +211,10 @@ export default function Hens() {
     if (names.length === 0) return;
     createHenMutation.mutate({ names, data: {
       name: names[0],
+      species: henForm.species,
       breed: henForm.breed || null,
       color: henForm.color || null,
-      shell_color: henForm.hen_type==='rooster' ? null : henForm.shell_color || null,
+      shell_color: ['rooster', 'chick'].includes(henForm.hen_type) ? null : henForm.shell_color || null,
       birth_date: henForm.birth_date || null,
       notes: henForm.notes || null,
       hen_type: henForm.hen_type,
@@ -237,16 +250,22 @@ export default function Hens() {
   const displayHens = getDisplayHens();
   const henSearchTerm = henSearch.trim().toLocaleLowerCase('sv-SE');
   const matchingHens = henSearchTerm
-    ? displayHens.filter((h) => [h.name, h.breed, h.color].some((v) => v?.toLocaleLowerCase('sv-SE').includes(henSearchTerm)))
+    ? displayHens.filter((h) => [h.name, h.breed, h.color, speciesLabel(h.species)].some((v) => v?.toLocaleLowerCase('sv-SE').includes(henSearchTerm)))
     : displayHens;
   const shownHens = matchingHens.slice(0, visibleHenCount);
   const roosters = filteredHens.filter(isRooster);
   const pullets = filteredHens.filter(isPullet);
   const layingHens = filteredHens.filter((h) => h.hen_type !== 'chick' && !isRooster(h) && !isPullet(h));
 
-  const getFlockMemberCount = (flockId: string) => filteredHens.filter((h) => h.flock_id === flockId).length;
-
-  const getEmoji = (henType: string) => henTypeEmoji(henType);
+  const mixed = hens.some(bird => bird.species && bird.species !== 'chicken');
+  const chicks = filteredHens.filter(bird => bird.hen_type === 'chick');
+  const counts = [
+    layingHens.length + (mixed ? ' värpande' : ' värphöns'),
+    pullets.length && pullets.length + (mixed ? ' unga honor' : ' unghöns'),
+    chicks.length && chicks.length + (mixed ? ' ungar' : ' kycklingar'),
+    roosters.length + (mixed ? ' hanar' : ' tuppar'),
+    flocks.length + (flocks.length === 1 ? ' flock' : ' flockar'),
+  ].filter(Boolean).join(' · ');
 
   if (hensError || flocksError) return <QueryNotice title="Kunde inte läsa dina hönor och flockar" onRetry={() => { void reloadHens(); void reloadFlocks(); }} />;
 
@@ -266,9 +285,9 @@ export default function Hens() {
       {/* Header */}
       <a className="inline-block text-sm text-primary underline" href="/verktyg/flockplanerare">Mina flockplaner</a>
       <PageHeader
-        title={selectedFlock ? (flocks).find((f) => f.id === selectedFlock)?.name || 'Flock' : 'Mina Hönor'}
+        title={selectedFlock ? (flocks).find((f) => f.id === selectedFlock)?.name || 'Flock' : mixed ? 'Mina fåglar' : 'Mina Hönor'}
         emoji="🐔"
-        subtitle={`${layingHens.length} värphöns${pullets.length > 0 ? ` (+ ${pullets.length} unghöns)` : ''} · ${roosters.length} tuppar · ${(flocks).length} flockar`}
+        subtitle={counts}
         actions={(
           <div className="flex gap-2">
             <Button variant="outline" className="gap-2 rounded-xl" onClick={() => setFlockDialogOpen(true)}>
@@ -309,54 +328,24 @@ export default function Hens() {
           <Dialog open={henDialogOpen} onOpenChange={setHenDialogOpen}>
             <DialogContent className="rounded-2xl">
               <DialogHeader>
-                <DialogTitle className="font-serif text-lg">Lägg till höna eller tupp</DialogTitle>
+                <DialogTitle className="font-serif text-lg">Lägg till fågel</DialogTitle>
+                <DialogDescription>Välj art och typen av fågel. Ange ett större antal för att numrera flera med samma namn.</DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreateHen} className="space-y-4 pt-2">
-                {/* Type selector */}
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setHenForm({ ...henForm, hen_type: 'hen' })}
-                    aria-pressed={henForm.hen_type === 'hen'}
-                    className={`p-3 rounded-xl border-2 text-center transition-all ${
-                      henForm.hen_type === 'hen'
-                        ? 'border-primary bg-primary/8 text-primary'
-                        : 'border-border bg-card text-muted-foreground hover:border-border/80'
-                    }`}
-                  >
-                    <span className="text-2xl block mb-1">🐔</span>
-                    <span className="text-xs font-medium">Värphöna</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHenForm({ ...henForm, hen_type: 'pullet' })}
-                    aria-pressed={henForm.hen_type === 'pullet'}
-                    className={`p-3 rounded-xl border-2 text-center transition-all ${
-                      henForm.hen_type === 'pullet'
-                        ? 'border-primary bg-primary/8 text-primary'
-                        : 'border-border bg-card text-muted-foreground hover:border-border/80'
-                    }`}
-                  >
-                    <span className="text-2xl block mb-1">🐣</span>
-                    <span className="text-xs font-medium">Unghöna</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHenForm({ ...henForm, hen_type: 'rooster' })}
-                    aria-pressed={henForm.hen_type === 'rooster'}
-                    className={`p-3 rounded-xl border-2 text-center transition-all ${
-                      henForm.hen_type === 'rooster'
-                        ? 'border-primary bg-primary/8 text-primary'
-                        : 'border-border bg-card text-muted-foreground hover:border-border/80'
-                    }`}
-                  >
-                    <span className="text-2xl block mb-1">🐓</span>
-                    <span className="text-xs font-medium">Tupp</span>
-                  </button>
+                <SpeciesField value={henForm.species} onChange={species => setHenForm({ ...henForm, species })} />
+                <div className="grid grid-cols-2 gap-2">
+                  {(['hen', 'pullet', 'rooster', 'chick'] as const).map(type => (
+                    <button type="button" key={type}
+                      onClick={() => setHenForm({ ...henForm, hen_type: type })}
+                      aria-pressed={henForm.hen_type === type}
+                      className="rounded-xl border px-2 py-3 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary">
+                      {type === 'hen' && henForm.species === 'chicken' ? 'Värphöna' : stageLabel(type, henForm.species)}
+                    </button>
+                  ))}
                 </div>
-                {henForm.hen_type === 'pullet' && (
-                  <p className="text-[11px] text-muted-foreground/80 -mt-2 leading-relaxed">
-                    Unghöns räknas inte med i ”ägg per höna”-statistiken förrän du markerar dem som värpande.
+                {['pullet', 'chick'].includes(henForm.hen_type) && (
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Ungdjur räknas med i värpstatistiken först när du markerar dem som värpande.
                   </p>
                 )}
 
@@ -387,7 +376,7 @@ export default function Hens() {
                     <Label htmlFor="hen-color">Färg</Label>
                     <Input id="hen-color" className="mt-1.5 rounded-xl" value={henForm.color} onChange={(e) => setHenForm({ ...henForm, color: e.target.value })} placeholder="T.ex. Brun" />
                   </div>
-                {henForm.hen_type !== 'rooster' && <HenShellSelect value={henForm.shell_color} onChange={value=>setHenForm({...henForm,shell_color:value})} />}
+                {!['rooster', 'chick'].includes(henForm.hen_type) && <HenShellSelect value={henForm.shell_color} onChange={value=>setHenForm({...henForm,shell_color:value})} />}
                 </div>
 
                 <div>
@@ -419,7 +408,7 @@ export default function Hens() {
                 {createHenMutation.isError && <p role="alert" className="text-sm text-destructive">{createHenMutation.error.message || 'Kunde inte spara. Försök igen.'}</p>}
                 <Button type="submit" className="w-full rounded-xl h-10" disabled={createHenMutation.isPending || !henForm.name.trim()}>
                   {createHenMutation.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  {batchQuantity > 1 ? `Lägg till ${batchQuantity} st` : `Lägg till ${henTypeLabel(henForm.hen_type).toLowerCase()}`}
+                  {batchQuantity > 1 ? `Lägg till ${batchQuantity} st` : `Lägg till ${stageLabel(henForm.hen_type, henForm.species).toLowerCase()}`}
                 </Button>
               </form>
             </DialogContent>
@@ -474,8 +463,6 @@ export default function Hens() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 stagger-children">
             {(flocks).map((flock) => {
               const flockHens = filteredHens.filter((h) => h.flock_id === flock.id);
-              const flockRoosters = flockHens.filter((h) => h.hen_type === 'rooster').length;
-              const flockHensCount = flockHens.filter((h) => h.hen_type !== 'rooster').length;
 
               return (
                 <Card
@@ -495,7 +482,7 @@ export default function Hens() {
                         <div className="min-w-0">
                           <h3 className="font-serif text-sm text-foreground truncate">{flock.name}</h3>
                           <p className="text-[11px] text-muted-foreground">
-                            {flockHensCount} hönor{flockRoosters > 0 ? ` · ${flockRoosters} tuppar` : ''}
+                            {flockHens.length} {flockHens.length === 1 ? 'fågel' : 'fåglar'}
                           </p>
                         </div>
                       </div>
@@ -527,7 +514,7 @@ export default function Hens() {
               size="sm"
               className="rounded-xl text-xs text-destructive/70 hover:text-destructive hover:bg-destructive/8 ml-auto"
               onClick={() => {
-                if (confirm('Ta bort denna flock? Hönorna och tupparna behålls.')) {
+                if (confirm('Ta bort denna flock? Fåglarna behålls.')) {
                   // hens.flock_id is ON DELETE SET NULL, so members (also inactive ones) are unassigned by the database.
                   deleteFlockMutation.mutate(selectedFlock);
                 }
@@ -550,9 +537,9 @@ export default function Hens() {
                     Lägg till i flocken
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <select aria-label="Välj höna att lägga till" value={otherHens.some(h => h.id === assignHen) ? assignHen : ''} onChange={e => setAssignHen(e.target.value)}
+                    <select aria-label="Välj fågel att lägga till" value={otherHens.some(h => h.id === assignHen) ? assignHen : ''} onChange={e => setAssignHen(e.target.value)}
                       className="min-w-0 max-w-full rounded-lg border bg-background p-2 text-sm">
-                      <option value="">Välj höna…</option>
+                      <option value="">Välj fågel…</option>
                       {otherHens.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
                     </select>
                     <Button size="sm" disabled={!otherHens.some(h => h.id === assignHen) || updateHenMutation.isPending}
@@ -569,11 +556,11 @@ export default function Hens() {
       {!selectedFlock && (
         <>
           <Tabs value={tab} onValueChange={setTab}>
-            <TabsList className="rounded-xl">
+            <TabsList className="w-full h-auto rounded-xl grid grid-cols-2 sm:grid-cols-4 [&>button]:min-h-10">
               <TabsTrigger value="alla" className="rounded-lg text-xs">Alla ({filteredHens.length})</TabsTrigger>
               <TabsTrigger value="utan" className="rounded-lg text-xs">Utan flock ({filteredHens.filter((h) => !h.flock_id).length})</TabsTrigger>
-              <TabsTrigger value="unghons" className="rounded-lg text-xs">Unghöns ({pullets.length})</TabsTrigger>
-              <TabsTrigger value="tuppar" className="rounded-lg text-xs">Tuppar ({roosters.length})</TabsTrigger>
+              <TabsTrigger value="unghons" className="rounded-lg text-xs">{mixed ? 'Unga honor' : 'Unghöns'} ({pullets.length})</TabsTrigger>
+              <TabsTrigger value="tuppar" className="rounded-lg text-xs">{mixed ? 'Hanar' : 'Tuppar'} ({roosters.length})</TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -587,9 +574,11 @@ export default function Hens() {
       {(hens.length > 12 || henSearch) && (
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input type="search" value={henSearch} onChange={(e) => { setHenSearch(e.target.value); setVisibleHenCount(HEN_PAGE_SIZE); }} placeholder="Sök på namn, ras eller färg" aria-label="Sök bland hönorna" className="rounded-xl pl-9" />
+          <Input type="search" value={henSearch} onChange={(e) => { setHenSearch(e.target.value); setVisibleHenCount(HEN_PAGE_SIZE); }} placeholder="Sök på namn, art, ras eller färg" aria-label="Sök bland hönorna" className="rounded-xl pl-9" />
         </div>
       )}
+
+      <MoveBirds birds={matchingHens} flocks={flocks} />
 
       {/* Hen/Rooster cards */}
       <div className="flock-hen-list grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -607,12 +596,14 @@ export default function Hens() {
                     <h3 className="font-serif text-xl leading-tight text-foreground [overflow-wrap:anywhere] group-hover:underline group-focus-visible:underline">
                       {hen.name}
                     </h3>
-                    {hen.breed && <p className="text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">{hen.breed}</p>}
+                    {(hen.breed || (hen.species && hen.species !== 'chicken')) && (
+                      <p className="text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">
+                        {[hen.species && hen.species !== 'chicken' && speciesLabel(hen.species), hen.breed].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
                     {(isRooster(hen) || isPullet(hen) || hen.hen_type === 'chick' || !hen.is_active) && (
                       <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
-                        {isRooster(hen) && <span>Tupp</span>}
-                        {isPullet(hen) && <span>Unghöna</span>}
-                        {hen.hen_type === 'chick' && <span>Kyckling</span>}
+                        {hen.hen_type !== 'hen' && <span>{stageLabel(hen.hen_type, hen.species)}</span>}
                         {!hen.is_active && <span>Inaktiv</span>}
                       </div>
                     )}
@@ -630,12 +621,12 @@ export default function Hens() {
                         className="min-h-11"
                         disabled={updateHenMutation.isPending}
                         onSelect={() => {
-                          if (confirm(`Markera ${hen.name} som unghöna igen? Hon räknas då inte med i värp-statistiken förrän du markerar henne som värpande på nytt.`)) {
+                          if (confirm(`Markera ${hen.name} som ${stageLabel('pullet', hen.species).toLowerCase()} igen? Hon räknas då inte med i värp-statistiken förrän du markerar henne som värpande på nytt.`)) {
                             updateHenMutation.mutate({ id: hen.id, data: { hen_type: 'pullet' } });
                           }
                         }}
                       >
-                        Markera som unghöna igen
+                        Markera som {stageLabel('pullet', hen.species).toLowerCase()} igen
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
@@ -651,24 +642,23 @@ export default function Hens() {
                 </DropdownMenu>
               </div>
 
-              <Select
+              <select
+                aria-label={`Flock för ${hen.name}`}
+                className="relative z-10 min-h-11 w-full min-w-0 rounded-lg border border-border/60 bg-background px-3 text-base sm:text-sm"
                 value={hen.flock_id || 'none'}
                 disabled={updateHenMutation.isPending}
-                onValueChange={(v) => {
+                onChange={(event) => {
+                  const v = event.target.value;
                   const destination = flocks.find(f => f.id === v)?.name;
                   const prompt = destination ? `Flytta ${hen.name} till ${destination}?` : `Ta bort ${hen.name} ur flocken?`;
                   if (!window.confirm(prompt)) return;
                   updateHenMutation.mutate({ id: hen.id, data: { flock_id: v === 'none' ? null : v } });
                 }}
               >
-                <SelectTrigger aria-label={`Flock för ${hen.name}`} className="relative z-10 min-h-11 rounded-lg border-border/60 text-sm">
-                  <SelectValue placeholder="Ingen flock" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Ingen flock</SelectItem>
-                  {flocks.map((f) => <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+                <option value="none">Ingen flock</option>
+                {flocks.filter(f => f.user_id === hen.user_id || f.id === hen.flock_id)
+                  .map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
 
               {(hen.shell_color || hen.color || hen.birth_date) && (
                 <dl className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border/50 pt-3 text-sm leading-snug">
@@ -697,7 +687,7 @@ export default function Hens() {
 
               {hen.hen_type === 'chick' && (
                 <div className="flex flex-wrap gap-2" role="group" aria-label={`Ändra typ för ${hen.name}`}>
-                  {[['pullet', 'Unghöna'], ['rooster', 'Tupp']].map(([type, label]) => (
+                  {['pullet', 'rooster'].map(type => (
                     <Button
                       key={type}
                       size="sm"
@@ -706,14 +696,14 @@ export default function Hens() {
                       disabled={updateHenMutation.isPending}
                       onClick={() => updateHenMutation.mutate({ id: hen.id, data: { hen_type: type } })}
                     >
-                      {label}
+                      {stageLabel(type, hen.species)}
                     </Button>
                   ))}
                 </div>
               )}
               {isPullet(hen) && (
                 <div className="space-y-2 border-t border-border/50 pt-3">
-                  {isPulletReadyToLay(hen) && (
+                  {(!hen.species || hen.species === 'chicken') && isPulletReadyToLay(hen) && (
                     <p className="text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">{hen.name} har fyllt 18 veckor. Har hon börjat värpa?</p>
                   )}
                   <Button
@@ -742,7 +732,7 @@ export default function Hens() {
       )}
 
       {henSearchTerm && matchingHens.length === 0 && (
-        <p className="text-center text-sm text-muted-foreground">Ingen höna matchar ”{henSearch.trim()}”.</p>
+        <p className="text-center text-sm text-muted-foreground">{mixed ? 'Ingen fågel' : 'Ingen höna'} matchar ”{henSearch.trim()}”.</p>
       )}
 
       {/* Empty state */}

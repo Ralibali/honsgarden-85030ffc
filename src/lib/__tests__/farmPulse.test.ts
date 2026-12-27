@@ -72,6 +72,28 @@ describe('buildFarmPulse – kläckning', () => {
     expect(after.title).toBe('Hur gick kläckningen?');
   });
 
+  it('väntar till efter hela kläckperioden för gås innan resultat efterfrågas', () => {
+    const goose = { ...hatch('2026-05-17'), species: 'goose', expected_hatch_date: '2026-06-14' };
+    const pulse = (todayIso: string) => buildFarmPulse({ season: 'summer', todayIso, hatchings: [goose] });
+    expect(pulse('2026-06-13')[0].title).toContain('Kläckperioden börjar om 1 dag');
+    expect(pulse(TODAY)[0]).toMatchObject({ title: 'Inom beräknad kläckperiod', tone: 'celebrate' });
+    expect(pulse('2026-06-20')[0].detail).toContain('Gås');
+    expect(pulse('2026-06-21')[0].title).toBe('Hur gick kläckningen?');
+    expect(pulse('2026-06-28')).toEqual([]);
+  });
+
+  it('använder artens tid utan hönsspecifika milstolpar och respekterar tidigare datumsättning', () => {
+    const quail = { ...hatch('2026-06-10'), species: 'quail' };
+    const [item] = buildFarmPulse({ todayIso: TODAY, season: 'summer', hatchings: [quail] });
+    expect(item.title).toBe('Ruvning dag 5 av 17');
+    expect(item.detail).not.toContain('lysning');
+    const custom = { ...quail, expected_hatch_date: '2026-07-01' };
+    const [manual] = buildFarmPulse({ todayIso: TODAY, season: 'summer', hatchings: [custom] });
+    expect(manual.title).toBe('Ruvning dag 5 av 21');
+    expect(manual.detail).not.toContain('lysning');
+    expect(buildFarmPulse({ todayIso: TODAY, season: 'summer', hatchings: [{ ...custom, outcome_date: TODAY }] })).toEqual([]);
+  });
+
   it('ignorerar avslutade kläckningar', () => {
     expect(buildFarmPulse({ todayIso: TODAY, season: 'summer', hatchings: [hatch('2026-06-10', 'completed')] })).toEqual([]);
   });

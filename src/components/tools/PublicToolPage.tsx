@@ -1,5 +1,5 @@
-import React, { lazy, Suspense, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect, useMemo } from 'react';
+import { Link, useNavigationType } from 'react-router-dom';
 import { useSeo } from '@/hooks/useSeo';
 import LandingNavbar from '@/components/LandingNavbar';
 import { Button } from '@/components/ui/button';
@@ -65,6 +65,11 @@ export default function PublicToolPage({
   related,
   afterTool,
 }: PublicToolPageProps) {
+  const navigationType = useNavigationType();
+  useEffect(() => {
+    if (navigationType === 'PUSH') window.scrollTo(0, 0);
+  }, [navigationType, path]);
+
   const jsonLd = useMemo(() => [
     {
       '@type': 'WebApplication',
@@ -88,7 +93,7 @@ export default function PublicToolPage({
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Hönsgården', item: 'https://honsgarden.se/' },
-        { '@type': 'ListItem', position: 2, name: 'Verktyg', item: 'https://honsgarden.se/verktyg/aggkalkylator' },
+        { '@type': 'ListItem', position: 2, name: 'Verktyg', item: 'https://honsgarden.se/verktyg' },
         { '@type': 'ListItem', position: 3, name: h1, item: `https://honsgarden.se${path}` },
       ],
     },
@@ -100,12 +105,12 @@ export default function PublicToolPage({
     <div className="min-h-dvh bg-background flex flex-col" data-tool={tool}>
       <LandingNavbar />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1 pt-16">
         <nav aria-label="Brödsmulor" className="container max-w-4xl mx-auto px-5 sm:px-6 pt-6 text-xs text-muted-foreground">
           <ol className="flex items-center gap-1.5 flex-wrap">
             <li><Link to="/" className="hover:text-foreground">Hönsgården</Link></li>
             <li aria-hidden="true">/</li>
-            <li><Link to="/verktyg/aggkalkylator" className="hover:text-foreground">Verktyg</Link></li>
+            <li><Link to="/verktyg" className="hover:text-foreground">Verktyg</Link></li>
             <li aria-hidden="true">/</li>
             <li className="text-foreground" aria-current="page">{h1}</li>
           </ol>
@@ -116,7 +121,7 @@ export default function PublicToolPage({
             <Badge className="mb-4 bg-primary/10 text-primary border-primary/20 inline-flex items-center gap-1.5">
               <Wrench className="h-3 w-3" /> {eyebrow}
             </Badge>
-            <h1 className="font-serif text-3xl sm:text-5xl text-foreground leading-[1.1] mb-4 tracking-tight">
+            <h1 className="font-serif text-[clamp(1.55rem,8vw,2rem)] sm:text-5xl text-foreground leading-[1.1] mb-4 tracking-tight">
               {h1}
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl">
@@ -182,7 +187,7 @@ export default function PublicToolPage({
                 Följ kläckningen dag för dag i appen
               </h2>
               <p className="text-sm text-muted-foreground max-w-md mx-auto mb-5">
-                Hönsgårdens kläckningskalender håller koll på datum, påminner om lysning och loggar resultatet – gratis.
+                Följ din första kull gratis hela vägen till kläckningen. För fler kullar och fördjupad statistik behöver du Plus.
               </p>
               <Button asChild size="lg" className="rounded-xl gap-2">
                 <Link to={`/login?mode=register&source=tool&tool=${tool}`}>

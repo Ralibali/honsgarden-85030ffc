@@ -1,4 +1,5 @@
 import aboutSv from '../src/i18n/locales/sv/about.json' with { type: 'json' };
+import { hatchToolPages } from '../src/data/hatchTools.mjs';
 import { publicEggSaleTitle, publicEggSaleDescription } from '../src/lib/publicEggSaleMetadata.mjs';
 import { BRAND_DESCRIPTION } from '../src/data/brandDescription.mjs';
 import { SEO_LANDING_PAGES } from '../src/data/seoLandingPages.mjs';
@@ -368,7 +369,7 @@ const STATIC_PAGES = [
   { path: '/verktyg/flockplanerare', route: 'verktyg/flockplanerare', title: 'Planera din första hönsflock | Hönsgården', description: 'Jämför raser, räkna på startbudgeten och spara din första flock.', ogImage: '/og-image.jpg', priority: '0.8', changefreq: 'monthly' },
   { path: '/verktyg/honshusritare', route: 'verktyg/honshusritare', title: 'Rita ditt hönshus | Hönsgården', description: 'Planera hönshuset skalenligt och beräkna golvyta, väggyta och inredning.', ogImage: '/blog-images/chicken-coop.jpg', priority: '0.8', changefreq: 'monthly' },
   { path: '/verktyg/vad-kostar-hons', route: 'verktyg/vad-kostar-hons', title: 'Vad kostar det att skaffa höns? Räkna ut startkostnaden | Hönsgården', description: 'Vad kostar höns, hönshus, stängsel och foder? Räkna ut din startkostnad och den årliga driften på en minut. Gratis kalkylator, inget konto krävs.', ogImage: '/blog-images/chicken-coop.jpg', priority: '0.85', changefreq: 'monthly' },
-  { path: '/verktyg/klackningskalkylator', route: 'verktyg/klackningskalkylator', title: 'Kläckningskalkylator – när kläcks äggen? | Hönsgården', description: 'Räkna ut kläckdatum för hönsägg. Ange när ruvningen startade och få datum för lysning, sista vändningsdagen och beräknad kläckdag. Gratis verktyg utan konto.', ogImage: '/blog-images/baby-chicks.jpg', priority: '0.85', changefreq: 'monthly' },
+  ...hatchToolPages,
   { path: '/karta', route: 'karta', title: 'Hönskarta – hitta säljare av färska ägg nära dig | Hönsgården', description: 'Interaktiv karta över svenska hönsägare som säljer färska ägg. Hitta säljare i din närhet, se öppettider och boka direkt.', ogImage: '/og-image.jpg', priority: '0.85', changefreq: 'weekly' },
   { path: '/marknad', route: 'marknad', title: 'Marknad för höns, ägg och tillbehör | Hönsgården', description: 'Köp och sälj höns, tuppar, kläckägg och tillbehör mellan svenska hönsägare. Enkla annonser, direkt kontakt.', ogImage: '/og-image.jpg', priority: '0.85', changefreq: 'daily' },
   { path: '/salja-agg', route: 'salja-agg', title: 'Sälja ägg lokalt med Swish – gratis säljsida | Hönsgården', description: 'Skapa en säljsida för ägg från egna höns. Visa pris, lager och hämtinfo, ta emot bokningar och följ betalning och hämtning i Agdas äggbod.', ogImage: '/og-image.jpg', priority: '0.9', changefreq: 'weekly' },
