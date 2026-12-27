@@ -43,7 +43,7 @@ export interface LongformPage {
 }
 
 const standardRelated = [
-  { href: '/blogg/bast-honsras-sverige', label: 'Bästa hönsrasen för nybörjare i Sverige' },
+  { href: '/blogg/bast-honsras-sverige', label: 'Bästa hönsraserna i Sverige – 12 raser jämförda' },
   { href: '/blogg/skaffa-hons-nyborjare', label: 'Skaffa höns – nybörjarguide' },
   { href: '/blogg/foder-till-hons-guide', label: 'Foder till höns – komplett guide' },
   { href: '/honskalender', label: 'Hönskalender och rutiner' },

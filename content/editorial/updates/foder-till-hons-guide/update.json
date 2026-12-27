@@ -2,33 +2,33 @@
   "schema_version": 1,
   "site": "honsgarden",
   "slug": "foder-till-hons-guide",
-  "previous_sha256": "2df9975f7763b36fb6e1e7a9c4d908818bb5dc18dc75d1d7773f1c2039852135",
-  "exported_at": "2026-11-29T23:59:17.963663+00:00",
-  "reason": "Besvarar sökfrågorna om foder, kontrollerad dagsmängd och banan. Lägger till 20 livsmedel och kalkylatorn före befintlig artikel.",
+  "previous_sha256": "8acd4807e01a07d446f9e3387496ca42e6f2db0bf0545ea039ffb4e0f673e5da",
+  "exported_at": "2026-12-27T23:51:31.740934+00:00",
   "author": "Hönsgården",
-  "reviewed_by": "Codex",
-  "quality_checked_at": "2026-11-29T23:59:17.963663+00:00",
+  "quality_checked_at": "2026-12-27T23:51:31.740934+00:00",
+  "kind": "correction",
+  "reason": "Åtta livsmedel som besökare söker efter saknades i tabellen: päron, kiwi, granatäpple, russin, paprika, solrosfrön, potatis och pepparkakor. Länk till appsidan.",
   "source_urls": [
     "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/skotsel-och-stallmiljo",
     "https://www.lantmannenlantbrukmaskin.se/foder/pullfor4/bulk-faq/",
     "https://chickens.org/wp-content/uploads/2022/06/Nutrition-Guide-for-Chickens_Chickensorg_2021.pdf"
   ],
   "previous": {
-    "excerpt": "Så väljer och förvarar du foder, håller koll på vatten och räknar på kostnaden. Särskilt om matavfall från hushållskök och vad du kan säga till hönsvakten.",
-    "meta_description": "Välj foder till din flock, läs säckens märkning och räkna på kostnaden. Så gäller reglerna för matavfall från hushållskök när du har höns.",
-    "meta_title": "Vad ska höns äta? Foder och regler för matavfall | Hönsgården",
+    "title": "Vad äter höns? Foder, mängd per dag och vad de inte får äta",
+    "meta_title": "Vad äter höns? Foder, mängd per dag och vad de inte får äta",
+    "meta_description": "En värphöna äter cirka 110–120 gram foder om dagen. Se vilka 20 livsmedel höns får äta, vad som gäller för banan och matrester och räkna på din flock.",
+    "excerpt": "En värphöna äter omkring 110–120 gram foder per dag. Här hittar du svaret för 20 livsmedel och kan räkna på mängden för din egen flock.",
     "tags": [
       "foder",
       "näring",
       "hönsmat",
       "foderkostnad",
       "snäckskal"
-    ],
-    "title": "Vad ska höns äta? Foder, vatten och matavfall"
+    ]
   },
   "next": {
-    "excerpt": "En värphöna äter omkring 110–120 gram foder per dag. Här hittar du svaret för 20 livsmedel och kan räkna på mängden för din egen flock.",
-    "meta_description": "En värphöna äter cirka 110–120 gram foder om dagen. Se vilka 20 livsmedel höns får äta, vad som gäller för banan och matrester och räkna på din flock.",
+    "excerpt": "En värphöna äter omkring 110–120 gram foder per dag. Här hittar du svaret för 28 livsmedel och kan räkna på mängden för din egen flock.",
+    "meta_description": "En värphöna äter cirka 110–120 gram foder om dagen. Se vilka 28 livsmedel höns får äta, vad som gäller för banan och matrester och räkna på din flock.",
     "meta_title": "Vad äter höns? Foder, mängd per dag och vad de inte får äta",
     "tags": [
       "foder",

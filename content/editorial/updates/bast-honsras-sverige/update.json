@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "bast-honsras-sverige",
+  "previous_sha256": "28b894956a1114817466cd118e8fc4dfabda4df13b0f7b99b21a08796a4e5921",
+  "exported_at": "2026-12-27T23:51:31.740934+00:00",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-27T23:51:31.740934+00:00",
+  "reason": "Visningarna föll från cirka 850 till 180 i veckan när titeln den 30 november smalnades av till nybörjare. Titeln och texten svarar nu åter på hönsraser i Sverige, med tabellen först och uppgifter utan källa borttagna.",
+  "source_urls": [
+    "https://stud.epsilon.slu.se/9375/",
+    "https://en.nordensark.se/animals/native-breeds/the-swedish-black-hen/",
+    "https://www.hyline.com/filesimages/Hy-Line-Products/Hy-Line-Product-PDFs/Brown/Brown%20Alt/BRN%20ALT%20COM%20ENG.pdf",
+    "https://kulturhons.se/produkt/silverudds-bla/"
+  ],
+  "previous": {
+    "title": "Bästa hönsrasen för nybörjare i Sverige – 12 raser jämförda",
+    "meta_title": "Bästa hönsrasen för nybörjare i Sverige – 12 raser jämförda",
+    "meta_description": "Vilken höna passar din första flock? Jämför tolv raser för svenska förhållanden utifrån temperament, ägg, utrymme och skötsel.",
+    "tags": [
+      "hönsras",
+      "bäst höns sverige",
+      "hedemora",
+      "bovans",
+      "värphöns",
+      "lanthöns"
+    ]
+  },
+  "next": {
+    "title": "Bästa hönsraserna i Sverige – 12 raser jämförda",
+    "meta_title": "Bästa hönsraserna i Sverige – 12 raser jämförda",
+    "meta_description": "Jämför 12 hönsraser i Sverige i en tabell: ägg per år, äggfärg och vikt. Se vilka som värper mest, tål kyla och passar nybörjare.",
+    "excerpt": "Vilken hönsras passar dig? Jämför tolv raser och hybrider i en tabell med ägg per år, äggfärg och vikt, från svenska lantraser till värphybrider.",
+    "tags": [
+      "hönsraser",
+      "svenska hönsraser",
+      "svenska lantraser",
+      "värphöns",
+      "hedemora",
+      "sussex"
+    ]
+  }
+}
