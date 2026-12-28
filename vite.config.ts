@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { receiptOcrAssets } from "./scripts/ocr-assets";
@@ -52,6 +53,20 @@ function preloadLogin(): Plugin {
   };
 }
 
+/** Typsnittsreglerna läggs i sidan, så att webbläsaren slipper vänta på en egen CSS-fil. */
+function inlineSiteFonts(): Plugin {
+  const link = '<link rel="stylesheet" href="/fonts/site-fonts.css" />';
+  return {
+    name: "inline-site-fonts",
+    apply: "build",
+    transformIndexHtml(html) {
+      if (!html.includes(link)) throw new Error("inline-site-fonts: hittar inte länken till typsnitten");
+      const css = readFileSync("public/fonts/site-fonts.css", "utf8").replace(/\/\*.*?\*\//gs, "").replace(/\s+/g, " ").trim();
+      return html.replace(link, `<style>${css}</style>`);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const fileEnv = loadEnv(mode, process.cwd(), "");
   const env: Record<string, string> = {
@@ -87,6 +102,7 @@ export default defineConfig(({ mode }) => {
       react(),
       receiptOcrAssets(),
       preloadLogin(),
+      inlineSiteFonts(),
       { name: "owned-editorial-prerender", apply: "build" as const, enforce: "post" as const, closeBundle() {
         execFileSync(process.execPath, ["scripts/prerender-blog-posts.mjs"], { cwd: process.cwd(), stdio: "inherit" });
       } },

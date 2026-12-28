@@ -59,7 +59,7 @@ export default function CookieConsent() {
         </div>
         <p className="text-sm leading-snug text-muted-foreground">
           Vi använder nödvändiga cookies. Du väljer om vi också får mäta besök och annonser.{' '}
-          <a href="/integritet" className="text-foreground underline underline-offset-2">Läs mer</a>
+          <a href="/integritet" className="text-foreground underline underline-offset-2">Integritetspolicy</a>
         </p>
         <div id="cookie-options" hidden={!showOptions} className="mt-3 border-y border-border py-1">
           <label className="flex min-h-11 items-center gap-3 text-sm text-foreground">

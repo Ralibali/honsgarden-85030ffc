@@ -507,6 +507,13 @@ ${about ? `<p class="leading-relaxed mb-6">${escapeHtml(about)}</p>` : ''}
 // Labels, titles and the post → category mapping live in blogCategories.mjs.
 const CATEGORY_META = BLOG_CATEGORY_META;
 
+// Startsidan är färdig i HTML. På mobilnät ska gårdsbilden hämtas före skripten.
+function photoBeforeScripts(html) {
+  return html
+    .replace(/<link rel="modulepreload" /g, '<link rel="modulepreload" fetchpriority="low" ')
+    .replace(/<script type="module" /g, '<script type="module" fetchpriority="low" ');
+}
+
 export function buildStaticPage(template, page, { posts = [], calculatorHtml = '', hatchCalendarHtml = '', publicPages = {}, landingNavigation = null, homeNavigation = landingNavigation, homeIntroduction = '', homeFaqs = [] } = {}) {
   const landing = SEO_LANDING_PAGES[page.route];
   if (landing) page = { ...page, title: landing.title, description: landing.description };
@@ -535,7 +542,7 @@ export function buildStaticPage(template, page, { posts = [], calculatorHtml = '
     const body = homeNavigation
       ? homeBody.replace(/<main\b[\s\S]*<\/main>/, (main) => homeNavigation.navbar + main + homeNavigation.footer)
       : homeBody;
-    return injectTopicBody(withHead, body);
+    return injectTopicBody(photoBeforeScripts(withHead), body);
   }
   if (publicPages[page.path]) {
     return injectTopicBody(withHead, publicPages[page.path]);

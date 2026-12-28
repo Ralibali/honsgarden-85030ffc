@@ -33,6 +33,13 @@ Baslinje för bästa-guiden: 26 klick, 1 211 visningar, position 9,7. Jämför 2
 - **Priserna i tabellen** är lästa 2026-12-28. Läs om dem före våren.
 - Jämför 28 dagar efter att Google har läst om sidan.
 
+## Startsidans hastighet 2026-12-28
+
+- **Utgångsläge** (PageSpeed Insights, mobil, 16:27): riktiga besökare får vänta 2,9 s på det största innehållet (LCP). Gränsen är 2,5 s. Labbvärden: prestanda 95, SEO 92.
+- **Ändring:** gårdsbilden för mobil 193 → 76–91 kB, skripten hämtas efter bilden, typsnittsreglerna ligger i sidan och fem "Läs mer" har fått tydlig text.
+- **Eget labb, långsamt nät:** bilden hämtad efter 1,9 s mot 3,8 s före. SEO 100.
+- Besökarnas siffra i PageSpeed bygger på 28 dagar. Jämför den tidigast 2027-01-25.
+
 ## Projektregister
 
 | Uppgift | Värde | Status |

@@ -45,7 +45,7 @@ export default function LandingHomeContent() {
             </div>
             <div className="feature-row-copy">
               <p>{description}</p>
-              <a href={href} className="yard-demo-link" aria-label={'Läs om ' + title.toLocaleLowerCase('sv-SE')}>Läs mer <ArrowRight size={16} aria-hidden="true" /></a>
+              <a href={href} className="yard-demo-link">Läs om {title === 'Agdas äggbod' ? title : title.toLocaleLowerCase('sv-SE')} <ArrowRight size={16} aria-hidden="true" /></a>
             </div>
           </article>)}
         </div>
