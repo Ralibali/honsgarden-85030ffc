@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "honsraser-for-agglaggeri-sverige",
+  "kind": "correction",
+  "previous_sha256": "4d8ee106eaf7dc2f819c459257c7a3cef9c66cfef55ae72536d539fd49e487e2",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
+  "previous": {
+    "title": "Bästa hönsraserna för äggläggning i Sverige 2026",
+    "meta_title": "Bästa Hönsraserna för Ägg i Sverige 2026 | Hönsgården",
+    "meta_description": "Vilken hönsras lägger flest ägg i Sverige? Vi jämför de populäraste raserna för hobbyhönsägare – Leghorn, Bovan, Australorp och mer.",
+    "tags": [
+      "hönsraser",
+      "äggläggning",
+      "nybörjare",
+      "jämförelse"
+    ]
+  },
+  "next": {
+    "title": "Bästa hönsraserna för äggläggning i Sverige 2026",
+    "meta_title": "Bästa Hönsraserna för Ägg i Sverige 2026 | Hönsgården",
+    "meta_description": "Vilken hönsras lägger flest ägg i Sverige? Vi jämför de populäraste raserna för hobbyhönsägare – Leghorn, Bovan, Australorp och mer.",
+    "tags": [
+      "hönsraser",
+      "äggläggning",
+      "nybörjare",
+      "jämförelse"
+    ],
+    "excerpt": "En komplett jämförelse av de bästa hönsraserna för äggläggning i Sverige – med tips för nybörjare och erfarna."
+  }
+}

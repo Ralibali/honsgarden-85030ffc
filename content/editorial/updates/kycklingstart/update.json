@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "kycklingstart",
+  "kind": "correction",
+  "previous_sha256": "b8dcaccea94c6bd9c34cefd64478f59e4a682ea1cd39c127638fbf6f6b48aee9",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
+  "previous": {
+    "title": "Kycklingstart – från dagsgamla kycklingar till flytt ut i flocken",
+    "meta_title": "Kycklingstart – från dagsgamla kycklingar till flytt ut i flocken",
+    "meta_description": "Checklista inför kycklingstart: värmekälla och temperatur vecka för vecka, startfoder, vatten, strö och utrymme – och när kycklingarna kan flytta ut.",
+    "tags": [
+      "kycklingstart",
+      "kycklingar",
+      "värmelampa kycklingar",
+      "startfoder",
+      "dagsgamla kycklingar",
+      "kycklinglåda"
+    ]
+  },
+  "next": {
+    "title": "Kycklingstart – från dagsgamla kycklingar till flytt ut i flocken",
+    "meta_title": "Kycklingstart – från dagsgamla kycklingar till flytt ut i flocken",
+    "meta_description": "Checklista inför kycklingstart: värmekälla och temperatur vecka för vecka, startfoder, vatten, strö och utrymme – och när kycklingarna kan flytta ut.",
+    "tags": [
+      "kycklingstart",
+      "kycklingar",
+      "värmelampa kycklingar",
+      "startfoder",
+      "dagsgamla kycklingar",
+      "kycklinglåda"
+    ],
+    "excerpt": "Checklista inför kycklingstart: värmekälla och temperatur vecka för vecka, startfoder, vatten, strö och utrymme – och när kycklingarna kan flytta ut."
+  }
+}

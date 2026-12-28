@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "kopa-begagnat-honshus",
+  "kind": "correction",
+  "previous_sha256": "3184c0172c41f3eef3e59359afbead12f2cb2b539395f92df91290c5177a2478",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
+  "previous": {
+    "title": "Köpa begagnat hönshus: kontrollera innan du betalar och flyttar det",
+    "meta_title": "Köpa begagnat hönshus: kontrollera innan du betalar och flyttar det",
+    "meta_description": "Köp ett begagnat hönshus med koll på skick, rengöring, transport och totalkostnad. Använd checklistan innan du betalar.",
+    "tags": [
+      "hönshus",
+      "begagnat",
+      "köpguide"
+    ]
+  },
+  "next": {
+    "title": "Köpa begagnat hönshus: kontrollera innan du betalar och flyttar det",
+    "meta_title": "Köpa begagnat hönshus: kontrollera innan du betalar och flyttar det",
+    "meta_description": "Köp ett begagnat hönshus med koll på skick, rengöring, transport och totalkostnad. Använd checklistan innan du betalar.",
+    "tags": [
+      "hönshus",
+      "begagnat",
+      "köpguide"
+    ],
+    "excerpt": "Köp ett begagnat hönshus med koll på skick, rengöring, transport och totalkostnad. Använd checklistan innan du betalar."
+  }
+}

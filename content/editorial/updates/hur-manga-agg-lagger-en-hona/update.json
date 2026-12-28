@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "hur-manga-agg-lagger-en-hona",
+  "kind": "correction",
+  "previous_sha256": "ca789f1537e6b6132f7dc02d73a881cf2a4da54fb537b602e68ae4e1fbf35857",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
+  "previous": {
+    "title": "Hur många ägg lägger en höna per dag? Allt om äggproduktion hos höns",
+    "meta_title": "Hur många ägg lägger en höna per dag? Allt om äggproduktion hos höns",
+    "meta_description": "Hur många ägg lägger en höna egentligen? Lär dig vad som påverkar äggproduktionen och hur du maximerar antalet ägg med rätt skötsel och foder.",
+    "tags": [
+      "äggproduktion höns",
+      "hur många ägg lägger en höna",
+      "höns ägg",
+      "höna värper",
+      "ägg per dag höns"
+    ]
+  },
+  "next": {
+    "title": "Hur många ägg lägger en höna per dag? Allt om äggproduktion hos höns",
+    "meta_title": "Hur många ägg lägger en höna per dag? Allt om äggproduktion hos höns",
+    "meta_description": "Hur många ägg lägger en höna egentligen? Lär dig vad som påverkar äggproduktionen och hur du maximerar antalet ägg med rätt skötsel och foder.",
+    "tags": [
+      "äggproduktion höns",
+      "hur många ägg lägger en höna",
+      "höns ägg",
+      "höna värper",
+      "ägg per dag höns"
+    ],
+    "excerpt": "Hur många ägg lägger en höna egentligen? Lär dig vad som påverkar äggproduktionen och hur du maximerar antalet ägg med rätt skötsel och foder."
+  }
+}

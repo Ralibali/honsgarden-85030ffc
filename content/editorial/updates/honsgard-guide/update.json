@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "honsgard-guide",
+  "kind": "correction",
+  "previous_sha256": "df959921ec7b542db1c0666f17f0de074e13af370607bc81d65318db76079598",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
+  "previous": {
+    "title": "Hönsgård – så planerar du en säker utegård för dina höns",
+    "meta_title": "Hönsgård – så planerar du en säker utegård för dina höns",
+    "meta_description": "Så planerar du en hönsgård som håller rovdjur ute: storlek, placering, tak, nedgrävt nät och markrotation – med regler från Jordbruksverket.",
+    "tags": [
+      "hönsgård",
+      "bygga hönsgård",
+      "hönsgård med tak",
+      "rovdjursskydd",
+      "fågelinfluensa"
+    ]
+  },
+  "next": {
+    "title": "Hönsgård – så planerar du en säker utegård för dina höns",
+    "meta_title": "Hönsgård – så planerar du en säker utegård för dina höns",
+    "meta_description": "Så planerar du en hönsgård som håller rovdjur ute: storlek, placering, tak, nedgrävt nät och markrotation – med regler från Jordbruksverket.",
+    "tags": [
+      "hönsgård",
+      "bygga hönsgård",
+      "hönsgård med tak",
+      "rovdjursskydd",
+      "fågelinfluensa"
+    ],
+    "excerpt": "Så planerar du en hönsgård som håller rovdjur ute: storlek, placering, tak, nedgrävt nät och markrotation – med regler från Jordbruksverket."
+  }
+}
