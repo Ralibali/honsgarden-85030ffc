@@ -219,6 +219,9 @@ for (const page of Object.values(SEO_LANDING_PAGES)) {
   } else if (!html.includes(escapeHtml(page.sections[0].body))) {
     throw new Error(`Sakinnehåll saknas för ${page.path}`);
   }
+  if (page.path === '/klackningskalender' && (!html.includes('När lades äggen till ruvning?') || !html.includes('Beräknad kläckdag'))) {
+    throw new Error(`Kalendern saknas för ${page.path}`);
+  }
 }
 // These pages must be useful on the first response, including with JavaScript disabled.
 const readPage = (path) => readFileSync('dist' + path + '/index.html', 'utf8');

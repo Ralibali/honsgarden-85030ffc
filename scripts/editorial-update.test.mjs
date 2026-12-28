@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { prepareRelease } from './editorial-live-checks.mjs';
 import { hash, listUpdates, readUpdate, releaseEntry, updateRelease, updateSql, validateUpdate } from './editorial-update.mjs';
 
 const config = JSON.parse(await readFile('content/editorial/config.json', 'utf8'));
-const [slug] = await listUpdates();
+// A full update: corrections may be shorter and link less.
+const slug = (await listUpdates()).find((name) => name === 'bygga-honshus');
 const update = await readUpdate(slug);
 const withNext = (next) => ({ ...update, next });
 
@@ -59,4 +61,30 @@ test('an update whose paragraphs all exist in the old text cannot be verified li
   const previous = `${update.next}<p>Ett äldre stycke som bara fanns i den gamla texten.</p>`;
   const stale = { ...update, previous, meta: { ...update.meta, previous_sha256: hash(previous) } };
   assert.throws(() => releaseEntry(stale, config), /no new paragraph/);
+});
+
+const correct = (previous, next, source_urls = []) => ({
+  slug, previous, next, meta: { ...update.meta, kind: 'correction', previous_sha256: hash(previous), source_urls },
+});
+
+test('a correction may be short and keep links that were already published', () => {
+  const previous = '<p>Fel uppgift. <a href="https://old-shop.example/">Butik</a></p>';
+  const next = '<p>Rätt uppgift. <a href="https://old-shop.example/">Butik</a></p>';
+  assert.doesNotThrow(() => validateUpdate(correct(previous, next), config));
+  assert.throws(() => validateUpdate(correct(previous, `${next}<a href="https://unreviewed.example/">ny</a>`), config), /not in source_urls/);
+  assert.throws(() => validateUpdate(correct(previous, `${next}<p>Bäst i test.</p>`), config), /unsupported test or experience claim/);
+  assert.throws(() => validateUpdate(correct(previous, next, ['https://source.example/']), config), /source not cited/);
+});
+
+test('Markdown articles are checked and verified as they are rendered', () => {
+  const previous = 'Registreringen är gratis för alla hönsägare i hela landet.';
+  const next = 'Registreringen har en [årsavgift](/blogg/regler-hons-sverige) för alla hönsägare i landet.';
+  assert.throws(() => validateUpdate(correct(previous, `${next} [ny](https://unreviewed.example/)`), config), /not in source_urls/);
+  assert.throws(() => validateUpdate(correct(previous, `${next} [x](javascript:alert)`), config), /unsafe link/);
+  const entry = releaseEntry(correct(previous, next), config);
+  assert.match(entry.markers_html[0], /årsavgift<\/a>/);
+  assert.deepEqual(entry.cta_paths, ['/blogg/regler-hons-sverige']);
+  assert.equal(entry.correction, true);
+  assert.doesNotThrow(() => prepareRelease(updateRelease([correct(previous, next)], config)));
+  assert.throws(() => prepareRelease({ ...updateRelease([correct(previous, next)], config), articles: [{ ...entry, correction: false }] }), /missing reviewed content/);
 });

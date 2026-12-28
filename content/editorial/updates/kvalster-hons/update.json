@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "kvalster-hons",
+  "kind": "correction",
+  "previous_sha256": "57b88bc675735ff04f2de748d133cf239465ba95cf4fe7b47487c042d37e1a12",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Metatexten påstod att en erfaren uppfödare hade skrivit guiden.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Kvalster och löss hos höns – symtom, behandling och förebyggande",
+    "meta_title": "Kvalster och löss hos höns – symtom, behandling och förebyggande",
+    "meta_description": "Röd hönskvalster och löss hos höns – hur du känner igen dem, behandlar effektivt och förebygger återfall. Praktiska tips från en erfaren uppfödare.",
+    "excerpt": "Röd hönskvalster och löss hos höns – hur du känner igen dem, behandlar effektivt och förebygger återfall. Praktiska tips från en erfaren uppfödare.",
+    "tags": [
+      "kvalster höns",
+      "röd hönskvalster",
+      "löss höns",
+      "höns parasiter",
+      "kiselgur höns",
+      "behandla kvalster"
+    ]
+  },
+  "next": {
+    "title": "Kvalster och löss hos höns – symtom, behandling och förebyggande",
+    "meta_title": "Kvalster och löss hos höns – symtom, behandling och förebyggande",
+    "meta_description": "Så känner du igen röda hönskvalster och fjäderlöss, rengör hönshuset, behandlar och minskar risken att de kommer tillbaka.",
+    "excerpt": "Så känner du igen röda hönskvalster och fjäderlöss, rengör hönshuset och behandlar.",
+    "tags": [
+      "kvalster höns",
+      "röd hönskvalster",
+      "löss höns",
+      "höns parasiter",
+      "kiselgur höns",
+      "behandla kvalster"
+    ]
+  }
+}

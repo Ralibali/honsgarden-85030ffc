@@ -60,6 +60,10 @@ En publicerad artikel uppdateras i `content/editorial/updates/<slug>/`:
    Samma kontroll lokalt: `node scripts/editorial-update.mjs release <slug> > /tmp/release.json` och `node scripts/verify-editorial-live.mjs --release=/tmp/release.json --wait=900 --browser`.
 7. Mappen ligger kvar som historik.
 
+### Rättelser
+
+Är ett enda råd eller en uppgift fel behöver du inte skriva om hela artikeln. Sätt `"kind": "correction"` i `update.json`. Då gäller inte gränsen på 900 ord, texten får vara Markdown och länkar som redan var publicerade får vara kvar. Nya källor, påhittad erfarenhet och ”bäst i test” kontrolleras som vanligt. Resten av flödet är detsamma.
+
 Uppdateringarna för `vattenautomat-hons`, `varmelampa-hons`, `varprede-hons`, `sittpinnar-hons` och `klacka-agg` kördes 2026-11-25 med den ordinarie hashskyddade SQL-vägen. Separata SELECT-frågor bekräftade samtliga innehållshashar. Se `publication-log-2026-11-25.md` för detaljer.
 
 ## Soro-flytt

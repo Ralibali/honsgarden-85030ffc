@@ -4,6 +4,18 @@ Uppdaterad 2026-12-02 av Claude (arbetsomgång 1). Kompletterad 2026-12-05 med p
 
 Märkning: **V** = kontrollerad 2026-12-02, **T** = tidigare uppgift som inte är kontrollerad i dag, **?** = okänd.
 
+## Läget 2026-12-28 (ChatSEO)
+
+Search Console via ChatSEO, 2026-11-27 – 2026-12-24 mot de 28 dagarna före: 405 klick (−23 %), 26 632 visningar (+9 %), position 7,4.
+
+- **`/blogg/bast-honsras-sverige` står för mer än halva tappet:** 97 → 26 klick. Visningarna gick från 813 till 178 i veckan från 30 november, samma dag som titeln byttes från "Vilka hönsraser passar bäst i Sverige?" till "Bästa hönsrasen för nybörjare i Sverige". Tiden stämmer, men orsaken är inte bevisad: sidan låg på 335–409 visningar i veckan också i oktober. En uppdatering som breddar sidan igen ligger i `content/editorial/updates/bast-honsras-sverige/`.
+- **Delning mot raslistan:** `/honsraser-lista` äger "hönsraser" och "hönsraser a ö". Bästa-guiden hjälper besökaren att välja.
+- **Brahma är redan löst.** `/blogg/brahma-hons` leder med 301 till `/honsraser/brahma`. Google läste bloggadressen senast 2026-11-28. Följ inte ChatSEO:s förslag om en omdirigering åt andra hållet, det ger en slinga.
+- **`/priser` är okänd för Google** enligt inspektionen 2026-12-27, trots sitemap och länk från startsidan. Begär indexering i Search Console.
+- **Domänen har DR 3 och 12 länkande domäner.** Länkar från föreningar, uppfödare och lokalpress behövs för bredare sökord.
+
+Baslinje för bästa-guiden: 26 klick, 1 211 visningar, position 9,7. Jämför 28 dagar efter att Google har läst om sidan.
+
 ## Projektregister
 
 | Uppgift | Värde | Status |

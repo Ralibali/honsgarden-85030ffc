@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "kopa-hons",
+  "kind": "correction",
+  "previous_sha256": "ac1972b2ecd8c8dc8f851a6aaec961c96976f1a77283017c6cb3eadd8de3affd",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Kravet på registrering hos Jordbruksverket och årsavgiften saknades.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [
+    "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/registrering-och-godkannande"
+  ],
+  "previous": {
+    "title": "Köpa höns – guide till var du hittar friska höns och vad du ska tänka på",
+    "meta_title": "Köpa höns – guide till friska höns, seriösa uppfödare och bästa utrustningen inför köpet",
+    "meta_description": "En erfaren guide om att köpa höns – vad du ska kontrollera, hur du undviker felköp och vilken utrustning som är smart att ha klar från början.",
+    "excerpt": "En erfaren guide om att köpa höns – vad du ska kontrollera, hur du undviker felköp och vilken utrustning som är smart att ha klar från början.",
+    "tags": [
+      "köpa höns",
+      "friska höns",
+      "seriös uppfödare",
+      "bäst transportbur höns",
+      "nybörjare höns"
+    ]
+  },
+  "next": {
+    "title": "Köpa höns – guide till var du hittar friska höns och vad du ska tänka på",
+    "meta_title": "Köpa höns – checklista, frågor till säljaren och regler",
+    "meta_description": "Köpa höns? Så väljer du friska djur, vad du frågar säljaren, vad du ska ha klart hemma och varför platsen ska registreras före köpet.",
+    "excerpt": "Så väljer du friska höns, vad du frågar säljaren och vad du ska ha klart hemma före köpet.",
+    "tags": [
+      "köpa höns",
+      "friska höns",
+      "seriös uppfödare",
+      "nybörjare höns"
+    ]
+  }
+}

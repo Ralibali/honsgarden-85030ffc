@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "hons-varper-inte",
+  "kind": "correction",
+  "previous_sha256": "c4e643a0fab0686bd5a2652692193d166d86b65f36ff51d2912d803818e40152",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Guiden rådde till avmaskning av höns med receptfritt Flubenol, som i Sverige är godkänt för hund och katt. Rådet är ersatt med veterinär och träckprov. Rådet om kvalstermedel från apotek är också rättat.",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [
+    "https://medicines.health.europa.eu/veterinary/sv/600000053462"
+  ],
+  "previous": {
+    "title": "Varför värper mina höns inte? 12 vanliga orsaker och vad du gör",
+    "meta_title": "Varför värper mina höns inte? 12 vanliga orsaker och vad du gör",
+    "meta_description": "Plötsligt slutat värpa? 12 vanliga orsaker till att höns inte värper — från ruggning, stress och ljusbrist till sjukdom. Åtgärder och checklista.",
+    "excerpt": null,
+    "tags": []
+  },
+  "next": {
+    "title": "Varför värper mina höns inte? 12 vanliga orsaker och vad du gör",
+    "meta_title": "Varför värper mina höns inte? 12 vanliga orsaker och vad du gör",
+    "meta_description": "Plötsligt slutat värpa? 12 vanliga orsaker till att höns inte värper — från ruggning, stress och ljusbrist till sjukdom. Åtgärder och checklista.",
+    "excerpt": "Så hittar du orsaken när hönsen slutar värpa: ljus, ruggning, foder, stress, parasiter eller sjukdom.",
+    "tags": []
+  }
+}

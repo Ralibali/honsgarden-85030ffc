@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "hons-pa-vintern",
+  "kind": "correction",
+  "previous_sha256": "d1d966a7ed2a9c8462b2637b2e4a651f094d36648a1702b0d682dd2912284e2a",
+  "exported_at": "2026-12-26T18:00:59Z",
+  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
+  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. ",
+  "author": "Claude",
+  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "source_urls": [],
+  "previous": {
+    "title": "Höns på vintern – allt om skötsel, foder och värme under kalla månader",
+    "meta_title": "Höns på vintern – allt om skötsel, foder och värme under kalla månader",
+    "meta_description": "Hur sköter du höns på vintern? Tips om foder, vatten, värme och ljus under svenska vintrar. Allt du behöver veta för att hålla din flock frisk och värpande.",
+    "excerpt": "Hur sköter du höns på vintern? Tips om foder, vatten, värme och ljus under svenska vintrar för att hålla din flock frisk och värpande.",
+    "tags": [
+      "höns vinter",
+      "höns kyla",
+      "höns ägg vinter",
+      "vinterskötsel höns",
+      "höns ljus vinter",
+      "hönshus vinter"
+    ]
+  },
+  "next": {
+    "title": "Höns på vintern – allt om skötsel, foder och värme under kalla månader",
+    "meta_title": "Höns på vintern – allt om skötsel, foder och värme under kalla månader",
+    "meta_description": "Hur sköter du höns på vintern? Tips om foder, vatten, värme och ljus under svenska vintrar. Allt du behöver veta för att hålla din flock frisk och värpande.",
+    "excerpt": "Hur sköter du höns på vintern? Tips om foder, vatten, värme och ljus under svenska vintrar för att hålla din flock frisk och värpande.",
+    "tags": [
+      "höns vinter",
+      "höns kyla",
+      "höns ägg vinter",
+      "vinterskötsel höns",
+      "höns ljus vinter",
+      "hönshus vinter"
+    ]
+  }
+}
