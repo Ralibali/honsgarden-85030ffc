@@ -58,6 +58,9 @@ export default function HatchCalendar() {
         <p className="mt-3 text-sm">
           <a className="font-medium text-primary underline" href="/blogg/klacka-agg">Så kläcker du ägg: temperatur, luftfuktighet och utrustning</a>
         </p>
+        <p className="mt-2 text-sm">
+          <a className="font-medium text-primary underline" href="/blogg/aggklackningsmaskin">Jämför tre äggkläckningsmaskiner</a>
+        </p>
       </div>
     </section>
   );
