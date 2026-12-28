@@ -10,6 +10,7 @@ export const SEO_LANDING_PAGES = {
     intro: BRAND_DESCRIPTION,
     primaryCta: 'Skapa konto gratis',
     secondaryCta: 'Se äggloggaren',
+    signupNote: 'Gratis för upp till 10 hönor. Nya konton får prova Plus i 7 dagar utan kortuppgifter.',
     heroBullets: ['Logga ägg på några sekunder', 'Följ hönor, flockar och hälsa', 'Se foderkostnad och statistik över tid'],
     sections: [
       { title: 'Byggd för verklig hönsvardag', body: 'Hönsgården är gjord för de små återkommande sakerna: samla ägg, fylla vatten, köpa foder, hålla koll på ruggning, notera en haltande höna och minnas när du startade en kläckning. Det är där appen gör skillnad.' },
