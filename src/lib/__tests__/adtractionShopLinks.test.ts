@@ -30,6 +30,8 @@ const PAGE_FIXTURES: Record<string, string> = {
     'stor vardagsvinst. <a href="https://www.p-lindberg.se/" target="_blank" rel="nofollow sponsored">Jämför hönsluckor hos P-Lindberg</a> och <a href="https://www.granngarden.se/">Granngården</a> <a href="https://www.bonden.se/">Bonden</a>',
   'aggklackningsmaskin':
     '<a href="https://www.p-lindberg.se/aeggklaeckningsmaskin-12-aegg-hhd-mini-9066846/">HHD Mini</a> <a href="https://u.osu.edu/poultry/?p=104">Ohio State</a>',
+  'automatisk-honslucka-jamforelse':
+    '<a href="https://www.p-lindberg.se/automatisk-luckoeppnare-9059042/">P. Lindbergs öppnare</a> <a href="https://foderboden.se/sv/products/automatisk-honslucka-tid-ljusstyrd">Kerbl</a>',
   'klacka-agg':
     'Jämför gärna hos <a href="https://www.p-lindberg.se/" target="_blank" rel="nofollow sponsored">P-Lindberg</a> och <a href="https://www.granngarden.se/">Granngården</a>',
   'vad-ater-hons':

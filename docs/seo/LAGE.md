@@ -25,6 +25,14 @@ Baslinje för bästa-guiden: 26 klick, 1 211 visningar, position 9,7. Jämför 2
 - **Utanför med avsikt:** guider om sjukdom och behandling.
 - PR #131 (automatiska kort i alla artiklar) är ersatt av den här ändringen. Slå inte ihop den.
 
+## Hönsluckeguiden 2026-12-28
+
+- **Utgångsläge** (ChatSEO, 2026-09-27 – 2026-12-25): 3 klick, 259 visningar, position 7,7. "automatisk hönslucka bäst i test": 44 visningar, position 8,3. Sökvolym per månad: "automatisk hönslucka" 390, "hönslucka" 390, "bäst i test" 110.
+- **Ändring:** `/blogg/automatisk-honslucka-jamforelse` var en checklista utan modeller. Den jämför nu sex luckor med pris, även från butiker utan annonsavtal.
+- **Annonser:** bara P. Lindberg har en lucköppnare i lager bland våra butiker, och den är dyrast i jämförelsen. Bondens tre varor var slut 2026-12-28. Ett avtal med en butik som säljer kompletta set skulle passa sidan bättre.
+- **Priserna i tabellen** är lästa 2026-12-28. Läs om dem före våren.
+- Jämför 28 dagar efter att Google har läst om sidan.
+
 ## Projektregister
 
 | Uppgift | Värde | Status |

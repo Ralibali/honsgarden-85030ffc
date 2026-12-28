@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "aggklackningsmaskin",
+  "kind": "correction",
+  "previous_sha256": "814c6eecf8f5fdba76996e0e14c01d3d6a9cd4774ac018b55b65038385885b53",
+  "exported_at": "2026-12-28T09:40:16Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T09:40:16Z",
+  "reason": "Guiden skrev att uppgift om fläkt saknas för alla tre maskiner. Butiken anger 'Med fläkt' för Eggtech.",
+  "source_urls": [
+    "https://u.osu.edu/poultry/?p=104",
+    "https://extension.msstate.edu/sites/default/files/publications/P1182_web-1.pdf"
+  ],
+  "previous": {
+    "title": "Äggkläckningsmaskin: jämför 3 modeller för hobbyhöns",
+    "meta_title": "Äggkläckningsmaskin: jämför 3 modeller för hobbyhöns",
+    "meta_description": "Välj äggkläckningsmaskin efter antal ägg, vändning, fukt och pris. Tre modeller för 12 och 22 ägg jämförda, med frågor att ställa före köpet.",
+    "tags": [
+      "äggkläckningsmaskin",
+      "äggkläckare",
+      "kläcka ägg",
+      "kläckmaskin"
+    ]
+  },
+  "next": {
+    "title": "Äggkläckningsmaskin: jämför 3 modeller för hobbyhöns",
+    "meta_title": "Äggkläckningsmaskin: jämför 3 modeller för hobbyhöns",
+    "meta_description": "Välj äggkläckningsmaskin efter antal ägg, vändning, fukt och pris. Tre modeller för 12 och 22 ägg jämförda, med frågor att ställa före köpet.",
+    "tags": [
+      "äggkläckningsmaskin",
+      "äggkläckare",
+      "kläcka ägg",
+      "kläckmaskin"
+    ],
+    "excerpt": "Välj äggkläckningsmaskin efter antal ägg, vändning, fukt och pris. Tre modeller för 12 och 22 ägg jämförda, med frågor att ställa före köpet."
+  }
+}

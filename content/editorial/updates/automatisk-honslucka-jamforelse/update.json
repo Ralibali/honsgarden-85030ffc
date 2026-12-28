@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "automatisk-honslucka-jamforelse",
+  "previous_sha256": "b8927124af192d0a8beb3805925a7a283ddee467e1a085adb6278990c3fddfe8",
+  "exported_at": "2026-12-28T09:40:16Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T09:40:16Z",
+  "reason": "Guiden låg på plats 8,3 för sin största sökning men nämnde ingen lucka som går att köpa. Sidorna överst i Google visar modeller med pris. Nu jämförs sex luckor med mått, styrning, ström och pris.",
+  "source_urls": [
+    "https://foderboden.se/sv/products/automatisk-honslucka-tid-ljusstyrd",
+    "https://www.lantkompaniet.se/luckoeppnare-poultry-kit-inkl-lasbar-hoenslucka-250-x-320-mm-voss-farming.html",
+    "https://www.lantkompaniet.se/automatisk-luckoeppnare-chickenfriend-hoenslucka-300-x-400-mm-voss-farming.html",
+    "https://www.bygghemma.se/skog-och-lantbruk/for-djuren/for-hons/tillbehor-hons/luckoppnare-brinsea-chicksafe-eco-inkl-dorr/p-1869652",
+    "https://www.lantbutiken.se/hons-fjaderfa/luckoppnare-hons/49-70592-automatisk-luckoppnare-for-hons",
+    "https://katalog.kerbl.com/en/agriculture-2026/525/",
+    "https://www.lansstyrelsen.se/vastra-gotaland/djur/skota-visa-behandla-eller-transportera-djur/djur-som-far-illa-eller-stor.html"
+  ],
+  "previous": {
+    "title": "Automatisk hönslucka: jämför styrning, mått och felhantering",
+    "meta_title": "Automatisk hönslucka: jämför styrning, mått och felhantering",
+    "meta_description": "Jämför automatisk hönslucka med en konkret checklista för styrning, mått, ström och felhantering. Ta reda på vad som passar ditt hönshus före köp.",
+    "tags": [
+      "automatisk hönslucka",
+      "lucköppnare",
+      "hönshus",
+      "rovdjursskydd",
+      "vinter"
+    ]
+  },
+  "next": {
+    "title": "Automatisk hönslucka: 6 modeller jämförda med pris",
+    "meta_title": "Automatisk hönslucka: 6 modeller jämförda med pris",
+    "meta_description": "Jämför sex automatiska hönsluckor från 1 299 kr: mått, timer eller ljussensor, batteri eller el. Se vilken som passar ditt hönshus och dina höns.",
+    "excerpt": "Sex automatiska hönsluckor jämförda efter pris, mått, styrning och ström, med råd om storlek, räv, kyla och vad som händer om en höna står i vägen.",
+    "tags": [
+      "automatisk hönslucka",
+      "hönslucka",
+      "lucköppnare",
+      "hönshus",
+      "rovdjursskydd"
+    ]
+  }
+}

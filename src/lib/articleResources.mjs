@@ -6,7 +6,7 @@ const storage = product('p-lindberg', '9077431', 'Jämför mått och lock med s�
 const feed = product('firstvet', '26940', 'Läs fodertyp, målgrupp och utfodringsanvisning på den aktuella säcken.');
 const nest = product('p-lindberg', '9063893', 'Kontrollera innermått, infästning och åtkomst för rengöring.');
 const twoNests = product('p-lindberg', '9066924', 'Jämför två rum med utrymmet och placeringen i ditt hönshus.');
-const door = product('p-lindberg', '9059042', 'Kontrollera vad som ingår, strömförsörjning och den egna luckans mått.');
+const door = product('p-lindberg', '9059042', 'Lyfter en lucka på högst 2,5 kg upp till 60 cm. Fråga om ström och ljusstyrning.');
 const fence = product('bonden', '072798', 'Kontrollera näthöjd, maskor, markkontakt och vad som behöver köpas separat.');
 const fenceKit = product('p-lindberg', '9072836', 'Jämför paketets delar med sträckan och platsen du vill hägna in.');
 const sand = product('firstvet', '26938', 'Jämför mängd och placering för den torra sandbadplatsen.');
@@ -27,8 +27,8 @@ const waterLarge = p('9075387', 'Tio liter på ben. En full automat väger över
 const waterNipple = p('9075382', 'Tolv liter för upphängning med tre nipplar. Se till att alla höns lär sig använda dem.');
 const nestSmall = p('9063767', 'Butiken anger att redet passar cirka fem hönor.');
 const nestSingle = p('9066923', 'Ett rum för väggmontering. Jämför innermåttet med dina höns.');
-const doorSmall = p('9060295', 'Lucka på 220 × 330 mm till en automatisk öppnare. Mät öppningen först.');
-const doorLarge = p('9060296', 'Lucka på 300 × 400 mm till en automatisk öppnare, för större höns.');
+const doorSmall = p('9060295', 'Säljs som 220 × 330 mm, men sidan nämner även andra mått. Fråga före köp.');
+const doorLarge = p('9060296', 'Säljs som 300 × 400 mm, men sidan nämner även andra mått. Fråga före köp.');
 const netting = p('9067854', '106 cm högt och 50 meter långt. Nätet behöver ett elaggregat.');
 const coop = p('9064905', 'Hönshus i trä med rede, sittpinne och utegård. Kontrollera måtten mot antalet höns.');
 const coopLarge = p('9061609', 'Större hönshus med hönsgård. Jämför yta, ventilation och rengöring.');
@@ -51,7 +51,7 @@ const winterGuide = guide('hons-pa-vintern', 'Planera vatten och skötsel på vi
 export const ARTICLE_RESOURCES = {
   'skaffa-hons-nyborjare': { title: 'Jämför utrustningen till den första flocken', products: [feeder, water, sand], guides: [buildGuide, feedingGuide] },
   'bygga-honshus': { title: 'Mät för inredningen innan du beställer', products: [nest, door, water], guides: [nestGuide, doorGuide] },
-  'honshus-guide': { title: 'Jämför inredning till ditt hönshus', products: [nest, door, sand], guides: [buildGuide, runGuide] },
+  'honshus-guide': { title: 'Jämför inredning till ditt hönshus', products: [nest, door, sand], guides: [buildGuide, runGuide, doorGuide] },
   'honsgard-guide': { title: 'Jämför delar till inhägnaden', products: [netting, fence, coopRun, sand], guides: [buildGuide, doorGuide] },
   'foder-till-hons-guide': {
     title: 'Jämför foder, utfodring och förvaring',
@@ -64,14 +64,14 @@ export const ARTICLE_RESOURCES = {
   'vattenautomat-hons': { title: 'Jämför vattenbehållare och vinterlösning', products: [water, waterLarge, waterNipple, heater], guides: [winterGuide, feederGuide] },
   'varprede-hons': { title: 'Jämför reden före montering', products: [nestSmall, nestSingle, nest, twoNests], guides: [buildGuide, guide('sittpinnar-hons', 'Planera sittpinnarnas mått och placering')] },
   'klacka-agg': { title: 'Jämför utrustning för kläckning', products: [incubatorSmall, incubatorLarge, candler, brooder], guides: [incubatorGuide, chickGuide] },
-  'automatisk-honslucka-jamforelse': { title: 'Jämför lucköppnaren med resten av huset', products: [door, doorSmall, doorLarge], guides: [buildGuide, runGuide] },
+  'automatisk-honslucka-jamforelse': { title: 'Öppnare och luckor hos P. Lindberg', products: [door, doorSmall, doorLarge], guides: [buildGuide, runGuide] },
   'hons-pa-vintern': { title: 'Jämför utrustning för vinterrutinen', products: [heater, water, storage], guides: [waterGuide, storageGuide] },
   'aggklackningsmaskin': { title: 'Se maskinerna i jämförelsen', products: [incubatorSmall, incubatorLarge, incubatorEggtech, candler], guides: [hatchGuide, chickGuide] },
   'kycklingstart': { title: 'Jämför utrustning till kycklinglådan', products: [brooder, brooderLarge, chickFeeder, chickWater], guides: [incubatorGuide, hatchGuide] },
   'varmelampa-hons': { title: 'Jämför värmetak för kycklingar', products: [brooder, brooderLarge], guides: [chickGuide, winterGuide] },
   'bast-honsras-sverige': { title: 'Utrustning till flocken du har valt', products: [coop, feeder, water, nestSmall], guides: [] },
   'kopa-hons': { title: 'Ha det här på plats innan hönsen kommer', products: [feeder, water, nestSmall], guides: [buildGuide, feedingGuide] },
-  'honshus-2026-kompletta-kopguiden': { title: 'Jämför hönshus och tillbehör', products: [coop, coopLarge, coopRun, door], guides: [buildGuide, nestGuide] },
+  'honshus-2026-kompletta-kopguiden': { title: 'Jämför hönshus och tillbehör', products: [coop, coopLarge, coopRun, door], guides: [buildGuide, nestGuide, doorGuide] },
   'satt-att-minska-foderkostnader': { title: 'Jämför utrustning för mindre spill', products: [feeder, storage, feed], guides: [feederGuide, guide('vad-ater-hons', 'Läs fodermärkningen och jämför säckar')] },
 };
 
