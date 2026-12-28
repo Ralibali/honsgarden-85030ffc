@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -87,12 +87,19 @@ export function EggCalculationPanel({ accountId, eggs, today, flocks, flocksRead
   const [draft, setDraft] = useState(() => importing ? claimCalculation(accountId) : null);
   const [selection, setTarget] = useState('all');
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const mounted = useRef(false);
   const [error, setError] = useState('');
   const query = useCalculation(accountId);
   const saved = query.data;
   const ownFlocks = flocks.filter(f => f.user_id === accountId);
   const target = selection === 'new' && flocksReady && ownFlocks.length === 0 || ownFlocks.some(f => f.id === selection)
     ? selection : 'all';
+
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   useEffect(() => {
     if (!importing || !draft) return;
@@ -112,23 +119,30 @@ export function EggCalculationPanel({ accountId, eggs, today, flocks, flocksRead
   }
 
   async function save() {
-    if (busy || !draft || !query.isSuccess) return;
+    if (!mounted.current || saving.current || busy || !draft || !query.isSuccess) return;
     if (claimCalculation(accountId)?.draft_id !== draft.draft_id) {
       setDraft(null);
       return;
     }
+    saving.current = true;
     setBusy(true);
     setError('');
     try {
       const api = await import('@/lib/eggCalculationApi');
+      if (!mounted.current) return;
       const result = await api.saveCalculation(accountId, draft, saved?.draft_id ?? null, target);
+      if (!mounted.current) return;
       client.setQueryData(queryKey(accountId), result);
       if (target === 'new') await client.invalidateQueries({ queryKey: ['flocks'] });
-      finishReview();
+      if (mounted.current) finishReview();
     } catch {
+      if (!mounted.current) return;
       setError('Det gick inte att bekräfta att kalkylen sparats. Kontrollera uppgifterna och försök igen.');
       void query.refetch();
-    } finally { setBusy(false); }
+    } finally {
+      saving.current = false;
+      if (mounted.current) setBusy(false);
+    }
   }
 
   async function remove() {

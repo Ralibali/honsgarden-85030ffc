@@ -1,8 +1,10 @@
+import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CalculationFollowUp, EggCalculationPanel } from '@/components/eggs/EggCalculationPanel';
+import type { ButtonProps } from '@/components/ui/button';
 import EggCalculator from '@/pages/EggCalculator';
 import { loginDestination } from '@/lib/authDestination';
 import { CALCULATION_DESTINATION, DRAFT_KEY, storeCalculation } from '@/lib/eggCalculation';
@@ -10,6 +12,19 @@ import type { EggLog, Flock } from '@/lib/api';
 
 const api = vi.hoisted(() => ({ readCalculation: vi.fn(), saveCalculation: vi.fn(), deleteCalculation: vi.fn() }));
 const track = vi.hoisted(() => vi.fn());
+const activation = vi.hoisted(() => ({ repeatBeforeRender: false }));
+vi.mock('@/components/ui/button', async importOriginal => {
+  const { Button, ...otherExports } = await importOriginal<typeof import('@/components/ui/button')>();
+  return {
+    ...otherExports,
+    Button: ({ onClick, ...props }: ButtonProps) => <Button {...props} onClick={event => {
+      const repeat = activation.repeatBeforeRender;
+      activation.repeatBeforeRender = false;
+      onClick?.(event);
+      if (repeat) onClick?.(event);
+    }} />,
+  };
+});
 vi.mock('@/lib/analytics', () => ({ trackEvent: track }));
 vi.mock('@/lib/eggCalculationApi', () => api);
 vi.mock('@/hooks/useAuth', () => ({ usePublicAuth: () => ({ user: null, loading: false }) }));
@@ -101,6 +116,98 @@ it('keeps a failed save recoverable without silently replacing a calculation', a
   await screen.findByRole('alert');
   expect(api.saveCalculation).toHaveBeenCalledWith('me', expect.objectContaining(inputs), 'testdraft', 'all');
   expect(sessionStorage.getItem(DRAFT_KEY)).toBeTruthy();
+});
+
+it('gör ett sparanrop vid två samtidiga bekräftelser och tillåter ett nytt försök efter fel', async () => {
+  storeCalculation(inputs, 'me');
+  let rejectSave!: (error: Error) => void;
+  api.saveCalculation.mockImplementationOnce(() => new Promise((_resolve, reject) => {
+    rejectSave = reject;
+  })).mockResolvedValue(saved);
+  mount();
+  const confirm = await screen.findByRole('button', { name: 'Bekräfta och spara' });
+
+  // Anropa samma renderade callback två gånger innan React kan byta ut den.
+  activation.repeatBeforeRender = true;
+  await act(async () => {
+    confirm.click();
+    await vi.dynamicImportSettled();
+  });
+
+  expect(api.saveCalculation).toHaveBeenCalledTimes(1);
+  expect(api.saveCalculation).toHaveBeenCalledWith('me', expect.objectContaining(inputs), null, 'all');
+  expect(screen.getByRole('button', { name: 'Sparar…' })).toBeDisabled();
+
+  await act(async () => rejectSave(new Error('save unavailable')));
+  await screen.findByRole('alert');
+  expect(sessionStorage.getItem(DRAFT_KEY)).toBeTruthy();
+  fireEvent.click(await screen.findByRole('button', { name: 'Bekräfta och spara' }));
+
+  await screen.findByText('Visa sparad kalkyl');
+  expect(api.saveCalculation).toHaveBeenCalledTimes(2);
+  expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+  expect(openComposer).not.toHaveBeenCalled();
+});
+
+it('erbjuder inte sparning av ett utkast som tillhör det föregående kontot', async () => {
+  storeCalculation(inputs, 'other');
+  mount();
+
+  expect(await screen.findByRole('status')).toHaveTextContent('Inget aktuellt utkast');
+  expect(screen.queryByRole('button', { name: 'Bekräfta och spara' })).not.toBeInTheDocument();
+  expect(api.saveCalculation).not.toHaveBeenCalled();
+});
+
+it.each([
+  { stage: 'sparning', refreshFlocks: false },
+  { stage: 'flockomläsning', refreshFlocks: true },
+])('behåller nya kontots utkast vid sen $stage från föregående konto', async ({ refreshFlocks }) => {
+  storeCalculation(inputs, 'me');
+  const client = new QueryClient();
+  let releasePending!: () => void;
+  if (refreshFlocks) {
+    api.saveCalculation.mockResolvedValueOnce(saved);
+    vi.spyOn(client, 'invalidateQueries').mockImplementationOnce(() => new Promise<void>(resolve => {
+      releasePending = resolve;
+    }));
+  } else {
+    api.saveCalculation.mockImplementationOnce(() => new Promise(resolve => {
+      releasePending = () => resolve(saved);
+    }));
+  }
+
+  function AccountSwitch() {
+    const [accountId, setAccountId] = useState('me');
+    return <>
+      <button onClick={() => {
+        storeCalculation({ ...inputs, hen_count: 4 }, 'other');
+        setAccountId('other');
+      }}>Byt konto</button>
+      <EggCalculationPanel key={accountId} {...common} accountId={accountId} flocks={[]} flocksReady openComposer={openComposer} />
+    </>;
+  }
+
+  render(<StrictMode><QueryClientProvider client={client}><MemoryRouter initialEntries={[CALCULATION_DESTINATION]}>
+    <AccountSwitch />
+  </MemoryRouter></QueryClientProvider></StrictMode>);
+
+  const confirm = await screen.findByRole('button', { name: 'Bekräfta och spara' });
+  if (refreshFlocks) fireEvent.change(screen.getByRole('combobox'), { target: { value: 'new' } });
+  fireEvent.click(confirm);
+  await waitFor(() => expect(releasePending).toBeTypeOf('function'));
+  const previousCache = client.getQueryData(['egg-calculation', 'me']);
+  fireEvent.click(screen.getByRole('button', { name: 'Byt konto' }));
+  await screen.findByText('4 hönor · 20 ägg per vecka');
+  await screen.findByRole('button', { name: 'Bekräfta och spara' });
+  const newDraft = sessionStorage.getItem(DRAFT_KEY);
+  expect(newDraft).toBeTruthy();
+
+  await act(async () => releasePending());
+
+  expect(sessionStorage.getItem(DRAFT_KEY)).toBe(newDraft);
+  expect(screen.getByRole('button', { name: 'Bekräfta och spara' })).toBeEnabled();
+  expect(client.getQueryData(['egg-calculation', 'me'])).toEqual(previousCache);
+  expect(api.saveCalculation).toHaveBeenCalledTimes(1);
 });
 
 it('shows Agda in the dashboard only after the week and remembers dismissal for this calculation', async () => {
