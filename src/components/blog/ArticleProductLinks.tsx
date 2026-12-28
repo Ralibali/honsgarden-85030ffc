@@ -20,8 +20,8 @@ export default function ArticleProductLinks({ slug, catalog }: { slug: string; c
       <p className="text-sm font-semibold text-foreground">Annons · {resources.title}</p>
       <ul className="mt-3 divide-y divide-border">
         {products.map(product => (
-          <li key={product.id} className="flex gap-4 py-4 first:pt-1 last:pb-1">
-            <img src={product.imageUrl} alt="" width={88} height={88} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.visibility = 'hidden'; }} className="h-[88px] w-[88px] shrink-0 rounded-md bg-white object-contain" />
+          <li key={product.id} className="flex gap-4 py-4">
+            <img src={product.imageUrl} alt="" width={80} height={80} loading="lazy" decoding="async" onError={event => { event.currentTarget.style.visibility = 'hidden'; }} className="h-20 w-20 shrink-0 rounded-md bg-white object-contain" />
             <div className="min-w-0">
               <a href={product.trackingUrl} target="_blank" rel="sponsored noopener noreferrer" onClick={event => track(event, product)} onAuxClick={event => track(event, product)} className="inline-flex min-h-11 items-center text-sm font-medium leading-snug text-primary underline underline-offset-4">
                 {product.name} hos {product.shop}
