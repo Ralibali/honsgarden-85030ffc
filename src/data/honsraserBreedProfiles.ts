@@ -220,7 +220,7 @@ export const BREED_PROFILES: BreedProfile[] = [
     ljudniva: 'Låg till måttlig',
     nyborjarvanlig: 'Hög',
     passar: 'allround hobbyflock, de som vill ha en vacker och stabil värphöna',
-    description: 'Wyandotte är kompakt, vacker och lugn. Värper ~200 krämbeige ägg per år och har ros-kam som klarar svensk vinter fint.',
+    description: 'Lär känna Wyandotte: krämbeige ägg, vanliga färgvarianter, temperament och roskam. Läs om rasens värpning och skötsel i svenskt klimat.',
     intro: [
       'Wyandotte är en av mina favoritraser för svenska hobbyflockar. De är kompakta och runda i formen, kommer i massor av färgvarianter (silverpärlemor, guldpärlemor, svart, blå, columbia och fler) och har en ros-kam istället för enkelkam – vilket gör att de klarar frost mycket bättre än raser med hög kam.',
       'Rasen togs fram i USA på 1870-talet som en produktiv allroundhöna, och de egenskaperna sitter i än idag. Räkna med 180–220 medelstora, krämbeige ägg per år. Temperamentet är lugnt utan att vara slött – de är alerta nog att flytta sig när räven syns men aggressiva har jag aldrig upplevt dem. En wyandotte i blandflock lever sitt lugna liv och blir ofta 5–7 år om hen får leva ut. Vill du ha en “trygg” svensk hobbyhöna som ser vacker ut i rastgården är wyandotte ett självklart val.',
