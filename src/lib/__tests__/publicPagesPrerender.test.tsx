@@ -126,16 +126,24 @@ describe('prerendered tool pages and landing menu', () => {
       expect(photo?.getAttribute('src')).toBe('/hero-farm-v3.webp');
       const sources = photo?.closest('picture')?.querySelectorAll('source');
       expect([...(sources ?? [])].map((source) => [source.media, source.srcset])).toEqual([
-        ['(max-width: 600px)', '/hero-farm-portrait-v3.avif'],
-        ['(max-width: 600px)', '/hero-farm-portrait-v3.webp'],
+        ['(max-width: 600px)', '/hero-farm-portrait-v4-750.avif 750w, /hero-farm-portrait-v4-828.avif 828w'],
+        ['(max-width: 600px)', '/hero-farm-portrait-v4-828.webp'],
         ['', '/hero-farm-v3.avif'],
       ]);
     }
+    expect([...document.querySelectorAll('a')].map((link) => link.textContent?.trim())).not.toContain('Läs mer');
     expect(html).toContain('Lillgården · Exempeldata');
     expect(html).toContain('Prova en dag i Hönsgården');
     expect(html).not.toContain('opacity:0');
     expect(html).toContain('id="main-content" tabindex="-1"');
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it('lets the home photo load before the scripts, but leaves other pages alone', () => {
+    const template = '<html><head><title>x</title><link rel="modulepreload" crossorigin href="/a.js"><script type="module" crossorigin src="/b.js"></script></head><body><div id="root"></div></body></html>';
+    const build = (path: string) => buildStaticPage(template, { path, route: path.slice(1), title: 'x', description: 'y' }, { homeIntroduction: renderHomeIntroduction() });
+    expect(build('/').match(/fetchpriority="low"/g)).toHaveLength(2);
+    expect(build('/om-oss')).not.toContain('fetchpriority="low"');
   });
 
   it('shows animated elements and uses the Swedish name before JavaScript runs', () => {
