@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "honsvakt-checklista-overlamning",
+  "kind": "correction",
+  "previous_sha256": "af02fa2c950ccb8842a9df7f4b7dcf9b85238f09631a7ff036646ca988aafdba",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
+  "previous": {
+    "title": "Hönsvakt: checklista och enkel överlämning före resan",
+    "meta_title": "Hönsvakt: checklista och enkel överlämning före resan",
+    "meta_description": "Gör det lätt för hönsvakten att ta över. Här finns en praktisk överlämning, en daglig checklista och en mall för observationer och kontaktvägar.",
+    "tags": [
+      "hönsvakt",
+      "hönsskötsel",
+      "checklista"
+    ]
+  },
+  "next": {
+    "title": "Hönsvakt: checklista och enkel överlämning före resan",
+    "meta_title": "Hönsvakt: checklista och enkel överlämning före resan",
+    "meta_description": "Gör det lätt för hönsvakten att ta över. Här finns en praktisk överlämning, en daglig checklista och en mall för observationer och kontaktvägar.",
+    "tags": [
+      "hönsvakt",
+      "hönsskötsel",
+      "checklista"
+    ],
+    "excerpt": "Gör det lätt för hönsvakten att ta över. Här finns en praktisk överlämning, en daglig checklista och en mall för observationer och kontaktvägar."
+  }
+}

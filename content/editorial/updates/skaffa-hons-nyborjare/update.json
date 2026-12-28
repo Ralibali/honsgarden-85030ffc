@@ -3,20 +3,16 @@
   "site": "honsgarden",
   "slug": "skaffa-hons-nyborjare",
   "kind": "correction",
-  "previous_sha256": "e8be191298053a3cc2fc29cffef0c9c90566a158341afc055813f75208d2793f",
-  "exported_at": "2026-12-26T18:00:59Z",
-  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
-  "reason": "Texten påstod egen erfarenhet av höns utan namngiven författare eller underlag. Den nämnde inte att platsen ska registreras hos Jordbruksverket. Måttet för hönshuset stred mot sajtens byggguide.",
-  "author": "Claude",
-  "quality_checked_at": "2026-12-26T18:00:59Z",
-  "source_urls": [
-    "https://jordbruksverket.se/djur/lantbruksdjur-och-hastar/fjaderfan/registrering-och-godkannande"
-  ],
+  "previous_sha256": "1503aebe322697c236164ba83a673620ec296017ae2806801ab974edd3e6cda0",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
   "previous": {
     "title": "Skaffa höns – komplett nybörjarguide för dig som vill börja med höns",
-    "meta_title": "Skaffa höns – komplett nybörjarguide för dig som vill börja med höns",
-    "meta_description": "Allt du behöver veta innan du skaffar höns. Ras, hönshus, utrustning, foder och vad du inte visste att du behövde veta. Nybörjarguide från en erfaren uppfödare.",
-    "excerpt": "Allt du behöver veta innan du skaffar höns. Ras, hönshus, utrustning, foder och vad du inte visste att du behövde veta.",
+    "meta_title": "Skaffa höns – nybörjarguide: regler, ras och hönshus",
+    "meta_description": "Allt inför ditt första hönsköp: registrering hos Jordbruksverket, ras, hönshus, utrustning och daglig skötsel. Med checklista.",
     "tags": [
       "skaffa höns",
       "nybörjare höns",
@@ -30,7 +26,6 @@
     "title": "Skaffa höns – komplett nybörjarguide för dig som vill börja med höns",
     "meta_title": "Skaffa höns – nybörjarguide: regler, ras och hönshus",
     "meta_description": "Allt inför ditt första hönsköp: registrering hos Jordbruksverket, ras, hönshus, utrustning och daglig skötsel. Med checklista.",
-    "excerpt": "Allt inför ditt första hönsköp: registrering, ras, hönshus, utrustning och daglig skötsel.",
     "tags": [
       "skaffa höns",
       "nybörjare höns",
@@ -38,6 +33,7 @@
       "höns guide",
       "höns ras",
       "hönshus bygga"
-    ]
+    ],
+    "excerpt": "Allt inför ditt första hönsköp: registrering, ras, hönshus, utrustning och daglig skötsel."
   }
 }

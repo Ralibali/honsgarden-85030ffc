@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "site": "honsgarden",
+  "slug": "vad-kostar-en-hona",
+  "kind": "correction",
+  "previous_sha256": "f259dd5a873651a4faa491221f4908d39ee00a2a523d6a377e48b3b3dda9219a",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
+  "previous": {
+    "title": "Vad kostar en höna? Inköpspris och foder per månad",
+    "meta_title": "Vad kostar en höna? Inköpspris och foder per månad",
+    "meta_description": "Vad kostar en höna att köpa i Sverige? Se svenska prisexempel för värphybrider, rashöns och kycklingar i november 2026 och räkna på fodret för din flock.",
+    "tags": [
+      "köpa höns",
+      "unghöns",
+      "foderkostnad"
+    ]
+  },
+  "next": {
+    "title": "Vad kostar en höna? Inköpspris och foder per månad",
+    "meta_title": "Vad kostar en höna? Inköpspris och foder per månad",
+    "meta_description": "Vad kostar en höna att köpa i Sverige? Se svenska prisexempel för värphybrider, rashöns och kycklingar i november 2026 och räkna på fodret för din flock.",
+    "tags": [
+      "köpa höns",
+      "unghöns",
+      "foderkostnad"
+    ],
+    "excerpt": "Vad kostar en höna att köpa i Sverige? Se svenska prisexempel för värphybrider, rashöns och kycklingar i november 2026 och räkna på fodret för din flock."
+  }
+}

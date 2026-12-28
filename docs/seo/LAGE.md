@@ -40,6 +40,13 @@ Baslinje för bästa-guiden: 26 klick, 1 211 visningar, position 9,7. Jämför 2
 - **Eget labb, långsamt nät:** bilden hämtad efter 1,9 s mot 3,8 s före. SEO 100.
 - Besökarnas siffra i PageSpeed bygger på 28 dagar. Jämför den tidigast 2027-01-25.
 
+## Interna länkar 2026-12-28
+
+- **Utgångsläge:** ingen guide länkade i brödtexten till rasguiden, hönsluckeguiden eller guiden om äggkläckningsmaskiner.
+- **Ändring:** 16 guider länkar nu dit. Listorna "Läs vidare" i `honshus-guide`, `regler-hons-sverige` och `hons-varper-inte` saknade länkar och är klickbara.
+- **Kvar:** `brahma-hons` påstår egen erfarenhet som avsändaren inte kan styrka. Skriv om den eller sätt ett verkligt namn på den innan den ändras i övrigt.
+- Jämför målsidornas position 28 dagar efter ändringen.
+
 ## Projektregister
 
 | Uppgift | Värde | Status |

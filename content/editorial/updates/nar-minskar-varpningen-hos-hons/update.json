@@ -2,25 +2,17 @@
   "schema_version": 1,
   "site": "honsgarden",
   "slug": "nar-minskar-varpningen-hos-hons",
-  "previous_sha256": "5476d1a56c637da3fc0d3932cb79dd9ab2822f408f68608033c6140c9fff5030",
-  "exported_at": "2026-12-04T23:18:54Z",
-  "export_run": "https://github.com/Ralibali/honsgarden-85030ffc/actions/runs/47445713646",
-  "reason": "Rättelse av texten som publicerades 2026-12-04. Meningen \"Kala fläckar beror enligt Oregon State nästan alltid på fjäderplockning och inte på ruggning\" återger bara en av två källor och låter fjäderförlustens utseende avgöra orsaken. University of Arizona skriver att en del hönor tappar fjädrar fläckvis under ruggningen, medan Oregon State skriver att ruggning inte ger avgränsade kala fläckar. Texten redovisar nu båda källorna, säger att utseendet inte räcker för att avgöra orsaken och anger vad man ska titta efter. Arizonas råd om mer protein under ruggningen är tillagt. Titel, metatext och länkar är oförändrade.",
-  "author": "Claude",
-  "quality_checked_at": "2026-12-04T23:57:04Z",
-  "source_urls": [
-    "https://extension.oregonstate.edu/catalog/pnw-565-why-did-my-chickens-stop-laying",
-    "https://extension.arizona.edu/publication/nine-common-reasons-your-hens-arent-laying",
-    "https://livestock.extension.wisc.edu/articles/life-cycle-of-a-laying-hen",
-    "https://ask.ifas.ufl.edu/publication/PS029",
-    "https://extension.psu.edu/artificial-lighting-for-winter-egg-production",
-    "https://jordbruksverket.se/download/18.1a432b6b19d1dd0ed442ed4/1774597254597/2024-008.pdf"
-  ],
+  "kind": "correction",
+  "previous_sha256": "a570293c6740d1c0e0d5be14016c3a5adc990208f68fc5c2d555fbc5a18277dc",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
+  "source_urls": [],
   "previous": {
     "title": "Värper höns på vintern? När och varför värpningen minskar",
     "meta_title": "Värper höns på vintern? När och varför värpningen minskar",
     "meta_description": "Ofta färre ägg och ibland inga alls. Så påverkar korta dagar, ruggning och ålder värpningen, hur länge en höna värper och när du bör reagera.",
-    "excerpt": "Höns värper oftast mindre på vintern. Korta svar om ljus, ruggning och ålder, hur länge en höna värper, när äggen kommer tillbaka och när en minskning är en varningssignal.",
     "tags": [
       "värpning",
       "vinter",
@@ -34,7 +26,6 @@
     "title": "Värper höns på vintern? När och varför värpningen minskar",
     "meta_title": "Värper höns på vintern? När och varför värpningen minskar",
     "meta_description": "Ofta färre ägg och ibland inga alls. Så påverkar korta dagar, ruggning och ålder värpningen, hur länge en höna värper och när du bör reagera.",
-    "excerpt": "Höns värper oftast mindre på vintern. Korta svar om ljus, ruggning och ålder, hur länge en höna värper, när äggen kommer tillbaka och när en minskning är en varningssignal.",
     "tags": [
       "värpning",
       "vinter",
@@ -42,7 +33,7 @@
       "belysning",
       "ruvlust",
       "ägglogg"
-    ]
-  },
-  "reviewed_by": "Ingen mänsklig sakkunnig granskning. AI-faktagranskning: Claude 2026-12-03 (hela texten) och 2026-12-05 (stycket om ruggning och kala fläckar, mot källtexterna från Oregon State och University of Arizona). Se GRANSKNING.md."
+    ],
+    "excerpt": "Höns värper oftast mindre på vintern. Korta svar om ljus, ruggning och ålder, hur länge en höna värper, när äggen kommer tillbaka och när en minskning är en varningssignal."
+  }
 }

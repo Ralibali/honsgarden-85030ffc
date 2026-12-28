@@ -3,18 +3,16 @@
   "site": "honsgarden",
   "slug": "honshus-2026-kompletta-kopguiden",
   "kind": "correction",
-  "previous_sha256": "7ad16df7d54b7f18448240f3abfb4e5f065e42f56eb0e4d22c1a2940808689b7",
-  "exported_at": "2026-12-26T18:00:59Z",
-  "export_run": "SELECT mot blog_posts via Lovable 2026-12-26",
-  "reason": "Guiden sa på ett ställe att registreringen är gratis i praktiken, men på två andra att årsavgiften är 120 kronor.",
-  "author": "Claude",
-  "quality_checked_at": "2026-12-26T18:00:59Z",
+  "previous_sha256": "54e10971d23918586839871185bbb605745eee5d065bd50462b99f4d1db485b2",
+  "exported_at": "2026-12-28T17:28:05Z",
+  "author": "Hönsgården",
+  "quality_checked_at": "2026-12-28T17:28:05Z",
+  "reason": "Interna länkar till jämförelserna av raser, hönsluckor och äggkläckningsmaskiner. Texten är i övrigt oförändrad.",
   "source_urls": [],
   "previous": {
     "title": "Hönshus 2026: Den kompletta köpguiden – så väljer du rätt och slipper de dyra misstagen",
     "meta_title": "Hönshus 2026: Den kompletta köpguiden | Hönsgården",
     "meta_description": "Köpguide för hönshus 2026: storlek, material, vinterskydd, rödlus och rovdjur. Granskade modeller från P. Lindberg och Lyfco, samt regler från Jordbruksverket.",
-    "excerpt": "Vilket hönshus ska du välja 2026? Vi har granskat de bästa modellerna på den svenska marknaden, viktat dem mot Jordbruksverkets regler och samlat allt du behöver veta – från storlek och vinterklimat till rödlusskydd och rovdjurssäkerhet.",
     "tags": [
       "hönshus",
       "köpguide",
@@ -29,7 +27,6 @@
     "title": "Hönshus 2026: Den kompletta köpguiden – så väljer du rätt och slipper de dyra misstagen",
     "meta_title": "Hönshus 2026: Den kompletta köpguiden | Hönsgården",
     "meta_description": "Köpguide för hönshus 2026: storlek, material, vinterskydd, rödlus och rovdjur. Granskade modeller från P. Lindberg och Lyfco, samt regler från Jordbruksverket.",
-    "excerpt": "Vilket hönshus ska du välja 2026? Vi har granskat de bästa modellerna på den svenska marknaden, viktat dem mot Jordbruksverkets regler och samlat allt du behöver veta – från storlek och vinterklimat till rödlusskydd och rovdjurssäkerhet.",
     "tags": [
       "hönshus",
       "köpguide",
@@ -38,6 +35,7 @@
       "rödlus",
       "vinter",
       "jordbruksverket"
-    ]
+    ],
+    "excerpt": "Vilket hönshus ska du välja 2026? Vi har granskat de bästa modellerna på den svenska marknaden, viktat dem mot Jordbruksverkets regler och samlat allt du behöver veta – från storlek och vinterklimat till rödlusskydd och rovdjurssäkerhet."
   }
 }
