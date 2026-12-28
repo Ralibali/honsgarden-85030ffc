@@ -35,6 +35,12 @@ describe('Packet 1 contextual shop placements', () => {
       '/honsraser-lista',
       '/honsraser/orpington',
       '/honsraser/brahma',
+      '/honsraser/sussex',
+      '/honsraser/araucana',
+      '/honsraser/maran',
+      '/honsraser/hedemorahona',
+      '/honsraser/skansk-blommehona',
+      '/honsraser/silkeshons',
       '/blogg/bast-honsras-sverige',
       '/blogg/foder-till-hons-guide',
     ]);
@@ -112,11 +118,11 @@ describe('Packet 1 contextual shop placements', () => {
 
 
     const orpington = renderBreedGuide(longformPages.orpington);
-    expect(orpington).toContain('pin.bonden.se/t/t?a=1960530620');
-    expect(orpington).toContain('url=https://www.bonden.se/');
+    expect(orpington).toContain('do.p-lindberg.se/t/t?a=1954027467');
+    expect(orpington).toContain(encodeURIComponent(SHOP_DESTINATIONS.plindbergTvaReden));
 
-    const sussex = renderBreedGuide(longformPages.sussex);
-    expect(sussex).not.toContain('data-shop-placement');
+    const vorwerk = renderBreedGuide(longformPages.vorwerk);
+    expect(vorwerk).not.toContain('data-shop-placement');
   });
 
   it('wires GuideArticle, prerender, and the three React surfaces', () => {
@@ -137,8 +143,8 @@ describe('Packet 1 contextual shop placements', () => {
 
   it('maps each target URL to the intended merchants', () => {
     expect(shopPlacementForPath('/')?.links.map((link) => link.merchant)).toEqual(['outl1', 'p-lindberg']);
-    expect(shopPlacementForPath('/honsraser-lista')?.links.map((link) => link.merchant)).toEqual(['p-lindberg']);
-    expect(shopPlacementForPath('/honsraser/orpington')?.links.map((link) => link.merchant)).toEqual(['bonden']);
+    expect(shopPlacementForPath('/honsraser-lista')?.links.map((link) => link.merchant)).toEqual(['p-lindberg', 'p-lindberg']);
+    expect(shopPlacementForPath('/honsraser/orpington')?.links.map((link) => link.merchant)).toEqual(['p-lindberg', 'p-lindberg']);
     expect(shopPlacementForPath('/blogg/bast-honsras-sverige')?.links.map((link) => link.merchant)).toEqual(['p-lindberg']);
     expect(shopPlacementForPath('/blogg/foder-till-hons-guide')?.links.map((link) => link.merchant)).toEqual([
       'bonden',
@@ -147,7 +153,7 @@ describe('Packet 1 contextual shop placements', () => {
     expect(shopPlacementForPath('/salja-agg')).toBeUndefined();
     expect(shopPlacementForPath('/blogg/skaffa-hons-nyborjarguide')).toBeUndefined();
     expect(shopPlacementForPath('/blogg/hobbyhons-nyborjarguide')).toBeUndefined();
-    expect(shopPlacementForPath('/honsraser/brahma')?.links.map(link => link.merchant)).toEqual(['p-lindberg', 'bonden']);
-    expect(trackedShopHref(shopPlacementForPath('/honsraser/orpington')!.links[0])).toContain('pin.bonden.se');
+    expect(shopPlacementForPath('/honsraser/brahma')?.links.map(link => link.merchant)).toEqual(['p-lindberg', 'p-lindberg']);
+    expect(trackedShopHref(shopPlacementForPath('/honsraser/orpington')!.links[0])).toContain('do.p-lindberg.se');
   });
 });

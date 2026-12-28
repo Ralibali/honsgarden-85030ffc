@@ -31,6 +31,9 @@ export const SHOP_DESTINATIONS = {
   plindbergStartset: 'https://www.p-lindberg.se/startset-hoens-bas-9067617/',
   plindbergRede: 'https://www.p-lindberg.se/vaerprede-poppis-9063893/',
   plindbergFodertraag: 'https://www.p-lindberg.se/fodertraag-till-hoens-9035331-main/',
+  plindbergFoderautomat: 'https://www.p-lindberg.se/foderautomat-6-kg-9061297/',
+  plindbergVatten: 'https://www.p-lindberg.se/vattenautomat-foer-hoens-10-liter-9075387/',
+  plindbergTvaReden: 'https://www.p-lindberg.se/vaerprede-2-rum-9066924/',
   bondenHome: 'https://www.bonden.se/',
 } as const;
 
@@ -48,24 +51,80 @@ export const CONTEXTUAL_SHOP_PLACEMENTS: readonly ShopPlacement[] = [
     slug: 'honsraser',
     body: 'När rasen är vald behövs hus, reden och foderutrustning.',
     links: [
-      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergHome, label: 'Jämför hönsutrustning hos P-Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergStartset, label: 'Se startset med hönshus hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
     ],
   },
   {
     path: '/honsraser/orpington',
     slug: 'orpington',
-    body: 'Foder och gårdsutrustning till en lugn hobbyflock.',
+    body: 'Orpington är en bred och tung höna. Mät redet och ätplatsen innan du köper.',
     links: [
-      { merchant: 'bonden', destination: SHOP_DESTINATIONS.bondenHome, label: 'Se foderutrustning hos Bonden' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergTvaReden, label: 'Se värprede med två rum hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
     ],
   },
   {
     path: '/honsraser/brahma',
     slug: 'brahma',
-    body: 'Reden och foderutrustning för stora höns.',
+    body: 'Brahma är stor. Jämför redets innermått och automatens höjd med dina höns.',
     links: [
-      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergHome, label: 'Se värpreden hos P-Lindberg' },
-      { merchant: 'bonden', destination: SHOP_DESTINATIONS.bondenHome, label: 'Se foderutrustning hos Bonden' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergTvaReden, label: 'Se värprede med två rum hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
+    ],
+  },
+  {
+    path: '/honsraser/sussex',
+    slug: 'sussex',
+    body: 'Ställ i ordning foder och vatten innan hönsen kommer.',
+    links: [
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergVatten, label: 'Se vattenautomat på 10 liter hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
+    ],
+  },
+  {
+    path: '/honsraser/araucana',
+    slug: 'araucana',
+    body: 'Jämför foderautomat och vattenautomat innan du hämtar flocken.',
+    links: [
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergVatten, label: 'Se vattenautomat på 10 liter hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
+    ],
+  },
+  {
+    path: '/honsraser/maran',
+    slug: 'maran',
+    body: 'Rena reden ger rena ägg. Jämför mått och hur du kommer åt att rengöra.',
+    links: [
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergTvaReden, label: 'Se värprede med två rum hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
+    ],
+  },
+  {
+    path: '/honsraser/hedemorahona',
+    slug: 'hedemorahona',
+    body: 'Jämför foderautomat och vattenautomat med platsen i hönshuset.',
+    links: [
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergVatten, label: 'Se vattenautomat på 10 liter hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
+    ],
+  },
+  {
+    path: '/honsraser/skansk-blommehona',
+    slug: 'skansk-blommehona',
+    body: 'Ha foder och vatten på plats innan du hämtar flocken från uppfödaren.',
+    links: [
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergVatten, label: 'Se vattenautomat på 10 liter hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
+    ],
+  },
+  {
+    path: '/honsraser/silkeshons',
+    slug: 'silkeshons',
+    body: 'Silkeshöns ruvar gärna. Jämför reden som är lätta att nå och rengöra.',
+    links: [
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergTvaReden, label: 'Se värprede med två rum hos P. Lindberg' },
+      { merchant: 'p-lindberg', destination: SHOP_DESTINATIONS.plindbergFoderautomat, label: 'Se foderautomat på 6 kg hos P. Lindberg' },
     ],
   },
   {

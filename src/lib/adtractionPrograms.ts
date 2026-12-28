@@ -32,6 +32,7 @@ export const BONDEN_AD_ID = '1960530620';
 
 export const PLINDBERG_REWRITE_SLUGS = [
   'bygga-honshus',
+  'aggklackningsmaskin',
   'klacka-agg',
   'vad-ater-hons',
   'kopa-hons',

@@ -16,6 +16,15 @@ Search Console via ChatSEO, 2026-11-27 – 2026-12-24 mot de 28 dagarna före: 4
 
 Baslinje för bästa-guiden: 26 klick, 1 211 visningar, position 9,7. Jämför 28 dagar efter att Google har läst om sidan.
 
+## Annonslänkar 2026-12-28
+
+- **Utgångsläge:** 65 registrerade klick på 90 dagar, varav 5 de senaste 28, från besökare som godkänt mätning. Flest på vattenautomat, bästa hönsraser, brahma och kalkben. Provision syns bara i Adtraction.
+- **Ny köpguide** `/blogg/aggklackningsmaskin`: "äggkläckningsmaskin" 590 och "äggkläckare" 1 000 sökningar i månaden (ChatSEO). Ingen sida i topp 3 jämför modeller med pris.
+- **Produktrutan** visar bild och pris ur butikens flöde. Priset döljs när flödet är äldre än tre dagar. Rutan finns på 20 guider, tidigare 14.
+- **Rassidorna** länkar till bestämda produkter, inte till butikens startsida.
+- **Utanför med avsikt:** guider om sjukdom och behandling.
+- PR #131 (automatiska kort i alla artiklar) är ersatt av den här ändringen. Slå inte ihop den.
+
 ## Projektregister
 
 | Uppgift | Värde | Status |

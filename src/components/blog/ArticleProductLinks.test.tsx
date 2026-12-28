@@ -11,7 +11,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: auth }));
 vi.mock('@/lib/affiliateTracking', () => ({ trackAffiliateClick: track }));
 const feeder: SmartAffiliateProduct = {
   id: 'feeder', externalId: '9061297', advertiser: 'p-lindberg', name: 'Foderautomat - 6 kg',
-  price: '110', imageUrl: 'https://example.com/image.jpg', keywords: [], category: 'foder', inStock: true, source: 'database',
+  price: '110 kr', imageUrl: 'https://example.com/image.jpg', keywords: [], category: 'foder', inStock: true, source: 'database',
   trackingUrl: 'https://do.p-lindberg.se/t/t?a=1954027468&as=2056181186&cupa_sku=9061297',
 };
 const slug = 'foderautomat-hons-valj-ratt';
@@ -22,14 +22,20 @@ beforeEach(() => {
 });
 
 describe('curated article product links', () => {
-  it('uses the exact live feed URL with disclosure and merchant price-check copy', () => {
+  it('uses the exact live feed URL with disclosure, fresh price and merchant price-check copy', () => {
     render(<ArticleProductLinks slug={slug} catalog={[feeder]} />);
     expect(screen.getByRole('complementary', { name: 'Annons' })).toBeVisible();
     const link = screen.getByRole('link', { name: 'Foderautomat - 6 kg hos P. Lindberg' });
     expect(link.getAttribute('href')).toBe(feeder.trackingUrl);
     expect(link.getAttribute('rel')).toBe('sponsored noopener noreferrer');
     expect(screen.getByText(/Se aktuellt pris, lagerstatus och frakt/)).toBeVisible();
-    expect(screen.queryByText(/110/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Pris 110 kr/)).toBeVisible();
+  });
+
+  it('leaves out the price when the feed snapshot is too old', () => {
+    render(<ArticleProductLinks slug={slug} catalog={[{ ...feeder, price: '' }]} />);
+    expect(screen.getByRole('link')).toBeVisible();
+    expect(screen.queryByText(/Pris \d/)).not.toBeInTheDocument();
   });
 
   it('passes completed activations to the consent-guarded tracker once, excluding menus and presses', () => {
@@ -69,12 +75,12 @@ describe('curated article product links', () => {
     expect(articleProducts('__proto__', [feeder])).toEqual([]);
   });
 
-  it('targets 14 canonical articles and keeps medical-treatment articles outside placements', () => {
-    expect(Object.keys(ARTICLE_RESOURCES)).toHaveLength(14);
+  it('targets 20 canonical articles and keeps medical-treatment articles outside placements', () => {
+    expect(Object.keys(ARTICLE_RESOURCES)).toHaveLength(20);
     for (const article of Object.keys(ARTICLE_RESOURCES)) {
       const resources = ARTICLE_RESOURCES[article];
       expect(consolidatedBlogTarget(article)).toBeNull();
-      expect(resources.products.length).toBeLessThanOrEqual(3);
+      expect(resources.products.length).toBeLessThanOrEqual(4);
       expect(resources.guides.some(guide => guide.slug === article)).toBe(false);
       for (const guide of resources.guides) expect(consolidatedBlogTarget(guide.slug)).toBeNull();
     }
