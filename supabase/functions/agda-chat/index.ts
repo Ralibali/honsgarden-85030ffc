@@ -1,6 +1,7 @@
 import { readBundleAccess } from '../_shared/bundleEntitlement.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { callAiStream } from "../_shared/ai.ts";
+import { agdaEggWeeks } from "../_shared/agdaEggWeeks.ts";
 import { selectAll } from "../_shared/selectAll.ts";
 
 const corsHeaders = {
@@ -144,7 +145,7 @@ const MAX_LISTED_HENS_IN_INSIGHTS = 5;
 // Hönslistan i prompten kapas; antal och statistik räknas alltid på hela flocken.
 const MAX_LISTED_HENS_IN_PROMPT = 40;
 
-function buildProactiveInsights(hens: any[], eggs: any[], health: any[]): string {
+function buildProactiveInsights(hens: any[], eggs: any[], health: any[], eggNotice: string | null): string {
   const insights: string[] = [];
   const todayStr = dayKeyOffset(0);
 
@@ -174,15 +175,7 @@ function buildProactiveInsights(hens: any[], eggs: any[], health: any[]): string
     }
   }
 
-  // Produktionsfall: jämför KOMPLETTA dygn (igår och 6 bakåt vs 7 innan) och kräv
-  // minst 4 loggade dagar i vardera fönstret – annars är datan för tunn för att larma.
-  const lastKeys = new Set(Array.from({ length: 7 }, (_, i) => dayKeyOffset(i + 1)));
-  const prevKeys = new Set(Array.from({ length: 7 }, (_, i) => dayKeyOffset(i + 8)));
-  const lastW = sumEggsInWindow(eggs, lastKeys);
-  const prevW = sumEggsInWindow(eggs, prevKeys);
-  if (lastW.dates.size >= 4 && prevW.dates.size >= 4 && prevW.total > 0 && lastW.total < prevW.total * 0.6) {
-    insights.push(`📉 Äggproduktionen har minskat med ${Math.round((1 - lastW.total / prevW.total) * 100)}% (7 kompletta dygn mot veckan innan)`);
-  }
+  if (eggNotice) insights.push(eggNotice);
 
   const now = stockholmNow();
   const recentHealth = health.filter((entry: any) => {
@@ -308,7 +301,8 @@ Deno.serve(async (req) => {
     const feed = feedRes.data ?? [];
     const totalEggs = eggs.reduce((sum: number, egg: any) => sum + (egg.count || 0), 0);
     const activeHens = hens.filter((hen: any) => hen.is_active && hen.hen_type !== "rooster").length;
-    const proactiveInsights = buildProactiveInsights(hens, eggs, health);
+    const weeks = agdaEggWeeks(eggs, dayKeyOffset(0));
+    const proactiveInsights = buildProactiveInsights(hens, eggs, health, weeks.notice);
 
     // ---- Rikare datakontext: per-höna-vecka, veckojämförelse, dagsljus, väder ----
     const last7Keys = new Set(Array.from({ length: 7 }, (_, i) => dayKeyOffset(i)));
@@ -325,9 +319,9 @@ Deno.serve(async (req) => {
       .slice(0, 8)
       .map(([id, count]) => `${henNameById.get(id) ?? "Okänd"} ${count}`)
       .join(", ");
+    // Keep rolling counts including today for existing audit views only.
     const eggs7 = sumEggsInWindow(eggs, last7Keys).total;
     const eggsPrev7 = sumEggsInWindow(eggs, prev7Keys).total;
-    const weekDelta = eggsPrev7 > 0 ? Math.round(((eggs7 - eggsPrev7) / eggsPrev7) * 100) : null;
 
     let daylightText = "";
     const lat = Number((coopRes.data as any)?.latitude);
@@ -370,6 +364,7 @@ Deno.serve(async (req) => {
         feed_records: feed.length,
         history_messages_sent: history.length,
       },
+      egg_comparison: { recent: weeks.recent, previous: weeks.previous, comparable: weeks.comparable },
       hens: hens.slice(0, MAX_LISTED_HENS_IN_PROMPT).map((hen: any) => ({
         id: hen.id,
         name: hen.name,
@@ -400,8 +395,9 @@ SÄKERHET:
 ANVÄNDARENS DATA:
 - ${activeHens} aktiva hönor av ${hens.length} totalt.
 - Hönor: ${hens.slice(0, MAX_LISTED_HENS_IN_PROMPT).map((hen: any) => `${hen.name} (${hen.breed || "okänd ras"}${hen.is_active ? "" : ", inaktiv"})`).join("; ") || "Inga registrerade"}${hens.length > MAX_LISTED_HENS_IN_PROMPT ? ` … och ${hens.length - MAX_LISTED_HENS_IN_PROMPT} till` : ""}.
-- Ägg per höna senaste 7 dygnen: ${perHenText || "Inga ägg registrerade per höna"}.
-- Veckojämförelse: ${eggs7} ägg senaste 7 dygnen (inkl. pågående idag) mot ${eggsPrev7} föregående 7 dygn${weekDelta !== null ? ` (${weekDelta >= 0 ? "+" : ""}${weekDelta} %)` : ""}.
+- Registrerade ägg per höna senaste 7 dagarna inklusive idag: ${perHenText || "Inga ägg registrerade per höna"}.
+- Veckojämförelse: ${weeks.summary}
+- Beskriv registrerade ägg. En saknad logg betyder inte noll ägg. Dra inga säkra slutsatser om faktisk värpning eller orsak.
 - Snitt: ${eggsAvgPerDay} ägg per kalenderdag (sedan första loggen, max 90 dagar).
 - Senaste 90 kalenderdagarna: ${totalEggs} ägg totalt.
 - Hälsonoteringar: ${health.length > 0 ? health.slice(0, 8).map((entry: any) => `${entry.date}: ${entry.type} – ${entry.description}`).join("; ") : "Inga"}.
