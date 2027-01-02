@@ -24,3 +24,26 @@ it('keeps the flock quantity available when the bag price or weight is missing',
   expect(result).not.toHaveTextContent('kg');
   expect(result).toHaveTextContent('heltal');
 });
+
+it('visar endast foder per ägg för en komplett beräkning och avrundar först på slutet', () => {
+  render(<FeedCostCalculator />);
+  const result = screen.getByRole('status');
+  const eggs = screen.getByLabelText(/Antal ägg/);
+  const change = (value: string) => fireEvent.change(eggs, { target: { value } });
+  expect(result).not.toHaveTextContent('kr per ägg');
+  change('100');
+  expect(result).toHaveTextContent('1,73 kr per ägg');
+  change('50');
+  expect(result).toHaveTextContent('3,45 kr per ägg');
+  change('0');
+  expect(result).toHaveTextContent('inga ägg');
+  for (const invalid of ['-1', '1.5', '0', '']) {
+    change(invalid);
+    expect(result).not.toHaveTextContent(/kr per ägg|NaN|Infinity|∞/);
+    expect(result).toHaveTextContent('172,5 kr');
+  }
+  change('100');
+  fireEvent.change(screen.getByLabelText('Säckens pris (kr)'), { target: { value: '' } });
+  expect(result).not.toHaveTextContent('kr per ägg');
+  expect(screen.queryByRole('button', { name: 'Spara i min flock' })).toBeNull();
+});

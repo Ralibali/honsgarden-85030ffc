@@ -19,9 +19,10 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   entry?: HealthLog | null;
   demo?: boolean;
+  initialText?: string;
 }
 
-export default function DiaryEditor({ open, onOpenChange, entry, demo = false }: Props) {
+export default function DiaryEditor({ open, onOpenChange, entry, demo = false, initialText = '' }: Props) {
   const client = useQueryClient();
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(todayLocal);
@@ -32,12 +33,12 @@ export default function DiaryEditor({ open, onOpenChange, entry, demo = false }:
 
   useEffect(() => {
     if (!open) return;
-    setDescription(entry?.description ?? '');
+    setDescription(entry ? entry.description ?? '' : initialText);
     setDate(entry?.date ?? todayLocal());
     const savedEvent = entry?.chart_event;
     setChartEvent(savedEvent && Object.keys(diaryChartLabels).includes(savedEvent) ? savedEvent as DiaryChartEvent : '');
     setError(''); setVoiceDirty(false);
-  }, [open, entry]);
+  }, [open, entry, initialText]);
 
   const save = useMutation({
     mutationFn: () => entry
