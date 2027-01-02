@@ -5,7 +5,9 @@ import EggCalculator from './EggCalculator';
 
 vi.mock('@/hooks/useSeo', () => ({ useSeo: () => undefined }));
 vi.mock('@/components/LandingNavbar', () => ({ default: () => null }));
-vi.mock('@/components/VisitorWelcomePopup', () => ({ default: () => null }));
+// Kalkylen ska kunna prövas utloggad utan en ansluten databas.
+vi.mock('@/hooks/useAuth', () => ({ usePublicAuth: () => ({ user: null, loading: false }) }));
+vi.mock('@/lib/analytics', () => ({ trackEvent: vi.fn() }));
 vi.mock('@/components/NewsletterSignup', () => ({ default: () => null }));
 
 function mount() {
